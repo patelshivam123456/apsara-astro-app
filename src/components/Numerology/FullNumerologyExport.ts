@@ -45,16 +45,16 @@ export async function buildFullNumerologyExportSections({
     letterAnalysis,
     runningAgeAlphabet
   ] = await Promise.all([
-    safeExportValue("Lo Shu grid", getLoShuGrid(payload), null),
-    safeExportValue("personal year", getPersonalYear(payload), null),
-    safeExportValue("personal year matrix", getPersonalYearMatrix(dob, currentYear, currentYear + 10), []),
-    safeExportValue("Vedic grid", getVedicGrid(payload), null),
-    safeExportValue("Pythagorean grid", getPythagoreanGrid(payload), null),
-    safeExportValue("Pythagorean name table", getPythagoreanNameTable(fullName, 90), null),
-    safeExportValue("name chart", getNameFrequencyNameChart(payload), null),
-    safeExportValue("name pair events", getChaldeanNamePairEvents(fullName), null),
-    safeExportValue("name letter analysis", getChaldeanNameLetterAnalysisChart(fullName), null),
-    dob ? safeExportValue("running age alphabet", getPythagoreanRunningAgeAlphabet(payload), []) : Promise.resolve([])
+    safeExportValue("Lo Shu grid", getLoShuGrid(payload, language), null),
+    safeExportValue("personal year", getPersonalYear(payload, language), null),
+    safeExportValue("personal year matrix", getPersonalYearMatrix(dob, currentYear, currentYear + 10, language), []),
+    safeExportValue("Vedic grid", getVedicGrid(payload, language), null),
+    safeExportValue("Pythagorean grid", getPythagoreanGrid(payload, language), null),
+    safeExportValue("Pythagorean name table", getPythagoreanNameTable(fullName, 90, language), null),
+    safeExportValue("name chart", getNameFrequencyNameChart(payload, language), null),
+    safeExportValue("name pair events", getChaldeanNamePairEvents(fullName, language), null),
+    safeExportValue("name letter analysis", getChaldeanNameLetterAnalysisChart(fullName, language), null),
+    dob ? safeExportValue("running age alphabet", getPythagoreanRunningAgeAlphabet(payload, language), []) : Promise.resolve([])
   ]);
   const personalityNo = Number(loShu?.driverNumber);
   const destinyNo = Number(loShu?.destinyNumber);
@@ -72,14 +72,14 @@ export async function buildFullNumerologyExportSections({
     { buildNameFrequencyExportSections, loadNameLetterRelationships }
   ] = await Promise.all([
     Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-      ? safeExportValue("Lo Shu relationships", getNumberRelationships(personalityNo, destinyNo), [])
+      ? safeExportValue("Lo Shu relationships", getNumberRelationships(personalityNo, destinyNo, language), [])
       : Promise.resolve([]),
     Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-      ? safeExportValue("sector effects", getSectorWiseEffects(personalityNo, destinyNo), null)
+      ? safeExportValue("sector effects", getSectorWiseEffects(personalityNo, destinyNo, language), null)
       : Promise.resolve(null),
-    repetitionPayload ? safeExportValue("repetition effects", getLoShuRepetitionEffects(repetitionPayload), []) : Promise.resolve([]),
+    repetitionPayload ? safeExportValue("repetition effects", getLoShuRepetitionEffects(repetitionPayload, language), []) : Promise.resolve([]),
     Number.isFinite(vedicPersonalityNo) && Number.isFinite(vedicDestinyNo)
-      ? safeExportValue("Vedic relationships", getNumberRelationships(vedicPersonalityNo, vedicDestinyNo), [])
+      ? safeExportValue("Vedic relationships", getNumberRelationships(vedicPersonalityNo, vedicDestinyNo, language), [])
       : Promise.resolve([]),
     import("./Lushu-grid/NumerologyResultScreen"),
     import("./Vedic-grid"),
@@ -87,7 +87,7 @@ export async function buildFullNumerologyExportSections({
     import("./NameFrequency")
   ]);
   const nameLetterRelationships = nameChart
-    ? await safeExportValue("name letter relationships", loadNameLetterRelationships(nameChart), [])
+    ? await safeExportValue("name letter relationships", loadNameLetterRelationships(nameChart, language), [])
     : [];
   const [loShuSections, vedicSections, pythagorasSections, nameFrequencySections] = await Promise.all([
     safeExportValue("Lo Shu export sections", buildLoShuExportSections({
@@ -102,7 +102,6 @@ export async function buildFullNumerologyExportSections({
       relationships,
       repetitionEffects,
       sectorEffects,
-      sectorTranslating: false
     }), []),
     safeExportValue("Vedic export sections", buildVedicExportSections({ dob, fullName, gender, language, relationships: vedicRelationships, t, vedicGrid }), []),
     safeExportValue("Pythagoras export sections", buildPythagorasExportSections({ dob, fullName, gender, language, nameTable, pythagorasGrid, t }), []),

@@ -1,4 +1,5 @@
 import { ENDPOINTS, NUMEROLOGY_PDF_BASE_URL } from "@/constants/api";
+import type { LanguageCode } from "@/context/LanguageContext";
 import { astroApi } from "@/services/apiClient";
 import { ApiResponse } from "@/types/api";
 
@@ -8,9 +9,9 @@ export type NumerologyPayload = {
   gender: string;
 };
 
-export async function getNumerologyPdf(payload: NumerologyPayload) {
+export async function getNumerologyPdf(payload: NumerologyPayload, language: LanguageCode) {
   return astroApi.post<ArrayBuffer>(`${NUMEROLOGY_PDF_BASE_URL}${ENDPOINTS.numerologyPdf}`, payload, {
-    headers: { Accept: "application/pdf", "Content-Type": "application/json" },
+    headers: { "x-language": language, Accept: "application/pdf", "Content-Type": "application/json" },
     responseType: "arraybuffer"
   });
 }
@@ -419,45 +420,47 @@ export type PratyantarDashaItem = {
   dayLordName?: string;
 };
 
-export async function getLoShuGrid(payload: NumerologyPayload) {
-  const response = await astroApi.post<ApiResponse<LoShuGridResponse>>(ENDPOINTS.loShuGrid, payload);
+export async function getLoShuGrid(payload: NumerologyPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<LoShuGridResponse>>(ENDPOINTS.loShuGrid, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<LoShuGridResponse>).data || response) as LoShuGridResponse;
 }
 
-export async function getVedicGrid(payload: NumerologyPayload) {
-  const response = await astroApi.post<ApiResponse<VedicGridResponse>>(ENDPOINTS.vedicGrid, payload);
+export async function getVedicGrid(payload: NumerologyPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<VedicGridResponse>>(ENDPOINTS.vedicGrid, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<VedicGridResponse>).data || response) as VedicGridResponse;
 }
 
-export async function getCurrentVedicGrid(payload: NumerologyPayload) {
-  const response = await astroApi.post<ApiResponse<CurrentVedicGridResponse>>(ENDPOINTS.currentVedicGrid, payload);
+export async function getCurrentVedicGrid(payload: NumerologyPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<CurrentVedicGridResponse>>(ENDPOINTS.currentVedicGrid, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<CurrentVedicGridResponse>).data || response) as CurrentVedicGridResponse;
 }
 
-export async function getPythagoreanGrid(payload: NumerologyPayload) {
-  const response = await astroApi.post<ApiResponse<PythagoreanGridResponse>>(ENDPOINTS.pythagoreanGrid, payload);
+export async function getPythagoreanGrid(payload: NumerologyPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<PythagoreanGridResponse>>(ENDPOINTS.pythagoreanGrid, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<PythagoreanGridResponse>).data || response) as PythagoreanGridResponse;
 }
 
-export async function getPythagoreanNameTable(name: string, maxAge = 90) {
+export async function getPythagoreanNameTable(name: string, maxAge = 90, language: LanguageCode) {
   const query = new URLSearchParams({
     name,
     maxAge: String(maxAge)
   });
 
   const response = await astroApi.get<ApiResponse<PythagoreanNameTableResponse>>(
-    `${ENDPOINTS.pythagoreanNameTable}?${query.toString()}`
+    `${ENDPOINTS.pythagoreanNameTable}?${query.toString()}`,
+    { headers: { "x-language": language } }
   );
 
   return ((response as unknown as ApiResponse<PythagoreanNameTableResponse>).data || response) as PythagoreanNameTableResponse;
 }
 
-export async function getPythagoreanRunningAgeAlphabet(payload: NumerologyPayload) {
+export async function getPythagoreanRunningAgeAlphabet(payload: NumerologyPayload, language: LanguageCode) {
   const response = await astroApi.post<ApiResponse<PythagoreanRunningAgeAlphabetItem[]>>(
     ENDPOINTS.pythagoreanRunningAgeAlphabet,
     payload,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*"
       }
     }
@@ -466,13 +469,14 @@ export async function getPythagoreanRunningAgeAlphabet(payload: NumerologyPayloa
   return ((response as unknown as ApiResponse<PythagoreanRunningAgeAlphabetItem[]>).data || []) as PythagoreanRunningAgeAlphabetItem[];
 }
 
-export async function getChaldeanNamePairEvents(name: string) {
+export async function getChaldeanNamePairEvents(name: string, language: LanguageCode) {
   const query = new URLSearchParams({ name });
 
   const response = await astroApi.get<ApiResponse<ChaldeanNamePairEventsResponse>>(
     `${ENDPOINTS.chaldeanNamePairEvents}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*"
       }
     }
@@ -481,13 +485,14 @@ export async function getChaldeanNamePairEvents(name: string) {
   return ((response as unknown as ApiResponse<ChaldeanNamePairEventsResponse>).data || response) as ChaldeanNamePairEventsResponse;
 }
 
-export async function getChaldeanNameLetterAnalysisChart(fullName: string) {
+export async function getChaldeanNameLetterAnalysisChart(fullName: string, language: LanguageCode) {
   const query = new URLSearchParams({ fullName });
 
   const response = await astroApi.get<ApiResponse<ChaldeanNameLetterAnalysisChartResponse>>(
     `${ENDPOINTS.chaldeanNameLetterAnalysisChart}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*"
       }
     }
@@ -496,12 +501,13 @@ export async function getChaldeanNameLetterAnalysisChart(fullName: string) {
   return ((response as unknown as ApiResponse<ChaldeanNameLetterAnalysisChartResponse>).data || response) as ChaldeanNameLetterAnalysisChartResponse;
 }
 
-export async function getNameFrequencyNameChart(payload: NumerologyPayload) {
+export async function getNameFrequencyNameChart(payload: NumerologyPayload, language: LanguageCode) {
   const response = await astroApi.post<ApiResponse<NameFrequencyNameChartResponse>>(
     ENDPOINTS.nameFrequencyNameChart,
     payload,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*"
       }
     }
@@ -510,12 +516,13 @@ export async function getNameFrequencyNameChart(payload: NumerologyPayload) {
   return ((response as unknown as ApiResponse<NameFrequencyNameChartResponse>).data || response) as NameFrequencyNameChartResponse;
 }
 
-export async function getCompatibilityGrid(payload: CompatibilityGridPayload) {
+export async function getCompatibilityGrid(payload: CompatibilityGridPayload, language: LanguageCode) {
   const response = await astroApi.post<ApiResponse<CompatibilityGridResponse>>(
     ENDPOINTS.compatibilityGrid,
     payload,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*",
         "Content-Type": "application/json"
       }
@@ -525,12 +532,13 @@ export async function getCompatibilityGrid(payload: CompatibilityGridPayload) {
   return ((response as unknown as ApiResponse<CompatibilityGridResponse>).data || response) as CompatibilityGridResponse;
 }
 
-export async function getMobileNumerology(payload: MobileNumerologyPayload) {
+export async function getMobileNumerology(payload: MobileNumerologyPayload, language: LanguageCode) {
   const response = await astroApi.post<ApiResponse<MobileNumerologyResponse>>(
     ENDPOINTS.mobileNumerology,
     payload,
     {
       headers: {
+        "x-language": language,
         Accept: "*/*",
         "Content-Type": "application/json"
       }
@@ -540,7 +548,7 @@ export async function getMobileNumerology(payload: MobileNumerologyPayload) {
   return ((response as unknown as ApiResponse<MobileNumerologyResponse>).data || response) as MobileNumerologyResponse;
 }
 
-export async function getDashaCalculation(dateOfBirth: string, fromDate: string, toDate: string) {
+export async function getDashaCalculation(dateOfBirth: string, fromDate: string, toDate: string, language: LanguageCode) {
   const query = new URLSearchParams({
     dateOfBirth,
     fromDate,
@@ -551,6 +559,7 @@ export async function getDashaCalculation(dateOfBirth: string, fromDate: string,
     `${ENDPOINTS.dashaCalculation}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }
@@ -559,7 +568,7 @@ export async function getDashaCalculation(dateOfBirth: string, fromDate: string,
   return ((response as unknown as ApiResponse<DashaCalculationResponse>).data || response) as DashaCalculationResponse;
 }
 
-export async function getPratyantarDasha(dateOfBirth: string, fromDate: string, years: number) {
+export async function getPratyantarDasha(dateOfBirth: string, fromDate: string, years: number, language: LanguageCode) {
   const query = new URLSearchParams({
     dateOfBirth,
     fromDate,
@@ -570,6 +579,7 @@ export async function getPratyantarDasha(dateOfBirth: string, fromDate: string, 
     `${ENDPOINTS.pratyantarDasha}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }
@@ -578,7 +588,7 @@ export async function getPratyantarDasha(dateOfBirth: string, fromDate: string, 
   return ((response as unknown as ApiResponse<PratyantarDashaItem[]>).data || []) as PratyantarDashaItem[];
 }
 
-export async function getPersonalityDestinyDetails(type: PersonalityDestinyType, number: number) {
+export async function getPersonalityDestinyDetails(type: PersonalityDestinyType, number: number, language: LanguageCode) {
   const query = new URLSearchParams({
     type,
     number: String(number)
@@ -588,6 +598,7 @@ export async function getPersonalityDestinyDetails(type: PersonalityDestinyType,
     `${ENDPOINTS.personalityDestinyDetails}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }
@@ -596,7 +607,7 @@ export async function getPersonalityDestinyDetails(type: PersonalityDestinyType,
   return ((response as unknown as ApiResponse<PersonalityDestinyDetailsResponse>).data || response) as PersonalityDestinyDetailsResponse;
 }
 
-export async function getNumberRelationships(personalityNo: number, destinyNo: number) {
+export async function getNumberRelationships(personalityNo: number, destinyNo: number, language: LanguageCode) {
   const query = new URLSearchParams({
     personalityNo: String(personalityNo),
     destinyNo: String(destinyNo)
@@ -606,6 +617,7 @@ export async function getNumberRelationships(personalityNo: number, destinyNo: n
     `${ENDPOINTS.numberRelationships}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }
@@ -614,7 +626,7 @@ export async function getNumberRelationships(personalityNo: number, destinyNo: n
   return ((response as unknown as ApiResponse<NumberRelationshipItem[]>).data || []) as NumberRelationshipItem[];
 }
 
-export async function getSectorWiseEffects(personalityNo: number, destinyNo: number) {
+export async function getSectorWiseEffects(personalityNo: number, destinyNo: number, language: LanguageCode) {
   const query = new URLSearchParams({
     personalityNo: String(personalityNo),
     destinyNo: String(destinyNo)
@@ -624,6 +636,7 @@ export async function getSectorWiseEffects(personalityNo: number, destinyNo: num
     `${ENDPOINTS.sectorWiseEffects}?${query.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }
@@ -632,17 +645,17 @@ export async function getSectorWiseEffects(personalityNo: number, destinyNo: num
   return ((response as unknown as ApiResponse<SectorWiseEffectsResponse>).data || response) as SectorWiseEffectsResponse;
 }
 
-export async function getLoShuRepetitionEffects(payload: LoShuRepetitionCountsPayload) {
-  const response = await astroApi.post<ApiResponse<LoShuRepetitionEffectItem[]>>(ENDPOINTS.loShuRepetitionEffects, payload);
+export async function getLoShuRepetitionEffects(payload: LoShuRepetitionCountsPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<LoShuRepetitionEffectItem[]>>(ENDPOINTS.loShuRepetitionEffects, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<LoShuRepetitionEffectItem[]>).data || []) as LoShuRepetitionEffectItem[];
 }
 
-export async function getPersonalYear(payload: NumerologyPayload) {
-  const response = await astroApi.post<ApiResponse<PersonalYearResponse>>(ENDPOINTS.personalYear, payload);
+export async function getPersonalYear(payload: NumerologyPayload, language: LanguageCode) {
+  const response = await astroApi.post<ApiResponse<PersonalYearResponse>>(ENDPOINTS.personalYear, payload, { headers: { "x-language": language } });
   return ((response as unknown as ApiResponse<PersonalYearResponse>).data || response) as PersonalYearResponse;
 }
 
-export async function getPersonalYearMatrix(dob: string, fromYear: number, toYear: number) {
+export async function getPersonalYearMatrix(dob: string, fromYear: number, toYear: number, language: LanguageCode) {
   const matrixQuery = new URLSearchParams({
     dob,
     fromYear: String(fromYear),
@@ -653,6 +666,7 @@ export async function getPersonalYearMatrix(dob: string, fromYear: number, toYea
     `${ENDPOINTS.personalYearMatrix}?${matrixQuery.toString()}`,
     {
       headers: {
+        "x-language": language,
         Accept: "application/json"
       }
     }

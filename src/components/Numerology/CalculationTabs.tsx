@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ActivityIndicator, Text } from "react-native-paper";
@@ -45,7 +45,7 @@ export function NumerologyCalculationTabs({
   personBGender?: string;
 }) {
   const { t } = useTranslation();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [navigatingTab, setNavigatingTab] = useState<Calculation | null>(null);
   const { width } = useWindowDimensions();
   const activeIndex = calculationTabs.findIndex((tab) => tab.value === active);

@@ -36,8 +36,6 @@ export function MobileNumerologyScreen() {
   const personBDob = String(params.personBDob || "");
   const personBGender = String(params.personBGender || "Female");
   const [report, setReport] = useState<MobileNumerologyResponse | null>(null);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-  const [translating, setTranslating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const hasMobileNumber = /^\d{10}$/.test(mobileNumber.trim());
@@ -71,7 +69,8 @@ export function MobileNumerologyScreen() {
       try {
         setLoading(true);
         setError(null);
-        const response = await getMobileNumerology(payload);
+        setReport(null);
+        const response = await getMobileNumerology(payload, language);
         if (mounted) setReport(response);
       } catch (err) {
         if (mounted) setError(getApiErrorMessage(err, "Unable to load mobile numerology"));
@@ -84,38 +83,12 @@ export function MobileNumerologyScreen() {
     return () => {
       mounted = false;
     };
-  }, [dob, fullName, gender, hasMobileNumber, mobileNumber, payload, personBDob, personBFullName, personBGender]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateReport() {
-      setTranslationMap(new Map());
-      if (language === "en") {
-        setTranslating(false);
-        return;
-      }
-
-      try {
-        setTranslating(true);
-        const translated = await translateUniqueTexts(buildTranslationTexts(report), language);
-        if (mounted) setTranslationMap(translated);
-      } finally {
-        if (mounted) setTranslating(false);
-      }
-    }
-
-    translateReport();
-    return () => {
-      mounted = false;
-    };
-  }, [language, report]);
+  }, [dob, fullName, gender, hasMobileNumber, language, mobileNumber, payload, personBDob, personBFullName, personBGender]);
 
   if (loading) return <LoadingState label="Loading mobile numerology" />;
   if (error && !report) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
-  const tx = (text: string) => translationMap.get(text) || t(text);
+  const tx = t;
 
-  if (translating) return <LoadingState label={t("Translating...")} />;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -245,7 +218,7 @@ function RelationshipTable({ report, tx }: { report: MobileNumerologyResponse | 
             cells={[
               tx(row.label),
               localizeDigitsInText(`${row.source ?? "-"} - ${mt}`, language),
-              tx(formatRelation(row.relation))
+              row.relation || "-"
             ]}
             columnFlexes={[1.65, 0.9, 1.1]}
           />
@@ -269,8 +242,8 @@ function PairAnalysisTable({ pairs, tx }: { pairs: MobileNumerologyPair[]; tx: (
               key={`${pair.position || index}-${pair.originalPair || pair.calculatedPair || index}`}
               cells={[
                 localizeDigitsInText(pair.calculatedPair || pair.originalPair || "-", language),
-                pair.vibration ? tx(pair.vibration) : "-",
-                pair.coreTraits ? tx(pair.coreTraits) : "-"
+                pair.vibration || "-",
+                pair.coreTraits || "-"
               ]}
               columnFlexes={[0.8, 1.35, 2.85]}
               large

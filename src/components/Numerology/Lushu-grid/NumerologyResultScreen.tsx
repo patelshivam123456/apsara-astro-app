@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
@@ -80,7 +80,6 @@ export function NumerologyResultScreen() {
     refreshMatrix,
     relationships,
     repetitionEffects,
-    sectorTranslating,
     setFromYear,
     setToYear,
     toYear
@@ -168,7 +167,7 @@ export function NumerologyResultScreen() {
         </View>
         {error ? <Text style={styles.validation}>{error}</Text> : null}
         <MatrixTable rows={matrix} />
-        <SectorWiseEffects effects={currentSectorEffects} translating={sectorTranslating} />
+        <SectorWiseEffects effects={currentSectorEffects} />
         <PersonalYearReading value={personalYear?.personalYear} />
       </ScrollView>
       <NumerologyExportButton
@@ -189,7 +188,6 @@ export function NumerologyResultScreen() {
           relationships,
           repetitionEffects,
           sectorEffects: currentSectorEffects,
-          sectorTranslating
         })}
       />
       <AstrologerBottomNav active="home" respectSafeArea />
@@ -207,51 +205,45 @@ type LoShuArrowPredictionRow = {
 function LoShuArrowPredictions({ data }: { data: ReturnType<typeof useNumerologyReport>["loShu"] }) {
   const { language, t } = useTranslation();
   const rows = useMemo(() => getLoShuArrowPredictionRows(data?.loShuArrowPredictions), [data?.loShuArrowPredictions]);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateRows() {
-      const texts = [
-        "Lo Shu Arrow Predictions",
-        "Present",
-        "Absent",
-        ...rows.flatMap((row) => [row.arrowType, row.prediction])
-      ].filter(Boolean);
-      const translations = await translateUniqueTexts(texts, language);
-      if (mounted) setTranslationMap(translations);
-    }
-
-    translateRows();
-    return () => {
-      mounted = false;
-    };
-  }, [language, rows]);
-
   if (!rows.length) return null;
-  const tx = (text: string) => translationMap.get(text) || t(text);
 
   return (
     <View style={styles.arrowPredictionPanel}>
-      <Text style={styles.arrowPredictionTitle}>{tx("Lo Shu Arrow Predictions")}</Text>
+      <Text style={styles.arrowPredictionTitle}>{t("Lo Shu Arrow Predictions")}</Text>
       <View style={styles.arrowPredictionList}>
         {rows.map((row, index) => (
           <View key={`${row.arrowType}-${index}`} style={styles.arrowPredictionCard}>
             <View style={styles.arrowPredictionStatus}>
               <Text style={styles.arrowPredictionStatusText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-                {tx(row.arrowType)}: {tx(row.status)}
+                {row.arrowType}: {t(row.status)}
               </Text>
               <Text style={styles.arrowPredictionPercentText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
                 {formatCompletionPercentage(row.completionPercentage, language)}
               </Text>
             </View>
-            <Text style={styles.arrowPredictionText}>
-              {row.prediction ? `• ${tx(row.prediction)}` : "-"}
-            </Text>
+            <LoShuArrowPredictionBullets prediction={row.prediction} />
           </View>
         ))}
       </View>
+    </View>
+  );
+}
+
+function LoShuArrowPredictionBullets({ prediction }: { prediction: string }) {
+  const points = prediction
+    .replace(/([.!?।॥])[^\S\r\n]+(?=\S)/g, "$1\n")
+    .split(/[\r\n•]+/)
+    .map((point) => point.trim().replace(/^[-–]\s+/, ""))
+    .filter(Boolean);
+
+  return (
+    <View style={styles.arrowPredictionPoints}>
+      {points.length ? points.map((point, index) => (
+        <View key={index} style={styles.arrowPredictionPoint}>
+          <Text style={styles.arrowPredictionText} accessibilityElementsHidden importantForAccessibility="no">•</Text>
+          <Text style={[styles.arrowPredictionText, styles.arrowPredictionPointText]}>{point}</Text>
+        </View>
+      )) : <Text style={styles.arrowPredictionText}>-</Text>}
     </View>
   );
 }
@@ -382,7 +374,6 @@ async function buildCompleteNumerologyExportSections({
   relationships,
   repetitionEffects,
   sectorEffects,
-  sectorTranslating
 }: {
   dob: string;
   fullName: string;
@@ -395,7 +386,6 @@ async function buildCompleteNumerologyExportSections({
   relationships: ReturnType<typeof useNumerologyReport>["relationships"];
   repetitionEffects: ReturnType<typeof useNumerologyReport>["repetitionEffects"];
   sectorEffects: ReturnType<typeof useNumerologyReport>["currentSectorEffects"];
-  sectorTranslating: ReturnType<typeof useNumerologyReport>["sectorTranslating"];
 }): Promise<NumerologyExportSection[]> {
   const payload = { dob, fullName, gender };
   const [
@@ -420,19 +410,18 @@ async function buildCompleteNumerologyExportSections({
       relationships,
       repetitionEffects,
       sectorEffects,
-      sectorTranslating
     }),
-    getVedicGrid(payload),
-    getPythagoreanGrid(payload),
-    getPythagoreanNameTable(fullName, 90),
-    getNameFrequencyNameChart(payload),
-    getChaldeanNamePairEvents(fullName),
-    getChaldeanNameLetterAnalysisChart(fullName),
-    dob ? getPythagoreanRunningAgeAlphabet(payload) : Promise.resolve([])
+    getVedicGrid(payload, language),
+    getPythagoreanGrid(payload, language),
+    getPythagoreanNameTable(fullName, 90, language),
+    getNameFrequencyNameChart(payload, language),
+    getChaldeanNamePairEvents(fullName, language),
+    getChaldeanNameLetterAnalysisChart(fullName, language),
+    dob ? getPythagoreanRunningAgeAlphabet(payload, language) : Promise.resolve([])
   ]);
   const [vedicRelationships, nameLetterRelationships] = await Promise.all([
-    loadVedicRelationships(vedicGrid),
-    loadNameLetterRelationships(nameChart)
+    loadVedicRelationships(vedicGrid, language),
+    loadNameLetterRelationships(nameChart, language)
   ]);
   const [vedicSections, pythagorasSections, nameFrequencySections] = await Promise.all([
     buildVedicExportSections({ dob, fullName, gender, language, relationships: vedicRelationships, t, vedicGrid }),
@@ -460,11 +449,11 @@ async function buildCompleteNumerologyExportSections({
   ];
 }
 
-async function loadVedicRelationships(vedicGrid: Awaited<ReturnType<typeof getVedicGrid>>) {
+async function loadVedicRelationships(vedicGrid: Awaited<ReturnType<typeof getVedicGrid>>, language: ReturnType<typeof useTranslation>["language"]) {
   const personalityNo = Number(vedicGrid.driverNumber);
   const destinyNo = Number(vedicGrid.destinyNumber);
   return Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-    ? getNumberRelationships(personalityNo, destinyNo)
+    ? getNumberRelationships(personalityNo, destinyNo, language)
     : [];
 }
 
@@ -480,7 +469,6 @@ export async function buildLoShuExportSections({
   relationships,
   repetitionEffects,
   sectorEffects,
-  sectorTranslating
 }: {
   dob: string;
   fullName: string;
@@ -493,7 +481,6 @@ export async function buildLoShuExportSections({
   relationships: ReturnType<typeof useNumerologyReport>["relationships"];
   repetitionEffects: ReturnType<typeof useNumerologyReport>["repetitionEffects"];
   sectorEffects: ReturnType<typeof useNumerologyReport>["currentSectorEffects"];
-  sectorTranslating: ReturnType<typeof useNumerologyReport>["sectorTranslating"];
 }): Promise<NumerologyExportSection[]> {
   const personalityNumber = Number(loShu?.driverNumber);
   const destinyNumber = Number(loShu?.destinyNumber);
@@ -647,7 +634,7 @@ export async function buildLoShuExportSections({
         [tx("Combination Key"), localizeDigitsInText(sectorEffects?.combinationKey || "-", language)],
         ...sectorEffectTabs.map((tab) => [
           tx(tab.title),
-          sectorTranslating ? tx("Translating...") : tx(sectorEffects?.[tab.dataKey]?.trim() || "No data available."),
+          tx(sectorEffects?.[tab.dataKey]?.trim() || "No data available."),
           tab.color
         ])
       ]
@@ -670,7 +657,7 @@ async function fetchPersonalityDestinyExportDetails(
   language: ReturnType<typeof useTranslation>["language"]
 ) {
   if (!Number.isFinite(numberValue) || numberValue <= 0) return null;
-  const details = await getPersonalityDestinyDetails(type, numberValue);
+  const details = await getPersonalityDestinyDetails(type, numberValue, language);
   return language === "en" ? details : translatePersonalityDestinyDetails(details, language);
 }
 

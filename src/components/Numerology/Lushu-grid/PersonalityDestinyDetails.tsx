@@ -40,7 +40,7 @@ export function PersonalityDestinyDetails({
             {items.map((item, index) => (
               <View key={`${key}-${index}`} style={styles.detailBulletRow}>
                 <Text style={styles.detailBulletDot}>•</Text>
-                <DetailPointText value={t(item.value || "")} />
+                <DetailPointText value={item.value || ""} />
               </View>
             ))}
           </View>

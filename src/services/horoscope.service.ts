@@ -73,10 +73,8 @@ const horoscopeEndpoints: Record<HoroscopePeriod, string> = {
 
 export async function getHoroscope(sign: HoroscopeSign, period: HoroscopePeriod, language: LanguageCode = "en") {
   const endpoint = horoscopeEndpoints[period];
-  const payload = {
-    sign,
-    language
-  };
+  const languageCode = language === "hi" ? "hi" : "en";
+  const payload = { sign, language: languageCode };
 
   console.log(`[horoscope.${period}.request]`, {
     period,
@@ -84,7 +82,9 @@ export async function getHoroscope(sign: HoroscopeSign, period: HoroscopePeriod,
     payload
   });
 
-  const response = await astroApi.post<ApiResponse<HoroscopeResponse>>(endpoint, payload);
+  const response = await astroApi.post<ApiResponse<HoroscopeResponse>>(endpoint, payload, {
+    headers: { "x-language": languageCode === "hi" ? "hindi" : "english" }
+  });
   const data = normalizeHoroscopeResponse(((response as unknown as ApiResponse<unknown>).data || response) as unknown, period);
 
   console.log(`[horoscope.${period}.response]`, {

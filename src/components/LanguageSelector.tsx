@@ -4,12 +4,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
-import { languages, useTranslation } from "@/context/LanguageContext";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function LanguageSelector() {
   const [open, setOpen] = useState(false);
-  const { language, setLanguage, t } = useTranslation();
-  const selected = languages.find((item) => item.code === language) || languages[0];
+  const { language, setLanguage, t, options } = useTranslation();
+  const selected = options.find((item) => item.code === language) || options[0];
 
   return (
     <View style={styles.wrap}>
@@ -20,7 +20,7 @@ export function LanguageSelector() {
       {open ? (
         <View style={styles.menu}>
           <Text style={styles.menuTitle}>{t("Choose Language")}</Text>
-          {languages.map((item) => (
+          {options.map((item) => (
             <Pressable
               key={item.code}
               style={[styles.languageRow, language === item.code && styles.languageRowActive]}
@@ -30,9 +30,8 @@ export function LanguageSelector() {
               }}
             >
               <Text style={[styles.languageText, language === item.code && styles.languageTextActive]}>
-                {item.nativeLabel}
+                {item.label}
               </Text>
-              <Text style={styles.languageSubText}>{item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -50,6 +49,5 @@ const styles = StyleSheet.create({
   languageRow: { borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 7 },
   languageRowActive: { backgroundColor: "#d9f6d8" },
   languageText: { color: colors.ink, fontSize: 14, fontWeight: "900" },
-  languageTextActive: { color: "#145c24" },
-  languageSubText: { color: colors.cocoa, fontSize: 12, marginTop: 1 }
+  languageTextActive: { color: "#145c24" }
 });

@@ -37,7 +37,7 @@ type NumerologyExportButtonProps = {
 };
 
 export function NumerologyExportButton({ blink, fileName, fixed, sections, title, serverPdfPayload, coverPage }: NumerologyExportButtonProps) {
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
   const requireFeature = useFeatureAccess();
   const [exporting, setExporting] = useState(false);
   const pulse = useMemo(() => new Animated.Value(1), []);
@@ -64,7 +64,7 @@ export function NumerologyExportButton({ blink, fileName, fixed, sections, title
       if (!(await requireFeature("numerology"))) return;
       const safeBaseName = fileName.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "") || "numerology-report";
       if (serverPdfPayload) {
-        const response = await getNumerologyPdf(serverPdfPayload);
+        const response = await getNumerologyPdf(serverPdfPayload, language);
         const base64 = arrayBufferToBase64(response as ArrayBuffer);
         const pdfUri = `${FileSystem.cacheDirectory}${safeBaseName}.pdf`;
         await FileSystem.writeAsStringAsync(pdfUri, base64, { encoding: FileSystem.EncodingType.Base64 });

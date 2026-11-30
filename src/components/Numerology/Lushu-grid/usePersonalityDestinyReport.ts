@@ -8,8 +8,6 @@ import {
   PersonalityDestinyType
 } from "@/services/numerology.service";
 
-import { translatePersonalityDestinyDetails } from "./utils";
-
 export function usePersonalityDestinyReport({
   activeNumber,
   activeTab,
@@ -19,27 +17,29 @@ export function usePersonalityDestinyReport({
   activeTab: PersonalityDestinyType;
   language: LanguageCode;
 }) {
-  const [rawDetails, setRawDetails] = useState<Partial<Record<PersonalityDestinyType, PersonalityDestinyDetailsResponse>>>({});
-  const [translatedDetails, setTranslatedDetails] = useState<
-    Partial<Record<PersonalityDestinyType, Partial<Record<LanguageCode, PersonalityDestinyDetailsResponse>>>>
-  >({});
+  const [details, setDetails] = useState<{
+    language: LanguageCode;
+    number: number;
+    type: PersonalityDestinyType;
+    response: PersonalityDestinyDetailsResponse;
+  }>();
+  const [retryCount, setRetryCount] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [translating, setTranslating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     async function loadDetails() {
       if (!Number.isFinite(activeNumber) || activeNumber <= 0) {
+        setLoading(false);
         setError(`Unable to find ${activeTab.toLowerCase()} number from Lo Shu Grid.`);
         return;
       }
-      if (rawDetails[activeTab]) return;
       try {
         setLoading(true);
         setError(null);
-        const response = await getPersonalityDestinyDetails(activeTab, activeNumber);
-        if (mounted) setRawDetails((current) => ({ ...current, [activeTab]: response }));
+        const response = await getPersonalityDestinyDetails(activeTab, activeNumber, language);
+        if (mounted) setDetails({ language, number: activeNumber, type: activeTab, response });
       } catch (err) {
         if (mounted) setError(getApiErrorMessage(err, `Unable to load ${activeTab.toLowerCase()} details`));
       } finally {
@@ -50,48 +50,14 @@ export function usePersonalityDestinyReport({
     return () => {
       mounted = false;
     };
-  }, [activeNumber, activeTab, rawDetails]);
-
-  const rawCurrentDetails = rawDetails[activeTab];
-  const translatedCurrentDetails = translatedDetails[activeTab]?.[language];
-  const currentDetails = language === "en" ? rawCurrentDetails : translatedCurrentDetails;
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateDetails() {
-      if (language === "en" || !rawCurrentDetails || translatedCurrentDetails) {
-        setTranslating(false);
-        return;
-      }
-
-      try {
-        setTranslating(true);
-        const nextDetails = await translatePersonalityDestinyDetails(rawCurrentDetails, language);
-        if (!mounted) return;
-        setTranslatedDetails((current) => ({
-          ...current,
-          [activeTab]: {
-            ...current[activeTab],
-            [language]: nextDetails
-          }
-        }));
-      } finally {
-        if (mounted) setTranslating(false);
-      }
-    }
-
-    translateDetails();
-    return () => {
-      mounted = false;
-    };
-  }, [activeTab, language, rawCurrentDetails, translatedCurrentDetails]);
+  }, [activeNumber, activeTab, language, retryCount]);
 
   return {
-    currentDetails,
-    detailsLoading: loading || translating,
+    currentDetails: details?.language === language && details.number === activeNumber && details.type === activeTab
+      ? details.response
+      : undefined,
+    detailsLoading: loading,
     error,
-    retry: () => setRawDetails((current) => ({ ...current, [activeTab]: undefined })),
-    translating
+    retry: () => setRetryCount((count) => count + 1)
   };
 }

@@ -56,9 +56,11 @@ export function PythagorasGridScreen() {
       try {
         setLoading(true);
         setError(null);
+        setPythagorasGrid(null);
+        setNameTable(null);
         const [gridResponse, nameTableResponse] = await Promise.all([
-          getPythagoreanGrid(payload),
-          getPythagoreanNameTable(fullName, 90)
+          getPythagoreanGrid(payload, language),
+          getPythagoreanNameTable(fullName, 90, language)
         ]);
         if (mounted) {
           setPythagorasGrid(gridResponse);
@@ -75,7 +77,7 @@ export function PythagorasGridScreen() {
     return () => {
       mounted = false;
     };
-  }, [fullName, payload]);
+  }, [fullName, language, payload]);
 
   if (loading) return <LoadingState label="Loading Pythagoras grid" />;
   if (error && !pythagorasGrid) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
@@ -337,29 +339,7 @@ function PythagorasPredictionCards({
 }) {
   const { language, t } = useTranslation();
   const rows = useMemo(() => getPythagorasPredictionItems(pythagorasGrid), [pythagorasGrid]);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateRows() {
-      const texts = rows.flatMap((row, index) => {
-        const title = formatPredictionTitle(row, index);
-        const numberLabel = title.toLowerCase().includes("number") ? title : `${title} Number`;
-        return ["Properties", title, numberLabel, getPredictionProperties(row)].filter(Boolean);
-      });
-      const translations = await translateUniqueTexts(texts, language);
-      if (mounted) setTranslationMap(translations);
-    }
-
-    translateRows();
-    return () => {
-      mounted = false;
-    };
-  }, [language, rows]);
-
   if (!rows.length) return null;
-  const tx = (text: string) => translationMap.get(text) || t(text);
 
   return (
     <>
@@ -367,12 +347,11 @@ function PythagorasPredictionCards({
         const title = formatPredictionTitle(row, index);
         const number = getDisplayPredictionNumber(row, title, pythagorasGrid);
         const properties = getPredictionProperties(row);
-        const numberLabel = title.toLowerCase().includes("number") ? title : `${title} Number`;
         const showNameNumberHeading = title.toLowerCase().includes("name number");
 
         return (
           <Fragment key={`${title}-${index}`}>
-            {showNameNumberHeading ? <Text style={styles.nameNumberSectionHeading}>{tx("Name Number")}</Text> : null}
+            {showNameNumberHeading ? <Text style={styles.nameNumberSectionHeading}>{t("Name Number")}</Text> : null}
             <View style={styles.predictionCard}>
               <View style={styles.predictionRow}>
                 <Text style={styles.predictionLabel}>{t("Name")}</Text>
@@ -381,12 +360,12 @@ function PythagorasPredictionCards({
                 </Text>
               </View>
               <View style={styles.predictionRow}>
-                <Text style={styles.predictionLabel}>{tx(numberLabel)}</Text>
+                <Text style={styles.predictionLabel}>{title}</Text>
                 <Text style={styles.predictionValue}>{localizeDigitsInText(number ?? "-", language)}</Text>
               </View>
               <View style={styles.predictionBodyRow}>
-                <Text style={styles.predictionLabel}>{tx("Properties")} :</Text>
-                <Text style={styles.predictionBody}>{properties ? tx(properties) : "-"}</Text>
+                <Text style={styles.predictionLabel}>{t("Properties")} :</Text>
+                <Text style={styles.predictionBody}>{properties || "-"}</Text>
               </View>
             </View>
           </Fragment>

@@ -58,7 +58,7 @@ export default function DrawerLayout() {
             drawerIcon: ({ color, size }) => (
               <MaterialCommunityIcons
                 name={icon as keyof typeof MaterialCommunityIcons.glyphMap}
-                color={color}
+                color={typeof color === "number" ? undefined : color ?? undefined}
                 size={size}
               />
             ),
@@ -78,7 +78,7 @@ export default function DrawerLayout() {
         options={{
           title: t("Logout"),
           drawerIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="logout" color={color} size={size} />
+            <MaterialCommunityIcons name="logout" color={typeof color === "number" ? undefined : color ?? undefined} size={size} />
           ),
         }}
       />

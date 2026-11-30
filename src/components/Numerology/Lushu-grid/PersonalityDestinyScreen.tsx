@@ -21,7 +21,7 @@ export function PersonalityDestinyScreen() {
   const personalityNumber = Number(params.personalityNumber);
   const destinyNumber = Number(params.destinyNumber);
   const activeNumber = activeTab === "PERSONALITY" ? personalityNumber : destinyNumber;
-  const { currentDetails, detailsLoading, error, retry, translating } = usePersonalityDestinyReport({
+  const { currentDetails, detailsLoading, error, retry } = usePersonalityDestinyReport({
     activeNumber,
     activeTab,
     language
@@ -50,7 +50,7 @@ export function PersonalityDestinyScreen() {
         </View>
         </View>
 <ScrollView style={styles.scroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-        {detailsLoading ? <LoadingState label={translating ? `Translating ${activeTab.toLowerCase()} details` : `Loading ${activeTab.toLowerCase()} details`} /> : null}
+        {detailsLoading ? <LoadingState label={`Loading ${activeTab.toLowerCase()} details`} /> : null}
         {error && !detailsLoading ? <ErrorState message={error} onRetry={retry} /> : null}
         {!detailsLoading && !error && currentDetails ? (
           <PersonalityDestinyDetails type={activeTab} numberValue={activeNumber} details={currentDetails} />

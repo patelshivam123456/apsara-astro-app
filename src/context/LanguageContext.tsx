@@ -5,18 +5,21 @@ import { getAstroContextTranslation, translateText } from "@/services/translatio
 
 export type LanguageCode = "en" | "hi" | "mr" | "bn" | "ta" | "te" | "gu" | "mwr";
 
-export const languages: { code: LanguageCode; label: string; nativeLabel: string }[] = [
+type LanguageOption = { code: LanguageCode; label: string; nativeLabel: string };
+
+export const languages: LanguageOption[] = [
   { code: "en", label: "English", nativeLabel: "English" },
-  { code: "hi", label: "Hindi", nativeLabel: "हिन्दी" },
-  { code: "mr", label: "Marathi", nativeLabel: "मराठी" },
-  { code: "bn", label: "Bengali", nativeLabel: "বাংলা" },
-  { code: "ta", label: "Tamil", nativeLabel: "தமிழ்" },
-  { code: "te", label: "Telugu", nativeLabel: "తెలుగు" },
+  { code: "hi", label: "Hindi", nativeLabel: "हिन्दी" }
+];
+
+const numerologyLanguages: LanguageOption[] = [
+  ...languages,
   { code: "gu", label: "Gujarati", nativeLabel: "ગુજરાતી" },
-  { code: "mwr", label: "Rajasthani (Marwari)", nativeLabel: "मारवाड़ी" }
+  { code: "mr", label: "Marathi", nativeLabel: "मराठी" }
 ];
 
 const storageKey = "apsara-app-language";
+const numerologyStorageKey = "apsara-numerology-language";
 
 const translations: Record<LanguageCode, Record<string, string>> = {
   en: {},
@@ -879,36 +882,48 @@ type LanguageContextValue = {
   language: LanguageCode;
   setLanguage: (language: LanguageCode) => void;
   t: (text: string) => string;
+  options: LanguageOption[];
 };
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+type LanguagePreferences = { app: LanguageContextValue; numerology: LanguageContextValue };
+const LanguageContext = createContext<LanguagePreferences | null>(null);
+
+const NumerologyScopeContext = createContext(false);
 
 export function LanguageProvider({ children }: PropsWithChildren) {
-  const [language, setLanguageState] = useState<LanguageCode>("en");
+  const [appLanguage, setLanguageState] = useState<LanguageCode>("en");
+  const [numerologyLanguage, setNumerologyLanguage] = useState<"gu" | "mr" | null>(null);
   const [translationVersion, setTranslationVersion] = useState(0);
   const autoTranslationsRef = useRef<Partial<Record<LanguageCode, Record<string, string>>>>({});
   const pendingTranslationsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    AsyncStorage.getItem(storageKey).then((saved) => {
-      if (saved === "raj") {
-        setLanguageState("mwr");
-        AsyncStorage.setItem(storageKey, "mwr");
-        return;
-      }
-      if (languages.some((item) => item.code === saved)) {
-        setLanguageState(saved as LanguageCode);
-      }
+    Promise.all([AsyncStorage.getItem(storageKey), AsyncStorage.getItem(numerologyStorageKey)]).then(([saved, savedNumerology]) => {
+      if (saved === "en" || saved === "hi") setLanguageState(saved);
+      const scopedLanguage = savedNumerology ?? saved;
+      if (scopedLanguage === "gu" || scopedLanguage === "mr") setNumerologyLanguage(scopedLanguage);
     });
   }, []);
 
-  const setLanguage = (nextLanguage: LanguageCode) => {
+  const setLanguage = useCallback((nextLanguage: LanguageCode) => {
+    if (nextLanguage !== "en" && nextLanguage !== "hi") return;
     setLanguageState(nextLanguage);
+    setNumerologyLanguage(null);
     AsyncStorage.setItem(storageKey, nextLanguage);
-  };
+    AsyncStorage.removeItem(numerologyStorageKey);
+  }, []);
 
-  const t = useCallback(
-    (text: string) => {
+  const setNumerologyPreference = useCallback((nextLanguage: LanguageCode) => {
+    if (nextLanguage === "gu" || nextLanguage === "mr") {
+      setNumerologyLanguage(nextLanguage);
+      AsyncStorage.setItem(numerologyStorageKey, nextLanguage);
+    } else {
+      setLanguage(nextLanguage);
+    }
+  }, [setLanguage]);
+
+  const translate = useCallback(
+    (language: LanguageCode, text: string) => {
       if (!text || language === "en") return text;
 
       const configuredTranslation =
@@ -943,29 +958,43 @@ export function LanguageProvider({ children }: PropsWithChildren) {
 
       return text;
     },
-    [language]
+    []
   );
 
-  const value = useMemo(
+  const activeNumerologyLanguage = numerologyLanguage ?? appLanguage;
+  const appTranslate = useCallback((text: string) => translate(appLanguage, text), [appLanguage, translate]);
+  const numerologyTranslate = useCallback(
+    (text: string) => translate(activeNumerologyLanguage, text),
+    [activeNumerologyLanguage, translate]
+  );
+
+  const value = useMemo<LanguagePreferences>(
     () => ({
-      language,
-      setLanguage,
-      t
+      app: { language: appLanguage, setLanguage, t: appTranslate, options: languages },
+      numerology: {
+        language: activeNumerologyLanguage,
+        setLanguage: setNumerologyPreference,
+        t: numerologyTranslate,
+        options: numerologyLanguages
+      }
     }),
-    [language, t, translationVersion]
+    [appLanguage, activeNumerologyLanguage, setLanguage, setNumerologyPreference, appTranslate, numerologyTranslate, translationVersion]
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
-export function useTranslation() {
+export function NumerologyLanguageScope({ children }: PropsWithChildren) {
+  return <NumerologyScopeContext.Provider value>{children}</NumerologyScopeContext.Provider>;
+}
+
+export function useTranslation(): LanguageContextValue {
   const context = useContext(LanguageContext);
-  if (!context) {
-    return {
-      language: "en" as LanguageCode,
-      setLanguage: () => {},
-      t: (text: string) => text
-    };
-  }
-  return context;
+  const isNumerology = useContext(NumerologyScopeContext);
+  return (isNumerology ? context?.numerology : context?.app) ?? {
+    options: isNumerology ? numerologyLanguages : languages,
+    language: "en",
+    setLanguage: () => {},
+    t: (text: string) => text
+  };
 }

@@ -71,22 +71,28 @@ export function NameFrequencyScreen() {
       try {
         setLoading(true);
         setError(null);
+        setLoShuGrid(null);
+        setNameChart(null);
+        setPairEvents(null);
+        setLetterAnalysis(null);
+        setRunningAgeAlphabet([]);
+        setNameLetterRelationships([]);
         const [nameChartResponse, loShuGridResponse] = await Promise.all([
-          getNameFrequencyNameChart(payload),
-          getLoShuGrid(payload)
+          getNameFrequencyNameChart(payload, language),
+          getLoShuGrid(payload, language)
         ]);
         if (!mounted) return;
         setNameChart(nameChartResponse);
         setLoShuGrid(loShuGridResponse);
-        const relationshipRows = await loadNameLetterRelationships(nameChartResponse);
+        const relationshipRows = await loadNameLetterRelationships(nameChartResponse, language);
         if (!mounted) return;
         setNameLetterRelationships(relationshipRows);
 
-        const pairEventResponse = await getChaldeanNamePairEvents(fullName);
+        const pairEventResponse = await getChaldeanNamePairEvents(fullName, language);
         if (!mounted) return;
         setPairEvents(pairEventResponse);
 
-        const letterAnalysisResponse = await getChaldeanNameLetterAnalysisChart(fullName);
+        const letterAnalysisResponse = await getChaldeanNameLetterAnalysisChart(fullName, language);
         if (mounted) setLetterAnalysis(letterAnalysisResponse);
 
         if (!dob) {
@@ -94,7 +100,7 @@ export function NameFrequencyScreen() {
           return;
         }
 
-        const runningAgeAlphabetResponse = await getPythagoreanRunningAgeAlphabet(payload);
+        const runningAgeAlphabetResponse = await getPythagoreanRunningAgeAlphabet(payload, language);
         if (mounted) setRunningAgeAlphabet(runningAgeAlphabetResponse);
       } catch (err) {
         if (mounted) setError(getApiErrorMessage(err, "Unable to load name frequency"));
@@ -107,7 +113,7 @@ export function NameFrequencyScreen() {
     return () => {
       mounted = false;
     };
-  }, [dob, fullName, payload]);
+  }, [dob, fullName, language, payload]);
 
   const summaryRows = useMemo(
     () => [
@@ -322,29 +328,7 @@ function NumberFrequencyTable({ data }: { data: ChaldeanNameLetterAnalysisChartR
 function NameFrequencyPredictionCards({ data, name }: { data: ChaldeanNameLetterAnalysisChartResponse | null; name: string }) {
   const { language, t } = useTranslation();
   const rows = useMemo(() => getNameFrequencyPredictionItems(data), [data]);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateRows() {
-      const texts = rows.flatMap((row, index) => {
-        const title = formatPredictionTitle(row, index);
-        const numberLabel = title.toLowerCase().includes("number") ? title : `${title} Number`;
-        return ["Properties", title, numberLabel, getPredictionProperties(row)].filter(Boolean);
-      });
-      const translations = await translateUniqueTexts(texts, language);
-      if (mounted) setTranslationMap(translations);
-    }
-
-    translateRows();
-    return () => {
-      mounted = false;
-    };
-  }, [language, rows]);
-
   if (!rows.length) return null;
-  const tx = (text: string) => translationMap.get(text) || t(text);
 
   return (
     <>
@@ -352,11 +336,10 @@ function NameFrequencyPredictionCards({ data, name }: { data: ChaldeanNameLetter
         const title = formatPredictionTitle(row, index);
         const number = getPredictionNumber(row);
         const properties = getPredictionProperties(row);
-        const numberLabel = title.toLowerCase().includes("number") ? title : `${title} Number`;
 
         return (
           <View key={`${title}-${index}`}>
-            {index === 0 ? <Text style={styles.nameNumberAnalysisHeading}>{tx("Name Number Analysis")}</Text> : null}
+            {index === 0 ? <Text style={styles.nameNumberAnalysisHeading}>{t("Name Number Analysis")}</Text> : null}
             <View style={styles.predictionCard}>
               <View style={styles.predictionRow}>
                 <Text style={styles.predictionLabel}>{t("Name")}</Text>
@@ -365,12 +348,12 @@ function NameFrequencyPredictionCards({ data, name }: { data: ChaldeanNameLetter
                 </Text>
               </View>
               <View style={styles.predictionRow}>
-                <Text style={styles.predictionLabel}>{tx(numberLabel)}</Text>
+                <Text style={styles.predictionLabel}>{title}</Text>
                 <Text style={styles.predictionValue}>{localizeDigitsInText(number ?? "-", language)}</Text>
               </View>
               <View style={styles.predictionBodyRow}>
-                <Text style={styles.predictionLabel}>{tx("Properties")} :</Text>
-                <Text style={styles.predictionBody}>{properties ? tx(properties) : "-"}</Text>
+                <Text style={styles.predictionLabel}>{t("Properties")} :</Text>
+                <Text style={styles.predictionBody}>{properties || "-"}</Text>
               </View>
             </View>
           </View>
@@ -888,7 +871,7 @@ function NameChartRow({ cells, header = false, relation }: { cells: string[]; he
   );
 }
 
-export async function loadNameLetterRelationships(data: NameFrequencyNameChartResponse) {
+export async function loadNameLetterRelationships(data: NameFrequencyNameChartResponse, language: ReturnType<typeof useTranslation>["language"]) {
   const pairs = [
     data.nameNumberWithPersonality,
     data.nameNumberWithDestiny,
@@ -900,7 +883,7 @@ export async function loadNameLetterRelationships(data: NameFrequencyNameChartRe
 
   const uniquePairs = Array.from(new Map(pairs.map((pair) => [`${pair[0]}-${pair[1]}`, pair])).values());
   try {
-    const responses = await Promise.all(uniquePairs.map(([source, target]) => getNumberRelationships(source, target)));
+    const responses = await Promise.all(uniquePairs.map(([source, target]) => getNumberRelationships(source, target, language)));
     return responses.flat();
   } catch {
     return [];

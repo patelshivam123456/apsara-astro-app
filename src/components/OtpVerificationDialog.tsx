@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, type TextInputInstance, View } from "react-native";
 import { Button, Dialog, Text, TextInput } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
@@ -65,7 +65,7 @@ export function OtpVerificationDialog({
 }
 
 function OtpCodeBoxes({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled: boolean }) {
-  const refs = useRef<Array<React.ComponentRef<typeof TextInput> | null>>([]);
+  const refs = useRef<Array<Pick<TextInputInstance, "focus"> | null>>([]);
   const digits = value.padEnd(6, " ").slice(0, 6).split("");
 
   const updateDigit = (index: number, text: string) => {
@@ -95,7 +95,11 @@ function OtpCodeBoxes({ value, onChange, disabled }: { value: string; onChange: 
       {digits.map((digit, index) => (
         <TextInput
           key={index}
-          ref={(ref: React.ComponentRef<typeof TextInput> | null) => { refs.current[index] = ref; }}
+          ref={(ref: { focus: unknown } | null) => {
+            refs.current[index] = typeof ref?.focus === "function"
+              ? (ref as Pick<TextInputInstance, "focus">)
+              : null;
+          }}
           value={digit.trim()}
           onChangeText={(text) => updateDigit(index, text)}
           onKeyPress={({ nativeEvent }) => handleBackspace(index, nativeEvent.key)}

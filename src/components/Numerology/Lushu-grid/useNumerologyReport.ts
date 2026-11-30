@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { type LanguageCode } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -17,7 +17,7 @@ import {
   SectorWiseEffectsResponse
 } from "@/services/numerology.service";
 
-import { buildLoShuCountsPayload, translateSectorWiseEffects } from "./utils";
+import { buildLoShuCountsPayload } from "./utils";
 
 export function useNumerologyReport({
   dob,
@@ -35,14 +35,13 @@ export function useNumerologyReport({
   const [personalYear, setPersonalYear] = useState<PersonalYearResponse | null>(null);
   const [matrix, setMatrix] = useState<PersonalYearMatrixItem[]>([]);
   const [relationships, setRelationships] = useState<NumberRelationshipItem[]>([]);
-  const [sectorEffects, setSectorEffects] = useState<SectorWiseEffectsResponse | null>(null);
+  const [currentSectorEffects, setSectorEffects] = useState<SectorWiseEffectsResponse | null>(null);
   const [repetitionEffects, setRepetitionEffects] = useState<LoShuRepetitionEffectItem[]>([]);
-  const [translatedSectorEffects, setTranslatedSectorEffects] = useState<Partial<Record<LanguageCode, SectorWiseEffectsResponse>>>({});
-  const [sectorTranslating, setSectorTranslating] = useState(false);
   const [fromYear, setFromYear] = useState(String(currentYear));
   const [toYear, setToYear] = useState(String(currentYear + 10));
   const [loading, setLoading] = useState(true);
   const [matrixLoading, setMatrixLoading] = useState(false);
+  const matrixRequestId = useRef(0);
   const [error, setError] = useState<string | null>(null);
 
   const payload = useMemo(() => ({ dob, fullName, gender }), [dob, fullName, gender]);
@@ -53,22 +52,29 @@ export function useNumerologyReport({
       try {
         setLoading(true);
         setError(null);
-        const grid = await getLoShuGrid(payload);
+        setLoShu(null);
+        setPersonalYear(null);
+        setMatrix([]);
+        setMatrixLoading(false);
+        setRelationships([]);
+        setSectorEffects(null);
+        setRepetitionEffects([]);
+        const grid = await getLoShuGrid(payload, language);
         if (!mounted) return;
         setLoShu(grid);
         const personalityNo = Number(grid.driverNumber);
         const destinyNo = Number(grid.destinyNumber);
         const repetitionPayload = buildLoShuCountsPayload(grid.counts);
         const [year, yearMatrix, relationshipRows, effects, repetitionRows] = await Promise.all([
-          getPersonalYear(payload),
-          getPersonalYearMatrix(dob, currentYear, currentYear + 10),
+          getPersonalYear(payload, language),
+          getPersonalYearMatrix(dob, currentYear, currentYear + 10, language),
           Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-            ? getNumberRelationships(personalityNo, destinyNo)
+            ? getNumberRelationships(personalityNo, destinyNo, language)
             : Promise.resolve([]),
           Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-            ? getSectorWiseEffects(personalityNo, destinyNo)
+            ? getSectorWiseEffects(personalityNo, destinyNo, language)
             : Promise.resolve(null),
-          repetitionPayload ? getLoShuRepetitionEffects(repetitionPayload) : Promise.resolve([])
+          repetitionPayload ? getLoShuRepetitionEffects(repetitionPayload, language) : Promise.resolve([])
         ]);
         if (!mounted) return;
         setPersonalYear(year);
@@ -85,39 +91,9 @@ export function useNumerologyReport({
     loadReport();
     return () => {
       mounted = false;
+      matrixRequestId.current += 1;
     };
-  }, [currentYear, dob, payload]);
-
-  const translatedCurrentSectorEffects = translatedSectorEffects[language];
-  const currentSectorEffects = language === "en" ? sectorEffects : translatedCurrentSectorEffects || null;
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateSectorEffects() {
-      if (language === "en" || !sectorEffects || translatedCurrentSectorEffects) {
-        setSectorTranslating(false);
-        return;
-      }
-
-      try {
-        setSectorTranslating(true);
-        const nextEffects = await translateSectorWiseEffects(sectorEffects, language);
-        if (!mounted) return;
-        setTranslatedSectorEffects((current) => ({
-          ...current,
-          [language]: nextEffects
-        }));
-      } finally {
-        if (mounted) setSectorTranslating(false);
-      }
-    }
-
-    translateSectorEffects();
-    return () => {
-      mounted = false;
-    };
-  }, [language, sectorEffects, translatedCurrentSectorEffects]);
+  }, [currentYear, dob, language, payload]);
 
   const refreshMatrix = async () => {
     const from = Number(fromYear);
@@ -126,14 +102,16 @@ export function useNumerologyReport({
       setError("From Year and To Year must be valid, with a maximum 10 year gap.");
       return;
     }
+    const requestId = ++matrixRequestId.current;
     try {
       setMatrixLoading(true);
       setError(null);
-      setMatrix(await getPersonalYearMatrix(dob, from, to));
+      const response = await getPersonalYearMatrix(dob, from, to, language);
+      if (requestId === matrixRequestId.current) setMatrix(response);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Unable to load personal year matrix"));
+      if (requestId === matrixRequestId.current) setError(getApiErrorMessage(err, "Unable to load personal year matrix"));
     } finally {
-      setMatrixLoading(false);
+      if (requestId === matrixRequestId.current) setMatrixLoading(false);
     }
   };
 
@@ -149,7 +127,6 @@ export function useNumerologyReport({
     refreshMatrix,
     relationships,
     repetitionEffects,
-    sectorTranslating,
     setFromYear,
     setToYear,
     toYear

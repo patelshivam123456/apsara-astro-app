@@ -10,7 +10,7 @@ import { styles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepetitionEffectItem[] }) {
-  const { language, t } = useTranslation();
+  const { t } = useTranslation();
   const sortedEffects = [...effects].sort((first, second) => Number(first.loShuNumber || 0) - Number(second.loShuNumber || 0));
   const generalNote = sortedEffects.find((item) => item.generalNote?.trim())?.generalNote;
 
@@ -33,9 +33,9 @@ export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepet
             </View>
             <View style={styles.repetitionCopy}>
               <Text style={[styles.repetitionCardTitle, getRepetitionTitleStyle(effect.repetitionCount)]}>
-                {localizeDigitsInText(t(effect.title || "-"), language)}
+                {effect.title || "-"}
               </Text>
-              <Text style={styles.repetitionCardText}>{localizeDigitsInText(t(effect.meaning || t("No data available.")), language)}</Text>
+              <Text style={styles.repetitionCardText}>{effect.meaning || t("No data available.")}</Text>
             </View>
           </View>
         ))}
@@ -43,7 +43,7 @@ export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepet
       {generalNote ? (
         <View style={styles.repetitionNoteRow}>
           <MaterialCommunityIcons name="information-outline" size={20} color="#07225f" />
-          <Text style={styles.repetitionNote}>{t(generalNote)}</Text>
+          <Text style={styles.repetitionNote}>{generalNote}</Text>
         </View>
       ) : null}
     </View>

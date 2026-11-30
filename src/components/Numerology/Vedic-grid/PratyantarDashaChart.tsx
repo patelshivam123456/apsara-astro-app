@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import { localizeDigitsInText } from "@/components/Numerology/Lushu-grid/utils";
@@ -33,7 +33,7 @@ const scrollThreshold = rowHeight * 2;
 
 export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
   const { language, t } = useTranslation();
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<ScrollViewInstance>(null);
   const loadedFromDatesRef = useRef<Set<string>>(new Set());
   const inFlightFromDatesRef = useRef<Set<string>>(new Set());
   const lastContentHeightRef = useRef(0);
@@ -53,7 +53,7 @@ export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) 
   const validationMessage = useMemo(() => {
     if (!dobDate) return "Please select a valid Date of Birth.";
     return "";
-  }, [dobDate]);
+  }, [dobDate, language]);
 
   const rows = useMemo(() => mergePratyantarRows(ranges.flatMap((range) => range.data)), [ranges]);
   const earliestRange = ranges[0];
@@ -88,7 +88,7 @@ export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) 
     inFlightFromDatesRef.current.add(fromDateKey);
 
     try {
-      const response = await getPratyantarDasha(formatDisplayDate(dobDate), fromDateKey, defaultYears);
+      const response = await getPratyantarDasha(formatDisplayDate(dobDate), fromDateKey, defaultYears, language);
       const rangeRows = response
         .map(mapPratyantarRow)
         .filter((row) => row.fromDate || row.toDate)

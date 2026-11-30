@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -40,7 +40,7 @@ export default function SubscriptionPlanScreen() {
   const access = useSubscriptionAccess(userPublicId);
   const active = access.data?.kind === "active";
   const planGridY = useRef(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollToPlans = () => scrollRef.current?.scrollTo({ y: planGridY.current, animated: true });
   const setActiveSubscription = useSubscriptionStore((state) => state.setActiveSubscription);
   const setLastPayment = useSubscriptionStore((state) => state.setLastPayment);

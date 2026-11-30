@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
@@ -31,7 +31,7 @@ const scrollThreshold = rowHeight * 2;
 
 export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
   const { language, t } = useTranslation();
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<ScrollViewInstance>(null);
   const lastContentHeightRef = useRef(0);
   const lastScrollTopRef = useRef(0);
   const pendingPrependRef = useRef(false);
@@ -75,7 +75,7 @@ export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
       setFullDashaData(null);
       setAllRows([]);
       setVisibleWindow(null);
-      const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxToDate));
+      const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxToDate), language);
       const rows = flattenDashaRows(response.mahadashas || [], dobDate, maxToDate);
       setFullDashaData(response);
       setAllRows(rows);
@@ -91,7 +91,7 @@ export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
     } finally {
       setLoading(false);
     }
-  }, [dobDate, validationMessage]);
+  }, [dobDate, language, validationMessage]);
 
   useEffect(() => {
     generateChart();

@@ -80,7 +80,8 @@ export function CompatibilityRelationshipScreen() {
       try {
         setLoading(true);
         setError(null);
-        const response = await getCompatibilityGrid({ personA, personB });
+        setReport(null);
+        const response = await getCompatibilityGrid({ personA, personB }, language);
         if (mounted) setReport(response);
       } catch (err) {
         if (mounted) setError(getApiErrorMessage(err, "Unable to load compatibility report"));
@@ -93,7 +94,7 @@ export function CompatibilityRelationshipScreen() {
     return () => {
       mounted = false;
     };
-  }, [hasPersonBData, mobileNumber, personA, personB]);
+  }, [hasPersonBData, language, mobileNumber, personA, personB]);
 
   if (loading) return <LoadingState label="Loading compatibility report" />;
   if (error && !report) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
@@ -381,7 +382,7 @@ function RelationshipChart({ data }: { data: CompatibilityGridResponse | null })
               String(row[0]),
               localizeDigitsInText(row[1] ?? "-", language),
               localizeDigitsInText(row[2] ?? "-", language),
-              row[3] ? t(formatRelation(String(row[3]))) : "-"
+              String(row[3] || "-")
             ]}
           />
         ))}

@@ -74,10 +74,14 @@ export function VedicGridScreen() {
       try {
         setLoading(true);
         setError(null);
-        const response = await getVedicGrid(payload);
+        setVedicGrid(null);
+        setCurrentVedicData(null);
+        setRelationships([]);
+        setCurrentDashaNumbers({});
+        const response = await getVedicGrid(payload, language);
         if (!mounted) return;
         setVedicGrid(response);
-        const currentResponse = await getCurrentVedicGrid(payload);
+        const currentResponse = await getCurrentVedicGrid(payload, language);
         if (!mounted) return;
         setCurrentVedicData(currentResponse);
         setCurrentDashaNumbers({
@@ -88,7 +92,7 @@ export function VedicGridScreen() {
         const personalityNo = Number(response.driverNumber);
         const destinyNo = Number(response.destinyNumber);
         const relationshipRows = Number.isFinite(personalityNo) && Number.isFinite(destinyNo)
-          ? await getNumberRelationships(personalityNo, destinyNo)
+          ? await getNumberRelationships(personalityNo, destinyNo, language)
           : [];
         if (mounted) setRelationships(relationshipRows);
       } catch (err) {
@@ -102,7 +106,7 @@ export function VedicGridScreen() {
     return () => {
       mounted = false;
     };
-  }, [payload]);
+  }, [language, payload]);
 
   if (loading) return <LoadingState label="Loading vedic grid" />;
   if (error && !vedicGrid) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
@@ -158,8 +162,8 @@ export function VedicGridScreen() {
         <RelationTable relationships={relationships} personalityNo={vedicGrid?.driverNumber} destinyNo={vedicGrid?.destinyNumber} />
         <VedicYogTable data={vedicGrid} />
         <VedicYogTable data={null} title="Yog Present in Current Vedic Grid" currentYogs={currentVedicData?.currentVedicGridYogaList} />
-        <DashaChart dateOfBirth={vedicGrid?.dob || dob} />
-        <PratyantarDashaChart dateOfBirth={vedicGrid?.dob || dob} />
+        <DashaChart key={language} dateOfBirth={vedicGrid?.dob || dob} />
+        <PratyantarDashaChart key={language} dateOfBirth={vedicGrid?.dob || dob} />
         {error ? <Text style={styles.validation}>{error}</Text> : null}
       </ScrollView>
       <NumerologyExportButton
@@ -246,54 +250,30 @@ function VedicYogTable({
         impact: item.prediction || ""
       }))
     : getVedicYogRows(data), [currentYogs, data]);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateRows() {
-      const texts = [
-        title,
-        "Yog",
-        ...(currentYogs ? ["Absent", "Type"] : []),
-        "Probable Impact",
-        ...rows.map((row) => row.impact)
-      ].filter(Boolean);
-      const translations = await translateUniqueTexts(texts, language);
-      if (mounted) setTranslationMap(translations);
-    }
-
-    translateRows();
-    return () => {
-      mounted = false;
-    };
-  }, [language, rows, title]);
-
   if (!rows.length) return null;
-  const tx = (text: string) => translationMap.get(text) || t(text);
 
   return (
     <View style={vedicStyles.yogPanel}>
-      <Text style={vedicStyles.yogTitle}>{tx(title)}</Text>
+      <Text style={vedicStyles.yogTitle}>{t(title)}</Text>
       <View style={vedicStyles.yogRow}>
-        <Text style={[vedicStyles.yogHeadCell, vedicStyles.yogNumberCell]}>{tx("Yog")}</Text>
-        <Text style={[vedicStyles.yogHeadCell, vedicStyles.yogImpactCell, vedicStyles.yogLastCell]}>{tx("Probable Impact")}</Text>
+        <Text style={[vedicStyles.yogHeadCell, vedicStyles.yogNumberCell]}>{t("Yog")}</Text>
+        <Text style={[vedicStyles.yogHeadCell, vedicStyles.yogImpactCell, vedicStyles.yogLastCell]}>{t("Probable Impact")}</Text>
       </View>
       {rows.map((row, index) => (
         <View key={`${row.yog}-${index}`} style={vedicStyles.yogRow}>
           <Text style={[vedicStyles.yogCell, vedicStyles.yogNumberCell]}>
             {currentYogs ? (
               <Text style={vedicStyles.yogCurrentDetails}>
-                {tx("Present No.")} <Text style={vedicStyles.yogCurrentNumber}>{localizeDigitsInText(row.yog || "-", language)}</Text>{"\n"}
+                {t("Present No.")} <Text style={vedicStyles.yogCurrentNumber}>{localizeDigitsInText(row.yog || "-", language)}</Text>{"\n"}
                 {String(row.absentNumber || "").trim() ? <>
-                  {tx("Absent No.")} <Text style={vedicStyles.yogCurrentNumber}>{localizeDigitsInText(row.absentNumber, language)}</Text>{"\n"}
+                  {t("Absent No.")} <Text style={vedicStyles.yogCurrentNumber}>{localizeDigitsInText(row.absentNumber || "-", language)}</Text>{"\n"}
                 </> : null}
-                <Text style={vedicStyles.yogCurrentType}>{row.yogaType ? tx(row.yogaType) : "-"}</Text>
+                <Text style={vedicStyles.yogCurrentType}>{row.yogaType || "-"}</Text>
               </Text>
             ) : localizeDigitsInText(row.yog || "-", language)}
           </Text>
           <Text style={[vedicStyles.yogCell, vedicStyles.yogImpactCell, vedicStyles.yogLastCell]}>
-            {row.impact ? tx(row.impact) : "-"}
+            {row.impact || "-"}
           </Text>
         </View>
       ))}
@@ -450,8 +430,8 @@ export async function buildVedicExportSections({
     { label: "Destiny", number: destinyNumber, relationship: findRelationship(relationships, destinyNumber) }
   ];
   const [dashaRows, pratyantarRows] = await Promise.all([
-    fetchDashaExportRows(reportDob),
-    fetchPratyantarExportRows(reportDob)
+    fetchDashaExportRows(language, reportDob),
+    fetchPratyantarExportRows(language, reportDob)
   ]);
   const translationMap = await translateUniqueTexts([
     "Master Vedic Grid",
@@ -616,14 +596,14 @@ type PratyantarExportRow = {
 const maxDashaToDate = new Date(2060, 11, 31);
 const pratyantarDefaultYears = 10;
 
-async function fetchDashaExportRows(dateOfBirth?: string) {
+async function fetchDashaExportRows(language: ReturnType<typeof useTranslation>["language"], dateOfBirth?: string) {
   const dobDate = normalizeDate(dateOfBirth);
   if (!dobDate) return [];
-  const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxDashaToDate));
+  const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxDashaToDate), language);
   return flattenDashaRows(response.mahadashas || [], dobDate, maxDashaToDate);
 }
 
-async function fetchPratyantarExportRows(dateOfBirth?: string) {
+async function fetchPratyantarExportRows(language: ReturnType<typeof useTranslation>["language"], dateOfBirth?: string) {
   const dobDate = normalizeDate(dateOfBirth);
   if (!dobDate) return [];
   const fromDates: Date[] = [];
@@ -635,7 +615,7 @@ async function fetchPratyantarExportRows(dateOfBirth?: string) {
   }
 
   const responses = await Promise.all(
-    fromDates.map((date) => getPratyantarDasha(formatDisplayDate(dobDate), formatDisplayDate(date), pratyantarDefaultYears))
+    fromDates.map((date) => getPratyantarDasha(formatDisplayDate(dobDate), formatDisplayDate(date), pratyantarDefaultYears, language))
   );
 
   return mergePratyantarRows(

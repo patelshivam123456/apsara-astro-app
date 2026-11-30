@@ -258,7 +258,7 @@ export function LoginScreen() {
           <Button
             mode="contained"
             loading={loginChannel === "email" ? formState.isSubmitting : mobileSubmitting}
-            onPress={loginChannel === "email" ? onSubmit : submitMobile}
+            onPress={loginChannel === "email" ? () => onSubmit() : submitMobile}
             style={styles.primaryBtn}
             labelStyle={styles.primaryBtnText}
           >

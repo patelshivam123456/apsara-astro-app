@@ -9,7 +9,7 @@ import { sectorEffectTabs } from "./constants";
 import { styles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
-export function SectorWiseEffects({ effects, translating }: { effects: SectorWiseEffectsResponse | null; translating: boolean }) {
+export function SectorWiseEffects({ effects }: { effects: SectorWiseEffectsResponse | null }) {
   const { language, t } = useTranslation();
 
   return (
@@ -22,7 +22,7 @@ export function SectorWiseEffects({ effects, translating }: { effects: SectorWis
       ) : null}
       <View style={styles.effectPanels}>
         {sectorEffectTabs.map((tab) => {
-          const effectText = translating ? t("Translating...") : effects?.[tab.dataKey]?.trim() || t("No data available.");
+          const effectText = effects?.[tab.dataKey]?.trim() || t("No data available.");
           return (
             <View key={tab.key} style={styles.effectPanel}>
               <View style={[styles.effectIcon, { backgroundColor: tab.color }]}>
