@@ -3,7 +3,6 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "ax
 
 import { API_BASE_URL, ASTRO_API_BASE_URL, ENDPOINTS, VOICE_INVITES_URL, VOICE_PROXY_URL } from "@/constants/api";
 import {
-  clearSecureTokens,
   getAccessToken,
   getRefreshToken,
   setSecureToken,
@@ -36,6 +35,22 @@ function isPublicAstrologyRequest(config: InternalAxiosRequestConfig) {
   return publicAstrologyPaths.has(new URL(config.url || "", config.baseURL || ASTRO_API_BASE_URL).pathname);
 }
 
+const unauthenticatedAuthPaths = new Set([
+  ENDPOINTS.login,
+  ENDPOINTS.signUp,
+  ENDPOINTS.createUser,
+  ENDPOINTS.astrologerRegistration,
+  ENDPOINTS.astrologerRegistrationOtpProcess,
+  ENDPOINTS.forgotPassword,
+  ENDPOINTS.resetPassword,
+  ENDPOINTS.refreshToken,
+  "/authorization/auth/generate-otp"
+]);
+
+function canRefresh(config: RetriableConfig) {
+  return !config._retry && !isPublicAstrologyRequest(config)
+    && !unauthenticatedAuthPaths.has(config.url || "");
+}
 
 function isVoiceRequest(url?: string) {
   return url === VOICE_INVITES_URL || url?.startsWith(`${VOICE_PROXY_URL}/`);
@@ -48,14 +63,23 @@ function createClient(baseURL: string) {
     headers: { Accept: "*/*" }
   });
 
-  client.interceptors.request.use(async (config) => {
+  client.interceptors.request.use(async (config: RetriableConfig) => {
     if (isPublicAstrologyRequest(config)) {
       config.headers.delete("Authorization");
       config.headers.delete("x-refresh-token");
       return config;
     }
 
-    const [token, refreshToken] = await Promise.all([getAccessToken(), getRefreshToken()]);
+    let [token, refreshToken] = await Promise.all([getAccessToken(), getRefreshToken()]);
+    const expiry = decodeAccessToken(token)?.exp;
+    if (token && typeof expiry === "number" && expiry * 1000 <= Date.now() && canRefresh(config)) {
+      config._retry = true;
+      const nextToken = await refreshSession(token);
+      if (nextToken) {
+        token = nextToken;
+        refreshToken = await getRefreshToken();
+      }
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -77,7 +101,6 @@ function createClient(baseURL: string) {
     async (error: AxiosError) => {
       const originalRequest = error.config as RetriableConfig | undefined;
       const status = error.response?.status;
-      const isRefreshRequest = originalRequest?.url?.includes(ENDPOINTS.refreshToken);
 
       if (isVoiceRequest(originalRequest?.url)) {
         console.log("[voice.request-error]", { status, code: error.code });
@@ -95,23 +118,21 @@ function createClient(baseURL: string) {
           baseURL: originalRequest?.baseURL,
           url: originalRequest?.url,
           method: originalRequest?.method,
-          data: error.response.data
+          ...(originalRequest?.url !== ENDPOINTS.refreshToken && { data: error.response.data })
         });
       }
 
-      if (status !== 401 || !originalRequest || originalRequest._retry || isRefreshRequest || isPublicAstrologyRequest(originalRequest)) {
+      const authorization = originalRequest?.headers.get("Authorization");
+      if (status !== 401 || !originalRequest || !canRefresh(originalRequest)
+          || typeof authorization !== "string" || !authorization.startsWith("Bearer ")) {
         return Promise.reject(error);
       }
 
       originalRequest._retry = true;
 
-      refreshPromise = refreshPromise || refreshAccessToken(client);
-      const nextToken = await refreshPromise.finally(() => {
-        refreshPromise = null;
-      });
+      const nextToken = await refreshSession(authorization.slice(7));
 
       if (!nextToken) {
-        await clearSecureTokens();
         return Promise.reject(error);
       }
 
@@ -123,7 +144,16 @@ function createClient(baseURL: string) {
   return client;
 }
 
-async function refreshAccessToken(client: AxiosInstance) {
+async function refreshSession(previousToken: string) {
+  const currentToken = await getAccessToken();
+  if (currentToken !== previousToken) return currentToken;
+  refreshPromise ??= refreshAccessToken(api, previousToken).finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+async function refreshAccessToken(client: AxiosInstance, previousToken: string) {
   try {
     const refreshToken = await getRefreshToken();
     const response = await client.get(ENDPOINTS.refreshToken, {
@@ -135,12 +165,13 @@ async function refreshAccessToken(client: AxiosInstance) {
       (response as { data?: { refreshToken?: string } })?.data?.refreshToken ||
       null;
 
-    if (accessToken) {
+    if (accessToken && await getAccessToken() === previousToken) {
       await setSecureToken(accessToken, nextRefreshToken || undefined);
       await setStoredClaims(decodeAccessToken(accessToken));
+      return accessToken;
     }
 
-    return accessToken;
+    return null;
   } catch {
     return null;
   }

@@ -1,3 +1,6 @@
+import { AxiosError } from "axios";
+import { fetch as streamFetch } from "expo/fetch";
+
 import { VOICE_INVITES_URL, VOICE_PROXY_URL } from "@/constants/api";
 import { api } from "@/services/apiClient";
 import type { ApiResponse, Astrologer } from "@/types/api";
@@ -102,4 +105,61 @@ export async function updateVoiceInvitation(method: "POST" | "DELETE", appointme
     data: { appointmentId },
     timeout: 12_000
   });
+}
+
+export async function listenForVoiceInvitations(
+  role: "client" | "astrologer",
+  signal: AbortSignal,
+  onInvitations: (invitations: VoiceAppointment[]) => void
+) {
+  // Keep the shared authentication and token refresh while using a streaming transport.
+  const stream = await api.get<unknown, ReadableStream<Uint8Array>>(
+    VOICE_INVITES_URL,
+    {
+      params: { role },
+      headers: { Accept: "text/event-stream" },
+      signal,
+      adapter: async (config) => {
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(config.headers.toJSON())) {
+          headers.set(name, String(value));
+        }
+        const response = await streamFetch(api.getUri(config), { headers, credentials: "include", signal });
+        const result = {
+          config,
+          data: response.body,
+          headers: Object.fromEntries(response.headers.entries()),
+          status: response.status,
+          statusText: response.statusText
+        };
+        if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("text/event-stream")) {
+          void response.body?.cancel().catch(() => {});
+          throw new AxiosError("Unable to receive call invitations.", undefined, config, undefined, result);
+        }
+        return result;
+      }
+    }
+  );
+
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done || signal.aborted) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop() ?? "";
+
+      for (const frame of frames) {
+        if (!frame.startsWith("data: ")) continue;
+        const snapshot: unknown = JSON.parse(frame.slice(6));
+        if (Array.isArray(snapshot)) onInvitations(snapshot.filter(isVoiceAppointment));
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
 }

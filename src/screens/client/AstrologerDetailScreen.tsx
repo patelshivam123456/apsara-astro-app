@@ -30,10 +30,6 @@ function getName(astro: Astrologer, fallback: string) {
   return astro.displayName || astro.fullName || [astro.firstName, astro.middleName, astro.lastName].filter(Boolean).join(" ") || fallback;
 }
 
-function joinValues(values: Array<string | number | undefined | null>) {
-  return values.filter((value) => value !== undefined && value !== null && String(value).trim()).join(", ");
-}
-
 function compactRows(rows: DetailRow[]) {
   return rows.filter((row) => row.value !== undefined && row.value !== null && String(row.value).trim());
 }
@@ -66,7 +62,7 @@ export function AstrologerDetailScreen() {
   const languages = splitValues(astro.language || astro.languagesKnown);
   const expertise = splitValues(astro.expertise);
   const modes = splitValues(astro.consultationModes);
-  const bio = astro.bio || astro.aboutYourself || t("View astrologer details, experience, languages, and consultation options.");
+  const bio = astro.bio?.trim() || astro.aboutYourself?.trim();
   const profileRows = compactRows([
     { label: "Full Name", value: name },
     { label: "Specialization", value: astro.specialization },
@@ -97,7 +93,7 @@ export function AstrologerDetailScreen() {
     <View style={styles.root}>
       <SafeAreaView edges={["top"]} style={styles.headerSafe}>
         <View style={styles.fixedHeader}>
-          <Button mode="text" icon="arrow-left" compact onPress={() => router.back()}>{t("Back")}</Button>
+          <Button mode="text" icon="arrow-left" compact labelStyle={styles.actionLabel} onPress={() => router.back()}>{t("Back")}</Button>
           <Text style={styles.headerTitle} numberOfLines={1}>{t("Astrologer")}</Text>
           <View style={styles.headerActions}>
             <LanguageSelector />
@@ -113,27 +109,30 @@ export function AstrologerDetailScreen() {
           <View style={styles.heroTop}>
             <View>
               {profileImage ? (
-                <Avatar.Image source={{ uri: profileImage }} size={110} style={styles.avatarImage} />
+                <Avatar.Image source={{ uri: profileImage }} size={76} style={styles.avatarImage} />
               ) : (
-                <Avatar.Text label={initials || "AA"} size={110} style={styles.avatar} labelStyle={styles.avatarLabel} />
+                <Avatar.Text label={initials || "AA"} size={76} style={styles.avatar} labelStyle={styles.avatarLabel} />
               )}
               <View style={[styles.statusDot, { backgroundColor: astro.isOnline === false ? "#9a9a9a" : colors.success }]} />
             </View>
             <View style={styles.heroInfo}>
-              <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{name}</Text>
-              <Text style={styles.muted} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t(astro.specialization || "Astrology")} • {astro.yearsOfExperience || 5}+ {t("years")}</Text>
-              <View style={styles.heroChips}>
-                <Chip compact icon="currency-inr" style={styles.priceChip} textStyle={styles.priceText}>₹{astro.pricePerMinute || 25}/min</Chip>
-                <Chip compact icon={astro.isOnline === false ? "clock-outline" : "check-circle"} style={styles.onlineChip} textStyle={styles.onlineText}>
-                  {t(astro.isOnline === false ? "Offline" : "Online")}
-                </Chip>
-              </View>
+              <Text style={styles.name}>{name}</Text>
+              <Text style={styles.muted}>{astro.yearsOfExperience || 5}+ {t("years")}</Text>
             </View>
           </View>
-          <Text style={styles.bio}>{bio}</Text>
+          <View style={styles.heroChips}>
+            <Chip compact style={styles.priceChip} textStyle={styles.priceText}>₹{astro.pricePerMinute || 25}/min</Chip>
+            <Chip compact icon={astro.isOnline === false ? "clock-outline" : "check-circle"} style={styles.onlineChip}
+              textStyle={astro.isOnline === false ? styles.priceText : styles.onlineText}>
+              {t(astro.isOnline === false ? "Offline" : "Online")}
+            </Chip>
+          </View>
+          {!!bio && <Text style={styles.bio}>{bio}</Text>}
           <View style={styles.actions}>
-            <Button mode="outlined" icon="chat" style={styles.actionButton} contentStyle={styles.actionContent} disabled>{t("Chat")}</Button>
+            <Button mode="outlined" icon="chat" compact style={styles.actionButton} contentStyle={styles.actionContent}
+              labelStyle={styles.actionLabel} disabled>{t("Chat")}</Button>
             <VoiceBookingButton astrologerId={astro.publicId} name={name} image={profileImage}
+              style={styles.actionButton} contentStyle={styles.actionContent} labelStyle={styles.actionLabel}
               appointment={appointments?.find((item) => item.astrologerPublicUuid === astro.publicId)} />
           </View>
         </View>
@@ -157,9 +156,9 @@ function PillSection({ fallback, title, values }: { fallback: string; title: str
       <Text style={styles.sectionTitle}>{t(title)}</Text>
       <View style={styles.chips}>
         {items.map((item) => (
-          <Chip key={`${title}-${item}`} compact style={styles.detailChip} textStyle={styles.detailChipText}>
-            {t(item)}
-          </Chip>
+          <View key={`${title}-${item}`} style={styles.detailChip}>
+            <Text style={styles.detailChipText}>{t(item)}</Text>
+          </View>
         ))}
       </View>
     </View>
@@ -193,60 +192,64 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   headerSafe: { backgroundColor: colors.cream, borderBottomWidth: 1, borderBottomColor: "#f0dfae", zIndex: 40 },
   fixedHeader: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: colors.cream },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "400", textAlign: "center" },
   headerActions: { width: 72, flexDirection: "row", justifyContent: "flex-end", zIndex: 45 },
   hero: {
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: "#fffdf8",
-    borderRadius: 10,
+    borderRadius: 20,
     padding: spacing.lg,
-    gap: spacing.lg,
-    shadowColor: "#6b5309",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2
+    gap: spacing.md
   },
   heroTop: { flexDirection: "row", gap: spacing.lg, alignItems: "center" },
   heroInfo: { flex: 1, minWidth: 0, gap: spacing.sm, justifyContent: "center" },
   avatar: { backgroundColor: colors.ink },
   avatarImage: { backgroundColor: colors.surface },
-  avatarLabel: { color: colors.lime, fontSize: 40, fontWeight: "900" },
+  avatarLabel: { color: colors.lime, fontSize: 28, fontWeight: "400" },
   statusDot: {
     position: "absolute",
     right: 3,
     bottom: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     borderWidth: 3,
     borderColor: "#fffdf8"
   },
-  name: { color: colors.ink, fontSize: 27, lineHeight: 33, fontWeight: "900" },
-  muted: { color: colors.cocoa, fontSize: 16, lineHeight: 22, fontWeight: "900" },
+  name: { color: colors.ink, fontSize: 26, lineHeight: 32, fontWeight: "400" },
+  muted: { color: colors.cocoa, fontSize: 14, lineHeight: 20, fontWeight: "400" },
   heroChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" },
   priceChip: { alignSelf: "flex-start", backgroundColor: "#e8ddf8", borderRadius: 22 },
-  priceText: { color: colors.ink, fontSize: 17, fontWeight: "900" },
+  priceText: { color: colors.ink, fontSize: 14, fontWeight: "400" },
   onlineChip: { alignSelf: "flex-start", backgroundColor: "#f2ffe9", borderRadius: 22 },
-  onlineText: { color: colors.success, fontSize: 15, fontWeight: "900" },
+  onlineText: { color: colors.success, fontSize: 14, fontWeight: "400" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  bio: { color: colors.cocoa, fontSize: 17, lineHeight: 28 },
-  actions: { flexDirection: "row", gap: spacing.md },
-  actionButton: { flex: 1, borderRadius: 30 },
-  actionContent: { minHeight: 54 },
+  bio: { color: colors.cocoa, fontSize: 15, lineHeight: 23 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  actionButton: { flexGrow: 1, flexBasis: 140, minWidth: 0, borderRadius: 12 },
+  actionContent: { minHeight: 48 },
+  actionLabel: { fontWeight: "400", marginHorizontal: spacing.sm },
   section: {
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: "#fffdf8",
-    borderRadius: 10,
+    borderRadius: 16,
     padding: spacing.lg,
     gap: spacing.md
   },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  sectionTitle: { color: colors.ink, fontSize: 20, lineHeight: 25, fontWeight: "900" },
-  detailChip: { backgroundColor: "#fffbd8", borderWidth: 1, borderColor: colors.border, borderRadius: 24 },
-  detailChipText: { color: colors.ink, fontSize: 15, fontWeight: "900" },
+  sectionTitle: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: "400" },
+  detailChip: {
+    maxWidth: "100%",
+    backgroundColor: "#fff9e8",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs
+  },
+  detailChipText: { color: colors.ink, fontSize: 14, fontWeight: "400" },
   detailRows: { borderTopWidth: 1, borderTopColor: colors.border },
   detailRow: {
     flexDirection: "row",
@@ -256,6 +259,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     paddingVertical: spacing.sm
   },
-  detailLabel: { flex: 0.82, color: colors.cocoa, fontSize: 12, lineHeight: 17, fontWeight: "800" },
-  detailValue: { flex: 1.18, color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800", textAlign: "right" }
+  detailLabel: { flex: 0.82, color: colors.cocoa, fontSize: 12, lineHeight: 17, fontWeight: "400" },
+  detailValue: { flex: 1.18, color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "400", textAlign: "right" }
 });
