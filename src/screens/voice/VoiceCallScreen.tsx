@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,7 +10,7 @@ import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
-import { useVoiceIdentity } from "@/hooks/useVoiceAppointments";
+import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments";
 import { loadAgora } from "@/services/agora";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getVoiceCredentials, updateVoiceInvitation } from "@/services/voice.service";
@@ -25,11 +27,15 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
   personId: string; room?: string; name?: string; image?: string; invite?: string; role: "client" | "astrologer";
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const engineRef = useRef<IRtcEngine | null>(null);
   const [state, setState] = useState<CallState>("connecting");
   const [error, setError] = useState("");
   const [inviteError, setInviteError] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [peerMuted, setPeerMuted] = useState(false);
+  const [speakerOn, setSpeakerOn] = useState(false);
+  const [speakerError, setSpeakerError] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
 
@@ -39,6 +45,8 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
     let handler: IRtcEngineEventHandler | undefined;
     let localJoined = false;
     const peers = new Set<number>();
+    const mutedPeers = new Set<number>();
+    let joinedRoom = false;
     let connectedAt: number | null = null;
     let refreshing = false;
     let stopped = false;
@@ -58,10 +66,12 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
     };
 
     const stop = () => {
+      if (stopped) return;
       clearInvite();
       stopped = true;
       controller.abort();
       clearTimeout(timeout);
+      if (joinedRoom) void queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) });
       const activeEngine = engine;
       engine = undefined;
       engineRef.current = null;
@@ -118,7 +128,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
         return;
       }
       try {
-        const { createAgoraRtcEngine, ChannelProfileType, ClientRoleType, ConnectionStateType } = await loadAgora();
+        const { createAgoraRtcEngine, ChannelProfileType, ClientRoleType, ConnectionStateType, RemoteAudioStateReason } = await loadAgora();
         if (stopped) return;
         const { requestRecordingPermissionsAsync } = await import("expo-audio");
         const permission = await requestRecordingPermissionsAsync();
@@ -151,9 +161,19 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
           }
         };
 
+        const updateRemoteMute = (uid: number, isMuted: boolean) => {
+          if (stopped) return;
+          if (isMuted) mutedPeers.add(uid);
+          else mutedPeers.delete(uid);
+          setPeerMuted(Array.from(peers).some((peer) => mutedPeers.has(peer)));
+        };
+
         handler = {
           onJoinChannelSuccess: () => {
+            if (stopped) return;
+            joinedRoom = true;
             localJoined = true;
+            setSpeakerOn(rtc.isSpeakerphoneEnabled());
             updateParticipants();
           },
           onRejoinChannelSuccess: () => {
@@ -161,15 +181,26 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
             updateParticipants();
           },
           onUserJoined: (_connection, uid) => {
+            if (stopped) return;
             peers.add(uid);
+            setPeerMuted(Array.from(peers).some((peer) => mutedPeers.has(peer)));
             updateParticipants();
           },
           onUserOffline: (_connection, uid) => {
             peers.delete(uid);
+            updateRemoteMute(uid, false);
             if (stopped || peers.size || connectedAt === null) return;
             setNow(Date.now());
             setState("ended");
             stop();
+          },
+          onUserMuteAudio: (_connection, uid, isMuted) => updateRemoteMute(uid, isMuted),
+          onRemoteAudioStateChanged: (_connection, uid, _state, reason) => {
+            if (reason === RemoteAudioStateReason.RemoteAudioReasonRemoteMuted) updateRemoteMute(uid, true);
+            if (reason === RemoteAudioStateReason.RemoteAudioReasonRemoteUnmuted) updateRemoteMute(uid, false);
+          },
+          onAudioRoutingChanged: () => {
+            if (!stopped) setSpeakerOn(rtc.isSpeakerphoneEnabled());
           },
           onTokenPrivilegeWillExpire: refreshToken,
           onRequestToken: refreshToken,
@@ -208,7 +239,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
 
     void connect();
     return stop;
-  }, [invite, personId, role, room]);
+  }, [invite, personId, queryClient, role, room]);
 
   useEffect(() => {
     if (startedAt === null || (state !== "connected" && state !== "reconnecting")) return;
@@ -224,6 +255,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
     ended: "Call ended",
     failed: "Call unavailable"
   };
+  const controlsEnabled = state === "connected" || state === "waiting";
   const finished = state === "failed" || state === "ended";
   const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
 
@@ -233,6 +265,13 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
         <VoiceProfileAvatar name={name || t("Voice Call")} image={image} size={86} />
         <Text variant="headlineSmall">{name || t("Voice Call")}</Text>
         <Text accessibilityLiveRegion="polite">{t(status[state])}</Text>
+        {state === "connected" && peerMuted ? (
+          <View style={styles.muteNotice} accessibilityLiveRegion="polite">
+            <MaterialCommunityIcons name="microphone-off" size={16} color={colors.cocoa} />
+            <Text>{name ? `${name} · ${t("Microphone muted")}` : t("The other participant’s microphone is muted.")}</Text>
+          </View>
+        ) : null}
+        {speakerError && controlsEnabled ? <Text style={styles.error}>{t("Unable to switch audio output.")}</Text> : null}
         {error ? <Text style={styles.error}>{t(error)}</Text> : null}
         {state === "waiting" && inviteError ? (
           <Text style={styles.error}>{t("Could not send the call notification. The other person can still join from their appointments.")}</Text>
@@ -241,14 +280,24 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
           <Text variant="displaySmall">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</Text>
         ) : null}
         <View style={styles.actions}>
-          {!finished ? (
-            <Button mode="outlined" icon={muted ? "microphone-off" : "microphone"} disabled={state !== "connected" && state !== "waiting"}
+          {!finished ? <>
+            <Button mode="outlined" icon={muted ? "microphone-off" : "microphone"} disabled={!controlsEnabled}
               onPress={() => {
                 if (engineRef.current?.muteLocalAudioStream(!muted) === 0) setMuted(!muted);
               }}>
               {t(muted ? "Unmute" : "Mute")}
             </Button>
-          ) : null}
+            <Button mode={speakerOn ? "contained-tonal" : "outlined"} icon={speakerOn ? "volume-high" : "volume-medium"}
+              accessibilityState={{ selected: speakerOn }} disabled={!controlsEnabled} onPress={() => {
+                const rtc = engineRef.current;
+                if (!rtc) return;
+                const result = rtc.setEnableSpeakerphone(!speakerOn);
+                if (result === 0) setSpeakerOn(rtc.isSpeakerphoneEnabled());
+                setSpeakerError(result !== 0);
+              }}>
+              {t(speakerOn ? "Speaker On" : "Speaker")}
+            </Button>
+          </> : null}
           <Button mode="contained" icon={finished ? "arrow-left" : "phone-hangup"} onPress={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/voice-history");
@@ -264,6 +313,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.cream },
   content: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, gap: spacing.md },
-  actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.md },
+  muteNotice: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
   error: { color: colors.danger, textAlign: "center" }
 });

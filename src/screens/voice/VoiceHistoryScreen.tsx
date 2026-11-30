@@ -67,6 +67,7 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
             const canJoin = !item.endTime && ["ACCEPTED", "RINGING", "IN_PROGRESS"].includes(status);
             const canCallBack = ["MISSED", "NO_ANSWER", "UNANSWERED", "COMPLETED", "ENDED"].includes(status) ||
               (!!item.endTime && status === "ACCEPTED");
+            const endedAt = new Date(parseVoiceTimestamp(item.endTime ?? undefined));
             const timestamp = new Date(parseVoiceTimestamp(item.startTime || item.createdDate));
             const peer = isAstrologer
               ? clients.data?.find((client) => client.publicId === item.clientPublicUuid)
@@ -79,8 +80,9 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
                   <VoiceProfileAvatar name={name} image={image} />
                   <Text variant="titleMedium" style={styles.profileName}>{name}</Text>
                 </View>
-                <Text>{t(status.replace(/_/g, " "))}</Text>
+                <Text>{t(status === "ACCEPTED" && item.endTime ? "Completed" : status.replace(/_/g, " "))}</Text>
                 {!Number.isNaN(timestamp.getTime()) ? <Text>{timestamp.toLocaleString()}</Text> : null}
+                {!Number.isNaN(endedAt.getTime()) ? <Text>{t("Ended")} · {endedAt.toLocaleString()}</Text> : null}
                 {item.roomName && (canJoin || canCallBack) ? (
                   <Button mode="contained-tonal" icon="phone" onPress={() => {
                     if (!item.roomName) return;
