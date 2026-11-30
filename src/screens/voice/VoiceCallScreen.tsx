@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from "react";
+import { Platform, StyleSheet, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, Text } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
+
+import { colors, spacing } from "@/constants/theme";
+import { useTranslation } from "@/context/LanguageContext";
+import { useVoiceIdentity } from "@/hooks/useVoiceAppointments";
+import { loadAgora } from "@/services/agora";
+import { getApiErrorMessage } from "@/services/apiClient";
+import { getVoiceCredentials } from "@/services/voice.service";
+
+type CallState = "connecting" | "waiting" | "connected" | "reconnecting" | "ended" | "failed";
+
+export function VoiceCallScreen() {
+  const { room, name } = useLocalSearchParams<{ room?: string; name?: string }>();
+  const { personId } = useVoiceIdentity();
+  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} />;
+}
+
+function VoiceRoom({ personId, room, name }: { personId: string; room?: string; name?: string }) {
+  const { t } = useTranslation();
+  const engineRef = useRef<IRtcEngine | null>(null);
+  const [state, setState] = useState<CallState>("connecting");
+  const [error, setError] = useState("");
+  const [muted, setMuted] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let engine: IRtcEngine | undefined;
+    let handler: IRtcEngineEventHandler | undefined;
+    let localJoined = false;
+    const peers = new Set<number>();
+    let connectedAt: number | null = null;
+    let refreshing = false;
+    let stopped = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    const stop = () => {
+      stopped = true;
+      controller.abort();
+      clearTimeout(timeout);
+      const activeEngine = engine;
+      engine = undefined;
+      engineRef.current = null;
+      if (!activeEngine) return;
+      try {
+        if (handler) activeEngine.unregisterEventHandler(handler);
+        activeEngine.leaveChannel();
+      } catch {
+        // Release the engine even if initialization or joining failed.
+      }
+      try {
+        activeEngine.release();
+      } catch {
+        // The native engine may already have been released.
+      }
+    };
+
+    const fail = (message: string) => {
+      if (stopped) return;
+      setError(message);
+      setState("failed");
+      stop();
+    };
+
+    const updateParticipants = () => {
+      if (stopped || !localJoined) return;
+      if (!peers.size) {
+        setState("waiting");
+        return;
+      }
+      if (connectedAt === null) {
+        clearTimeout(timeout);
+        connectedAt = Date.now();
+        setStartedAt(connectedAt);
+        setNow(connectedAt);
+      }
+      setState("connected");
+    };
+
+    async function connect() {
+      if (!personId || !room) {
+        fail("A signed-in profile and a booked voice room are required.");
+        return;
+      }
+      if (Platform.OS !== "ios" && Platform.OS !== "android") {
+        fail("Voice calls are available in the Android and iOS apps.");
+        return;
+      }
+      try {
+        const { createAgoraRtcEngine, ChannelProfileType, ClientRoleType, ConnectionStateType } = await loadAgora();
+        if (stopped) return;
+        const { requestRecordingPermissionsAsync } = await import("expo-audio");
+        const permission = await requestRecordingPermissionsAsync();
+        if (stopped) return;
+        if (!permission.granted) {
+          fail("Allow microphone access to join the voice call.");
+          return;
+        }
+        const credentials = await getVoiceCredentials(personId, room, controller.signal);
+        if (stopped) return;
+        const rtc = createAgoraRtcEngine();
+        engine = rtc;
+        const profile = ChannelProfileType.ChannelProfileCommunication;
+        const initialized = rtc.initialize({ appId: credentials.appId, channelProfile: profile });
+        if (initialized !== 0 || rtc.enableAudio() !== 0) {
+          fail("The Agora audio engine could not start.");
+          return;
+        }
+
+        const refreshToken = async () => {
+          if (refreshing || stopped) return;
+          refreshing = true;
+          try {
+            const next = await getVoiceCredentials(personId, room, controller.signal);
+            if (!stopped && rtc.renewToken(next.token) !== 0) fail("Unable to renew the voice call.");
+          } catch {
+            fail("Unable to renew the voice call.");
+          } finally {
+            refreshing = false;
+          }
+        };
+
+        handler = {
+          onJoinChannelSuccess: () => {
+            localJoined = true;
+            updateParticipants();
+          },
+          onRejoinChannelSuccess: () => {
+            localJoined = true;
+            updateParticipants();
+          },
+          onUserJoined: (_connection, uid) => {
+            peers.add(uid);
+            updateParticipants();
+          },
+          onUserOffline: (_connection, uid) => {
+            peers.delete(uid);
+            if (stopped || peers.size || connectedAt === null) return;
+            setNow(Date.now());
+            setState("ended");
+            stop();
+          },
+          onTokenPrivilegeWillExpire: refreshToken,
+          onRequestToken: refreshToken,
+          onConnectionStateChanged: (_connection, connectionState) => {
+            if (stopped) return;
+            if (connectionState === ConnectionStateType.ConnectionStateReconnecting) {
+              localJoined = false;
+              setState("reconnecting");
+            }
+            if (connectionState === ConnectionStateType.ConnectionStateFailed) fail("Unable to connect to the voice room.");
+          },
+          onError: (code) => {
+            if (connectedAt === null) fail(`Agora could not join the voice room (error ${code}).`);
+          }
+        };
+        rtc.registerEventHandler(handler);
+        engineRef.current = rtc;
+
+        const options = {
+          channelProfile: profile,
+          clientRoleType: ClientRoleType.ClientRoleBroadcaster,
+          publishMicrophoneTrack: true,
+          publishCameraTrack: false,
+          autoSubscribeAudio: true,
+          autoSubscribeVideo: false
+        };
+        timeout = setTimeout(() => fail("No one joined the voice room. Try again from call history."), 60_000);
+        const result = credentials.account
+          ? rtc.joinChannelWithUserAccount(credentials.token, room, credentials.account, options)
+          : rtc.joinChannel(credentials.token, room, credentials.uid, options);
+        if (result !== 0) fail("Unable to join the voice room.");
+      } catch (cause) {
+        fail(getApiErrorMessage(cause, "Unable to start the voice call."));
+      }
+    }
+
+    void connect();
+    return stop;
+  }, [personId, room]);
+
+  useEffect(() => {
+    if (startedAt === null || (state !== "connected" && state !== "reconnecting")) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [startedAt, state]);
+
+  const status: Record<CallState, string> = {
+    connecting: "Connecting…",
+    waiting: "Waiting for the other person to join…",
+    connected: "Connected",
+    reconnecting: "Reconnecting…",
+    ended: "Call ended",
+    failed: "Call unavailable"
+  };
+  const finished = state === "failed" || state === "ended";
+  const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.content}>
+        <Text variant="headlineSmall">{name || t("Voice Call")}</Text>
+        <Text accessibilityLiveRegion="polite">{t(status[state])}</Text>
+        {error ? <Text style={styles.error}>{t(error)}</Text> : null}
+        {startedAt !== null ? (
+          <Text variant="displaySmall">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</Text>
+        ) : null}
+        <View style={styles.actions}>
+          {!finished ? (
+            <Button mode="outlined" icon={muted ? "microphone-off" : "microphone"} disabled={state !== "connected" && state !== "waiting"}
+              onPress={() => {
+                if (engineRef.current?.muteLocalAudioStream(!muted) === 0) setMuted(!muted);
+              }}>
+              {t(muted ? "Unmute" : "Mute")}
+            </Button>
+          ) : null}
+          <Button mode="contained" icon={finished ? "arrow-left" : "phone-hangup"} onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/voice-history");
+          }}>
+            {t(finished ? "Back" : "End Call")}
+          </Button>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.cream },
+  content: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, gap: spacing.md },
+  actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  error: { color: colors.danger, textAlign: "center" }
+});

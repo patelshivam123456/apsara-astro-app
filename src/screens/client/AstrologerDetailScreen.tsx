@@ -6,6 +6,8 @@ import { Avatar, Button, Chip, Text } from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
+import { VoiceBookingButton } from "@/components/VoiceBookingButton";
+import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { EmptyState, LoadingState } from "@/components/StateViews";
 import { colors, spacing } from "@/constants/theme";
@@ -39,6 +41,8 @@ function compactRows(rows: DetailRow[]) {
 export function AstrologerDetailScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { personId, isAstrologer } = useVoiceIdentity();
+  const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
   const { publicId = "" } = useLocalSearchParams<{ publicId?: string }>();
   const query = useQuery({
     queryKey: ["astrologer", publicId],
@@ -129,7 +133,8 @@ export function AstrologerDetailScreen() {
           <Text style={styles.bio}>{bio}</Text>
           <View style={styles.actions}>
             <Button mode="outlined" icon="chat" style={styles.actionButton} contentStyle={styles.actionContent} disabled>{t("Chat")}</Button>
-            <Button mode="contained" icon="phone" style={styles.actionButton} contentStyle={styles.actionContent} disabled>{t("Call")}</Button>
+            <VoiceBookingButton astrologerId={astro.publicId} name={name}
+              appointment={appointments?.find((item) => item.astrologerPublicUuid === astro.publicId)} />
           </View>
         </View>
         <PillSection title="Languages" fallback="Hindi, English" values={languages} />

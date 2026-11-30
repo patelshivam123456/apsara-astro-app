@@ -13,6 +13,7 @@ type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 const drawerItems: [string, IconName, boolean, () => void][] = [
   ["Home", "home", true, () => router.replace("/astrologer")],
+  ["Call History", "phone", true, () => router.push("/voice-history")],
   ["My Horoscope", "zodiac-aries", true, () => router.push("/astrologer/my-horoscope")],
   ["Numerology", "numeric", true, () => router.push("/astrologer/numerology")],
   ["Tarot Reading", "cards", false, () => {}],
@@ -128,7 +129,7 @@ export function AstrologerBottomNav({ active = "home", respectSafeArea = false }
     <View style={[styles.bottomNav, { height: 56 + bottomInset, paddingBottom: bottomInset }]}>
       <NavItem icon="home" label={t("Home")} active={active === "home"} onPress={() => router.replace("/astrologer")} />
       <NavItem icon="chat" label={t("Chat")} active={active === "chat"} />
-      <NavItem icon="phone" label={t("Call")} active={active === "call"} />
+      <NavItem icon="phone" label={t("Call")} active={active === "call"} onPress={() => router.push("/voice-history")} />
       <NavItem icon="flower" label={t("Remedy")} active={active === "remedy"} />
       <NavItem icon="account" label={t("Profile")} active={active === "profile"} onPress={() => router.push(profileRoute as never)} />
     </View>

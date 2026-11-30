@@ -25,6 +25,10 @@ module.exports = {
       "expo-secure-store",
       "@react-native-community/datetimepicker",
       "expo-font",
+      ["expo-audio", {
+        microphonePermission: "Allow $(PRODUCT_NAME) to use your microphone for voice calls.",
+        enableBackgroundPlayback: false
+      }],
       "./plugins/withCleartextTraffic",
       "expo-image",
       "expo-sharing",
@@ -49,6 +53,7 @@ module.exports = {
       }
     },
     android: {
+      permissions: ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
       package: "com.apsaraastro.mobile",
       permissions: ["INTERNET"],
       adaptiveIcon: {

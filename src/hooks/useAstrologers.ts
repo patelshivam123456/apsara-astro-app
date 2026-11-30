@@ -2,10 +2,11 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { getAstrologers } from "@/services/astrologer.service";
 
-export function useAstrologers() {
+export function useAstrologers(enabled = true) {
   return useQuery({
     queryKey: ["astrologers"],
-    queryFn: getAstrologers
+    queryFn: getAstrologers,
+    enabled
   });
 }
 

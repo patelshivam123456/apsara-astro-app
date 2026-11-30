@@ -65,5 +65,13 @@ target 'ApsraAstro' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
+
+    # Agora 4.6.4 imports RCTBridge.h without a framework qualifier.
+    agora_target = installer.pods_project.targets.find { |target| target.name == 'react-native-agora' }
+    agora_target&.build_configurations&.each do |configuration|
+      paths = Array(configuration.build_settings['HEADER_SEARCH_PATHS'] || '$(inherited)')
+      paths << '"$(PODS_XCFRAMEWORKS_BUILD_DIR)/React-Core-prebuilt/React.framework/Headers"'
+      configuration.build_settings['HEADER_SEARCH_PATHS'] = paths
+    end
   end
 end

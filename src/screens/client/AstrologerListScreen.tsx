@@ -6,6 +6,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Avatar, Badge, Button, Chip, IconButton, Text } from "react-native-paper";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
+import { VoiceBookingButton } from "@/components/VoiceBookingButton";
+import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
+import type { VoiceAppointment } from "@/services/voice.service";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import {
   AstrologerFilterModal,
@@ -35,6 +38,8 @@ function getSkills(astrologer: Astrologer) {
 export function AstrologerListScreen() {
   const { t } = useTranslation();
   const query = useAstrologers();
+  const { personId, isAstrologer } = useVoiceIdentity();
+  const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
   const [filters, setFilters] = useState<AstrologerFilterState>(defaultAstrologerFilters);
   const [filterVisible, setFilterVisible] = useState(false);
 
@@ -66,7 +71,11 @@ export function AstrologerListScreen() {
         contentContainerStyle={styles.content}
         data={filtered}
         keyExtractor={(item, index) => item.publicId || item.email || String(index)}
-        renderItem={({ item }) => <AstrologerResultCard astrologer={item} />}
+        renderItem={({ item }) => (
+          <AstrologerResultCard astrologer={item} appointment={appointments?.find(
+            (appointment) => appointment.astrologerPublicUuid === item.publicId
+          )} />
+        )}
         refreshing={query.isRefetching}
         onRefresh={() => query.refetch()}
         ListHeaderComponent={(
@@ -97,7 +106,7 @@ export function AstrologerListScreen() {
   );
 }
 
-function AstrologerResultCard({ astrologer }: { astrologer: Astrologer }) {
+function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrologer; appointment?: VoiceAppointment }) {
   const { t } = useTranslation();
   const name = getName(astrologer);
   const skills = getSkills(astrologer);
@@ -135,7 +144,7 @@ function AstrologerResultCard({ astrologer }: { astrologer: Astrologer }) {
       </View>
       <View style={styles.cardActions}>
         <Button mode="outlined" icon="chat" textColor={colors.amber} style={styles.outlineAction} contentStyle={styles.actionContent} disabled onPress={stopCardPress}>{t("Chat")}</Button>
-        <Button mode="contained-tonal" icon="phone" style={styles.callAction} contentStyle={styles.actionContent} disabled onPress={stopCardPress}>{t("Call")}</Button>
+        <VoiceBookingButton astrologerId={astrologer.publicId} name={name} appointment={appointment} />
       </View>
     </Pressable>
   );
@@ -185,6 +194,5 @@ const styles = StyleSheet.create({
   cardChevron: { marginLeft: spacing.xs },
   cardActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: 100 },
   outlineAction: { borderColor: colors.border, borderRadius: 28 },
-  callAction: { borderRadius: 28, backgroundColor: "#e8ddf8" },
   actionContent: { minWidth: 96, minHeight: 42 }
 });

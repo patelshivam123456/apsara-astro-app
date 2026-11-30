@@ -3,17 +3,21 @@ import "react-native-gesture-handler";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
+import { VoiceAppointmentAlerts } from "@/components/VoiceAppointmentAlerts";
 import { AppProviders } from "@/context/AppProviders";
 
 export default function RootLayout() {
   return (
     <AppProviders>
       <StatusBar style="auto" />
+      <VoiceAppointmentAlerts />
 
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="wallet" />
+        <Stack.Screen name="voice-call" />
+        <Stack.Screen name="voice-history" />
         <Stack.Screen name="subscription-plan" />
         <Stack.Screen name="payment-success" />
         <Stack.Screen name="payment-failed" />

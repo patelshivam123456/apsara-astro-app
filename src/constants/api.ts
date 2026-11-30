@@ -11,6 +11,11 @@ export const NUMEROLOGY_PDF_BASE_URL =
   process.env.EXPO_PUBLIC_NUMEROLOGY_PDF_BASE_URL ||
   (API_BASE_URL.includes("staging") ? "https://staging.apsraastro.in" : "https://apsraastro.com");
 
+export const VOICE_PROXY_URL = (
+  process.env.EXPO_PUBLIC_VOICE_PROXY_URL ||
+  (API_BASE_URL.includes("staging") ? "https://staging.apsraastro.in" : "https://apsraastro.com")
+).replace(/\/$/, "") + "/api/proxy/communication/voice/v1";
+
 export const ENDPOINTS = {
   login: "/authorization/auth/login",
   signUp: "/authorization/auth/sign-up",

@@ -15,6 +15,8 @@ import {
   getAstrologerFilterOptions
 } from "@/components/AstrologerFilters";
 import { AstrologerBottomNav, AstrologerSideDrawer } from "@/components/AstrologerNavigation";
+import { VoiceBookingButton } from "@/components/VoiceBookingButton";
+import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { ApiSubscriptionStatusCard as SubscriptionStatusCard } from "@/components/ApiSubscriptionStatusCard";
 import { colors, spacing } from "@/constants/theme";
@@ -58,8 +60,11 @@ export function AstrologerDashboardScreen() {
   const [filterVisible, setFilterVisible] = useState(false);
   const comingSoonOpacity = useRef(new Animated.Value(0)).current;
   const { t } = useTranslation();
-  const astrologers = useAstrologers();
   const roles = useAuthStore((state) => state.roles);
+  const isAuthLoaded = useAuthStore((state) => state.isAuthLoaded);
+  const isAstrologer = roles.includes("ROLE_ASTROLOGER");
+  const showAstrologerList = isAuthLoaded && !isAstrologer;
+  const astrologers = useAstrologers(showAstrologerList);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -70,7 +75,7 @@ export function AstrologerDashboardScreen() {
     return profile?.displayName || profile?.fullName || [profile?.firstName, (user as { lastName?: string } | null)?.lastName].filter(Boolean).join(" ") || emailName || (isLoggedIn ? "Client" : "Guest");
   }, [isLoggedIn, user]);
   const initials = useMemo(() => getUserInitials(user, name), [name, user]);
-  const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/(drawer)/(tabs)/profile";
+  const profileRoute = isAstrologer ? "/astrologer/profile-me" : "/(drawer)/(tabs)/profile";
   const homeExperts = useMemo(() => {
     const data = astrologers.data?.length ? astrologers.data : fallbackExperts;
     return data;
@@ -180,14 +185,18 @@ export function AstrologerDashboardScreen() {
           </View>
           <Text style={styles.caption}>{t("Consult with any of our verified professionals.")}</Text>
 
-          <SectionTitle
-            title={t("Top Astrologers & Numerologist")}
-            action={t("View all")}
-            activeFilterCount={activeFilterCount}
-            onAction={() => router.push("/astrologers")}
-            onFilter={() => setFilterVisible(true)}
-          />
-          <ExpertRow astrologers={filteredHomeExperts} />
+          {showAstrologerList ? (
+            <>
+              <SectionTitle
+                title={t("Top Astrologers & Numerologist")}
+                action={t("View all")}
+                activeFilterCount={activeFilterCount}
+                onAction={() => router.push("/astrologers")}
+                onFilter={() => setFilterVisible(true)}
+              />
+              <ExpertRow astrologers={filteredHomeExperts} />
+            </>
+          ) : null}
 
           <View style={styles.pageTwo}>
             {/* <Text style={styles.subhead}>{t("Gem stone & Pyrites")}</Text>
@@ -213,13 +222,15 @@ export function AstrologerDashboardScreen() {
         </ScrollView>
 
         <AstrologerBottomNav />
-        <AstrologerFilterModal
-          filters={filters}
-          onChange={setFilters}
-          onClose={() => setFilterVisible(false)}
-          options={filterOptions}
-          visible={filterVisible}
-        />
+        {showAstrologerList ? (
+          <AstrologerFilterModal
+            filters={filters}
+            onChange={setFilters}
+            onClose={() => setFilterVisible(false)}
+            options={filterOptions}
+            visible={filterVisible}
+          />
+        ) : null}
         <AstrologerSideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} />
       </View>
     </SafeAreaView>
@@ -295,10 +306,13 @@ function getUserInitials(user: unknown, fallbackName: string) {
 
 function ExpertRow({ astrologers }: { astrologers: Astrologer[] }) {
   const { t } = useTranslation();
+  const { personId, isAstrologer } = useVoiceIdentity();
+  const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
   const { width } = useWindowDimensions();
   const pageWidth = Math.min(width, 430) - spacing.md * 2;
-  const cardWidth = Math.floor((pageWidth - spacing.sm * 2) / 3);
-  const pages = chunkExperts(astrologers, 9);
+  const columns = pageWidth >= 390 ? 3 : 2;
+  const cardWidth = Math.floor((pageWidth - spacing.sm * (columns - 1)) / columns);
+  const pages = chunkExperts(astrologers, columns * 3);
 
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.expertCarousel}>
@@ -311,21 +325,36 @@ function ExpertRow({ astrologers }: { astrologers: Astrologer[] }) {
             const routeId = encodeURIComponent(astrologer.publicId || astrologer.userId || astrologer.email || "");
             const openExpert = () => router.push(routeId ? `/astrologers/${routeId}` : "/astrologers");
             return (
-            <Pressable key={astrologer.publicId || astrologer.email || `${name}-${pageIndex}-${index}`} style={({ pressed }) => [styles.expertCard, { width: cardWidth }, pressed && styles.expertCardPressed]} onPress={openExpert}>
-              {profileImage ? (
-                <Image source={{ uri: profileImage }} resizeMode="cover" style={styles.expertAvatarImage} />
-              ) : (
-                <View style={styles.expertAvatar}>
-                  <Text style={styles.expertAvatarText}>{getExpertInitial(astrologer)}</Text>
-                </View>
-              )}
-              <Text style={styles.expertName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>{name}</Text>
-              <Text style={styles.expertRole} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t(astrologer.specialization || "Astrologer")}</Text>
-              <View style={styles.expertMetaRow}>
-                <Text style={styles.expertMeta} numberOfLines={1}>{experience ? formatExperience(experience) : t("New")}</Text>
-                <Text style={styles.price} numberOfLines={1}>Rs. {astrologer.pricePerMinute || 30}/min</Text>
+              <View key={astrologer.publicId || astrologer.email || `${name}-${pageIndex}-${index}`} style={[styles.expertCard, { width: cardWidth }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={name}
+                  style={({ pressed }) => [styles.expertProfile, pressed && styles.expertCardPressed]}
+                  onPress={openExpert}
+                >
+                  {profileImage ? (
+                    <Image source={{ uri: profileImage }} resizeMode="cover" style={styles.expertAvatarImage} />
+                  ) : (
+                    <View style={styles.expertAvatar}>
+                      <Text style={styles.expertAvatarText}>{getExpertInitial(astrologer)}</Text>
+                    </View>
+                  )}
+                  <Text style={styles.expertName} numberOfLines={1}>{name}</Text>
+                  <Text style={styles.expertRole} numberOfLines={2}>{t(astrologer.specialization || "Astrologer")}</Text>
+                  <View style={styles.expertMetaRow}>
+                    <Text style={styles.expertMeta} numberOfLines={1}>{experience ? formatExperience(experience) : t("New")}</Text>
+                    <Text style={styles.price} numberOfLines={1}>₹{astrologer.pricePerMinute || 30}/min</Text>
+                  </View>
+                </Pressable>
+                {astrologer.publicId ? (
+                  <VoiceBookingButton
+                    astrologerId={astrologer.publicId}
+                    name={name}
+                    card
+                    appointment={appointments?.find((item) => item.astrologerPublicUuid === astrologer.publicId)}
+                  />
+                ) : null}
               </View>
-            </Pressable>
             );
           })}
         </View>
@@ -442,30 +471,30 @@ const styles = StyleSheet.create({
   sectionFilterBadge: { position: "absolute", top: -3, right: -3, backgroundColor: colors.danger },
   viewAll: { fontFamily: "serif", fontSize: 12, color: "#777" },
   expertCarousel: { alignItems: "flex-start" },
-  expertPage: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.sm, rowGap: spacing.sm },
+  expertPage: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignContent: "flex-start" },
   expertCard: {
-    minHeight: 154,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#e5d59b",
-    backgroundColor: "#fffdf8",
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     padding: spacing.sm,
-    alignItems: "center",
-    shadowColor: "#60481f",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 7,
-    elevation: 3
+    gap: spacing.sm,
+    shadowColor: colors.cocoa,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+    elevation: 2
   },
-  expertCardPressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
-  expertAvatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.gold, backgroundColor: "#fff4ce", alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  expertAvatarImage: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: colors.gold, backgroundColor: "#fff4ce", marginBottom: spacing.xs },
-  expertAvatarText: { color: colors.ink, fontSize: 22, lineHeight: 27, fontWeight: "900" },
-  expertName: { width: "100%", minHeight: 20, textAlign: "center", fontSize: 13, lineHeight: 17, color: colors.ink, fontWeight: "900" },
-  expertRole: { width: "100%",  marginTop: 2, textAlign: "center", fontSize: 10, lineHeight: 13, color: colors.cocoa, fontWeight: "700" },
-  expertMetaRow: { width: "100%", marginTop: 4,  justifyContent: "flex-end", gap: 3 },
-  expertMeta: { alignSelf: "center", maxWidth: "100%", borderRadius: 8, backgroundColor: "#f8fff5", borderWidth: 1, borderColor: "#d7eac8", paddingHorizontal: 6, paddingVertical: 2, fontSize: 9, lineHeight: 12, color: colors.success, fontWeight: "900", overflow: "hidden" },
-  price: { width: "100%", textAlign: "center", fontSize: 10, lineHeight: 13, color: colors.amber, fontWeight: "900" },
+  expertProfile: { flexGrow: 1, alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
+  expertCardPressed: { opacity: 0.72 },
+  expertAvatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.gold, backgroundColor: "#fff4ce", alignItems: "center", justifyContent: "center" },
+  expertAvatarImage: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.cream },
+  expertAvatarText: { color: colors.cocoa, fontSize: 20, fontWeight: "800" },
+  expertName: { width: "100%", textAlign: "center", fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "800" },
+  expertRole: { width: "100%", minHeight: 30, textAlign: "center", fontSize: 11, lineHeight: 15, color: colors.cocoa },
+  expertMetaRow: { alignSelf: "stretch", alignItems: "center", gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.xs },
+  expertMeta: { color: "#22643a", fontSize: 10, lineHeight: 14, fontWeight: "700" },
+  price: { textAlign: "center", fontSize: 13, lineHeight: 17, color: colors.ink, fontWeight: "800" },
   pageTwo: { paddingTop: 22 },
   subhead: { marginTop: 8, marginBottom: 8, marginLeft: 0, fontFamily: "serif", fontSize: 13, lineHeight: 17, color: "#111", fontWeight: "700" },
   gems: { gap: 10, paddingHorizontal: 0},
