@@ -5,26 +5,30 @@ import { Button, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
 
+import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useVoiceIdentity } from "@/hooks/useVoiceAppointments";
 import { loadAgora } from "@/services/agora";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { getVoiceCredentials } from "@/services/voice.service";
+import { getVoiceCredentials, updateVoiceInvitation } from "@/services/voice.service";
 
 type CallState = "connecting" | "waiting" | "connected" | "reconnecting" | "ended" | "failed";
 
 export function VoiceCallScreen() {
-  const { room, name } = useLocalSearchParams<{ room?: string; name?: string }>();
-  const { personId } = useVoiceIdentity();
-  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} />;
+  const { room, name, image, invite } = useLocalSearchParams<{ room?: string; name?: string; image?: string; invite?: string }>();
+  const { personId, isAstrologer } = useVoiceIdentity();
+  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} image={image} invite={invite} role={isAstrologer ? "astrologer" : "client"} />;
 }
 
-function VoiceRoom({ personId, room, name }: { personId: string; room?: string; name?: string }) {
+function VoiceRoom({ personId, room, name, image, invite, role }: {
+  personId: string; room?: string; name?: string; image?: string; invite?: string; role: "client" | "astrologer";
+}) {
   const { t } = useTranslation();
   const engineRef = useRef<IRtcEngine | null>(null);
   const [state, setState] = useState<CallState>("connecting");
   const [error, setError] = useState("");
+  const [inviteError, setInviteError] = useState(false);
   const [muted, setMuted] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -40,7 +44,21 @@ function VoiceRoom({ personId, room, name }: { personId: string; room?: string; 
     let stopped = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
+    let pendingInvite: Promise<void> | undefined;
+    let inviteCleared = false;
+
+    const clearInvite = () => {
+      if (!invite || !pendingInvite || inviteCleared) return;
+      inviteCleared = true;
+      // Wait for POST so a late response cannot leave an invitation behind.
+      void pendingInvite.then(
+        () => updateVoiceInvitation("DELETE", invite, role),
+        () => updateVoiceInvitation("DELETE", invite, role)
+      ).catch(() => {});
+    };
+
     const stop = () => {
+      clearInvite();
       stopped = true;
       controller.abort();
       clearTimeout(timeout);
@@ -72,10 +90,17 @@ function VoiceRoom({ personId, room, name }: { personId: string; room?: string; 
       if (stopped || !localJoined) return;
       if (!peers.size) {
         setState("waiting");
+        if (invite && !pendingInvite && connectedAt === null) {
+          pendingInvite = updateVoiceInvitation("POST", invite, role);
+          void pendingInvite.catch(() => {
+            if (!stopped && connectedAt === null) setInviteError(true);
+          });
+        }
         return;
       }
       if (connectedAt === null) {
         clearTimeout(timeout);
+        clearInvite();
         connectedAt = Date.now();
         setStartedAt(connectedAt);
         setNow(connectedAt);
@@ -183,7 +208,7 @@ function VoiceRoom({ personId, room, name }: { personId: string; room?: string; 
 
     void connect();
     return stop;
-  }, [personId, room]);
+  }, [invite, personId, role, room]);
 
   useEffect(() => {
     if (startedAt === null || (state !== "connected" && state !== "reconnecting")) return;
@@ -205,9 +230,13 @@ function VoiceRoom({ personId, room, name }: { personId: string; room?: string; 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
+        <VoiceProfileAvatar name={name || t("Voice Call")} image={image} size={86} />
         <Text variant="headlineSmall">{name || t("Voice Call")}</Text>
         <Text accessibilityLiveRegion="polite">{t(status[state])}</Text>
         {error ? <Text style={styles.error}>{t(error)}</Text> : null}
+        {state === "waiting" && inviteError ? (
+          <Text style={styles.error}>{t("Could not send the call notification. The other person can still join from their appointments.")}</Text>
+        ) : null}
         {startedAt !== null ? (
           <Text variant="displaySmall">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</Text>
         ) : null}

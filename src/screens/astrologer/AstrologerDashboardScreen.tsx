@@ -349,7 +349,7 @@ function ExpertRow({ astrologers }: { astrologers: Astrologer[] }) {
                 {astrologer.publicId ? (
                   <VoiceBookingButton
                     astrologerId={astrologer.publicId}
-                    name={name}
+                    name={name} image={profileImage}
                     card
                     appointment={appointments?.find((item) => item.astrologerPublicUuid === astrologer.publicId)}
                   />

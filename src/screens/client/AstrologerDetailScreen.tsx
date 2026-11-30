@@ -133,7 +133,7 @@ export function AstrologerDetailScreen() {
           <Text style={styles.bio}>{bio}</Text>
           <View style={styles.actions}>
             <Button mode="outlined" icon="chat" style={styles.actionButton} contentStyle={styles.actionContent} disabled>{t("Chat")}</Button>
-            <VoiceBookingButton astrologerId={astro.publicId} name={name}
+            <VoiceBookingButton astrologerId={astro.publicId} name={name} image={profileImage}
               appointment={appointments?.find((item) => item.astrologerPublicUuid === astro.publicId)} />
           </View>
         </View>

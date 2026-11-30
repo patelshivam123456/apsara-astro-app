@@ -1,12 +1,19 @@
-import { VOICE_PROXY_URL } from "@/constants/api";
+import { VOICE_INVITES_URL, VOICE_PROXY_URL } from "@/constants/api";
 import { api } from "@/services/apiClient";
-import type { ApiResponse } from "@/types/api";
+import type { ApiResponse, Astrologer } from "@/types/api";
 
 export type VoiceAppointment = {
   publicId: string;
   astrologerPublicUuid: string;
   clientPublicUuid: string;
-  roomName: string;
+  roomName?: string | null;
+  astrologerName?: string;
+  clientName?: string;
+  callerName?: string;
+  astrologerProfileImageUrl?: string;
+  clientProfileImageUrl?: string;
+  astrologer?: Partial<Astrologer>;
+  client?: Partial<Astrologer>;
   startTime?: string;
   endTime?: string | null;
   createdDate?: string;
@@ -37,7 +44,7 @@ function unwrap<T>(response: ApiResponse<T> | T): T {
 
 export function isVoiceAppointment(value: unknown): value is VoiceAppointment {
   const item = value as Partial<VoiceAppointment> | null;
-  return !!item && [item.publicId, item.astrologerPublicUuid, item.clientPublicUuid, item.roomName, item.status]
+  return !!item && [item.publicId, item.astrologerPublicUuid, item.clientPublicUuid, item.status]
     .every((field) => typeof field === "string" && field.length > 0);
 }
 
@@ -52,7 +59,7 @@ export async function bookVoiceAppointment(astrologerId: string, clientId: strin
     { params: { astrologerId, clientId }, headers: { "Content-Type": "application/x-www-form-urlencoded" } }
   );
   const appointment = unwrap(response);
-  if (!isVoiceAppointment(appointment) || appointment.clientPublicUuid !== clientId || appointment.astrologerPublicUuid !== astrologerId) {
+  if (!isVoiceAppointment(appointment) || !appointment.roomName || appointment.clientPublicUuid !== clientId || appointment.astrologerPublicUuid !== astrologerId) {
     throw new Error("The voice service returned an invalid appointment.");
   }
   return appointment;
@@ -85,4 +92,14 @@ export async function getVoiceCredentials(personId: string, roomName: string, si
     return { token, appId, account: credentials?.userAccount || String(credentials.uid), uid: 0 };
   }
   return { token, appId, account: credentials?.userAccount || (uid === undefined ? personId : undefined), uid: uid ?? 0 };
+}
+
+export async function updateVoiceInvitation(method: "POST" | "DELETE", appointmentId: string, role: "client" | "astrologer") {
+  await api.request({
+    url: VOICE_INVITES_URL,
+    method,
+    params: { role },
+    data: { appointmentId },
+    timeout: 12_000
+  });
 }

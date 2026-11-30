@@ -10,9 +10,10 @@ import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments"
 import { getApiErrorMessage } from "@/services/apiClient";
 import { bookVoiceAppointment, type VoiceAppointment } from "@/services/voice.service";
 
-export function VoiceBookingButton({ astrologerId, name, appointment, card }: {
+export function VoiceBookingButton({ astrologerId, name, image, appointment, card }: {
   astrologerId?: string;
   name: string;
+  image?: string;
   appointment?: VoiceAppointment;
   card?: boolean;
 }) {
@@ -36,7 +37,7 @@ export function VoiceBookingButton({ astrologerId, name, appointment, card }: {
   const latest = appointment ?? booking.data;
   const booked = latest?.clientPublicUuid === personId && latest.astrologerPublicUuid === astrologerId ? latest : undefined;
   const status = booked?.status.toUpperCase();
-  const callReady = !!booked && !booked.endTime && ["ACCEPTED", "RINGING", "IN_PROGRESS"].includes(status || "");
+  const callReady = !!booked?.roomName && !booked.endTime && ["ACCEPTED", "RINGING", "IN_PROGRESS"].includes(status || "");
   const bookingPending = !booked?.endTime && (status === "PENDING" || status === "REQUESTED");
 
   async function handlePress(event: GestureResponderEvent) {
@@ -50,8 +51,8 @@ export function VoiceBookingButton({ astrologerId, name, appointment, card }: {
       Alert.alert(t("Voice Call"), t("Your public profile ID is unavailable. Sign in again and try once more."));
       return;
     }
-    if (callReady) {
-      router.navigate({ pathname: "/voice-call", params: { room: booked.roomName, name } });
+    if (callReady && booked.roomName) {
+      router.navigate({ pathname: "/voice-call", params: { room: booked.roomName, name, image, invite: booked.publicId } });
       return;
     }
     busy.current = true;

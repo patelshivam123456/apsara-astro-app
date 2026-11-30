@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 
-import { API_BASE_URL, ASTRO_API_BASE_URL, ENDPOINTS, VOICE_PROXY_URL } from "@/constants/api";
+import { API_BASE_URL, ASTRO_API_BASE_URL, ENDPOINTS, VOICE_INVITES_URL, VOICE_PROXY_URL } from "@/constants/api";
 import {
   clearSecureTokens,
   getAccessToken,
@@ -37,6 +37,10 @@ function isPublicAstrologyRequest(config: InternalAxiosRequestConfig) {
 }
 
 
+function isVoiceRequest(url?: string) {
+  return url === VOICE_INVITES_URL || url?.startsWith(`${VOICE_PROXY_URL}/`);
+}
+
 function createClient(baseURL: string) {
   const client = axios.create({
     baseURL,
@@ -58,7 +62,7 @@ function createClient(baseURL: string) {
     if (refreshToken) {
       config.headers["x-refresh-token"] = refreshToken;
     }
-    if (config.url?.startsWith(`${VOICE_PROXY_URL}/`)) {
+    if (isVoiceRequest(config.url)) {
       config.withCredentials = true;
       // The website proxy expects the signed-in session's refresh cookie on native.
       if (Platform.OS !== "web" && refreshToken) {
@@ -75,7 +79,7 @@ function createClient(baseURL: string) {
       const status = error.response?.status;
       const isRefreshRequest = originalRequest?.url?.includes(ENDPOINTS.refreshToken);
 
-      if (originalRequest?.url?.startsWith(`${VOICE_PROXY_URL}/`)) {
+      if (isVoiceRequest(originalRequest?.url)) {
         console.log("[voice.request-error]", { status, code: error.code });
       } else if (!error.response) {
         console.log("[api.network-error]", {

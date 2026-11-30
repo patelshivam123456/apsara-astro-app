@@ -144,7 +144,7 @@ function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrolo
       </View>
       <View style={styles.cardActions}>
         <Button mode="outlined" icon="chat" textColor={colors.amber} style={styles.outlineAction} contentStyle={styles.actionContent} disabled onPress={stopCardPress}>{t("Chat")}</Button>
-        <VoiceBookingButton astrologerId={astrologer.publicId} name={name} appointment={appointment} />
+        <VoiceBookingButton astrologerId={astrologer.publicId} name={name} image={profileImage} appointment={appointment} />
       </View>
     </Pressable>
   );

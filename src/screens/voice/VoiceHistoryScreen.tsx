@@ -5,13 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
 import { useAstrologers } from "@/hooks/useAstrologers";
 import { getAstrologerClients } from "@/services/astrologer.service";
-import { getUserDisplayName } from "@/utils/user";
+import { getVoicePeerProfile } from "@/utils/voiceProfile";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { parseVoiceTimestamp } from "@/services/voice.service";
 
@@ -70,15 +71,22 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
             const peer = isAstrologer
               ? clients.data?.find((client) => client.publicId === item.clientPublicUuid)
               : astrologers.data?.find((astrologer) => astrologer.publicId === item.astrologerPublicUuid);
-            const name = getUserDisplayName(peer ?? null) || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
+            const { name: peerName, image } = getVoicePeerProfile(item, isAstrologer, peer);
+            const name = peerName || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
             return (
               <View style={styles.card}>
-                <Text variant="titleMedium">{name}</Text>
+                <View style={styles.profile}>
+                  <VoiceProfileAvatar name={name} image={image} />
+                  <Text variant="titleMedium" style={styles.profileName}>{name}</Text>
+                </View>
                 <Text>{t(status.replace(/_/g, " "))}</Text>
                 {!Number.isNaN(timestamp.getTime()) ? <Text>{timestamp.toLocaleString()}</Text> : null}
-                {canJoin || canCallBack ? (
+                {item.roomName && (canJoin || canCallBack) ? (
                   <Button mode="contained-tonal" icon="phone" onPress={() => {
-                    router.navigate({ pathname: "/voice-call", params: { room: item.roomName, name } });
+                    if (!item.roomName) return;
+                    router.navigate({ pathname: "/voice-call", params: {
+                      room: item.roomName, name, image, invite: status === "ACCEPTED" && !item.endTime ? item.publicId : undefined
+                    } });
                   }}>{t(canCallBack ? "Call Back" : isAstrologer ? "Join Call" : "Call Now")}</Button>
                 ) : null}
               </View>
@@ -93,6 +101,8 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.cream },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  profileName: { flex: 1 },
   list: { padding: spacing.md, gap: spacing.md },
   card: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm }
 });
