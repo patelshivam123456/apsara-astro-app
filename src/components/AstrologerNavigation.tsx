@@ -1,17 +1,20 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors } from "@/constants/theme";
+import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAuthStore } from "@/store/auth.store";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
-const drawerItems: [string, IconName, boolean, () => void][] = [
+type DrawerItem = [label: string, icon: IconName, enabled: boolean, action: () => void];
+
+const drawerItems: DrawerItem[] = [
   ["Home", "home", true, () => router.replace("/astrologer")],
   ["Call History", "phone", true, () => router.push("/voice-history")],
   ["My Horoscope", "zodiac-aries", true, () => router.push("/astrologer/my-horoscope")],
@@ -25,30 +28,28 @@ const drawerItems: [string, IconName, boolean, () => void][] = [
   ["Order History", "clipboard-list", false, () => {}],
   ["Remedy", "flower", false, () => {}],
   ["Store", "shopping", false, () => {}],
-  ["Customer Care", "headset", false, () => {}],
+  ["Customer Care", "headset", false, () => {}]
+];
+
+const drawerSupportItems: DrawerItem[] = [
   ["About Us", "information", true, () => router.push("/(drawer)/about-us")],
   ["Privacy Policy", "shield-lock", true, () => router.push("/(drawer)/privacy-policy")],
   ["Terms & Conditions", "file-document-check", true, () => router.push("/(drawer)/terms-and-conditions")],
   ["Setting", "cog", true, () => router.push("/(drawer)/settings")]
 ];
 
-export function AstrologerSideDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function AstrologerSideDrawer({ visible, onClose, name }: { visible: boolean; onClose: () => void; name: string }) {
   const user = useAuthStore((state) => state.user);
   const roles = useAuthStore((state) => state.roles);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const signOut = useAuthStore((state) => state.signOut);
   const { t } = useTranslation();
-  const name = useMemo(() => {
-    const profile = user as { firstName?: string; lastName?: string; displayName?: string; fullName?: string; email?: string } | null;
-    const emailName = profile?.email?.split("@")[0]?.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-    return profile?.displayName || profile?.fullName || [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || emailName || (isLoggedIn ? "Client" : "Guest");
-  }, [isLoggedIn, user]);
   const mobile = useMemo(() => {
     const profile = user as { mobileNo?: string; mobileNumber?: string; phone?: string } | null;
     return profile?.mobileNo || profile?.mobileNumber || profile?.phone || "";
   }, [user]);
   const initial = name.trim().charAt(0).toUpperCase() || "A";
-  const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/(drawer)/(tabs)/profile";
+  const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/client-profile";
 
   const openProfile = () => {
     onClose();
@@ -65,50 +66,83 @@ export function AstrologerSideDrawer({ visible, onClose }: { visible: boolean; o
 
   return (
     <View style={styles.drawerLayer}>
-      <Pressable style={styles.drawerDim} onPress={onClose} />
-      <View style={styles.drawerPanel}>
-        <ScrollView
-          contentContainerStyle={styles.drawerContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {isLoggedIn ? <View style={styles.drawerHead}>
-            <Pressable style={styles.drawerAvatar} onPress={openProfile}>
-              <Text style={styles.drawerAvatarText}>{initial}</Text>
-            </Pressable>
-            <Pressable style={styles.drawerTitle} onPress={openProfile}>
-              <Text style={styles.drawerName}>{name}</Text>
-              {!!mobile && <Text style={styles.phoneText}>+91 {mobile}</Text>}
-            </Pressable>
-            <Pressable onPress={openProfile} style={styles.editBtn}>
-              <MaterialCommunityIcons name="pencil" size={18} color="#111" />
-            </Pressable>
-            <Pressable onPress={onClose} style={styles.closeBtn}>
-              <MaterialCommunityIcons name="close" size={20} color="#111" />
-            </Pressable>
-          </View> : null}
-          {drawerItems.map(([label, icon, enabled, action]) => (
+      <Pressable style={styles.drawerDim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Close menu")} />
+      <View style={styles.drawerPanel} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+        <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.drawerHeader}>
+          <View style={styles.drawerLogoFrame}>
+            <Image source={require("@/assets/apsra-astro-logo.png")} resizeMode="contain" style={styles.drawerLogo} />
+          </View>
+          <Text style={styles.drawerBrand} numberOfLines={1}>Apsra Astro</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Close menu")} style={styles.closeBtn}>
+            <MaterialCommunityIcons name="close" size={21} color={palette.ink} />
+          </Pressable>
+        </View>
+
+        <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerContent} showsVerticalScrollIndicator={false}>
+          {isLoggedIn ? (
             <Pressable
-              key={label}
-              disabled={!enabled}
-              onPress={() => {
-                onClose();
-                action();
-              }}
-              style={[styles.drawerItem, !enabled && styles.drawerItemDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel={t("Edit Profile")}
+              onPress={openProfile}
+              style={({ pressed }) => [styles.drawerHead, pressed && styles.drawerPressed]}
             >
-              <MaterialCommunityIcons name={icon} size={21} color="#111" />
-              <Text style={styles.drawerText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.76}>{t(label)}</Text>
+              <View style={styles.drawerAvatar}>
+                <Text style={styles.drawerAvatarText}>{initial}</Text>
+              </View>
+              <View style={styles.drawerTitle}>
+                <Text style={styles.drawerName} numberOfLines={2}>{name}</Text>
+                {mobile ? <Text style={styles.phoneText} numberOfLines={1}>{mobile.startsWith("+") ? mobile : `+91 ${mobile}`}</Text> : null}
+              </View>
+              <MaterialCommunityIcons name="pencil-outline" size={18} color={palette.green} />
             </Pressable>
-          ))}
-          {isLoggedIn ? <Pressable style={styles.drawerItem} onPress={handleLogout}>
-            <MaterialCommunityIcons name="logout" size={21} color="#111" />
-            <Text style={styles.drawerText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.76}>{t("Logout")}</Text>
-          </Pressable> : <Pressable style={styles.drawerItem} onPress={() => { onClose(); router.push("/(auth)/login"); }}>
-            <MaterialCommunityIcons name="login" size={21} color="#111" />
-            <Text style={styles.drawerText}>{t("Login")}</Text>
-          </Pressable>}
+          ) : null}
+
+          <DrawerGroup title="Explore" items={drawerItems} onClose={onClose} />
+          <DrawerGroup title="Support & Settings" items={drawerSupportItems} onClose={onClose} />
         </ScrollView>
+
+        <View style={styles.drawerFooter}>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.drawerAccountButton, pressed && styles.drawerPressed]}
+            onPress={isLoggedIn ? handleLogout : () => { onClose(); router.push("/(auth)/login"); }}
+          >
+            <MaterialCommunityIcons name={isLoggedIn ? "logout" : "login"} size={20} color={palette.green} />
+            <Text style={styles.drawerAccountText}>{t(isLoggedIn ? "Logout" : "Login")}</Text>
+          </Pressable>
+        </View>
       </View>
+    </View>
+  );
+}
+
+function DrawerGroup({ title, items, onClose }: { title: string; items: DrawerItem[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.drawerGroup}>
+      <Text accessibilityRole="header" style={styles.drawerGroupTitle}>{t(title)}</Text>
+      {items.map(([label, icon, enabled, action]) => {
+        const selected = label === "Home";
+        return (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !enabled, selected }}
+            disabled={!enabled}
+            onPress={() => { onClose(); action(); }}
+            style={({ pressed }) => [styles.drawerItem, selected && styles.drawerItemSelected, pressed && styles.drawerPressed]}
+          >
+            <View style={[styles.drawerIcon, selected && styles.drawerIconSelected, !enabled && styles.drawerIconDisabled]}>
+              <MaterialCommunityIcons name={icon} size={18} color={enabled ? palette.green : palette.muted} />
+            </View>
+            <Text style={[styles.drawerText, selected && styles.drawerTextSelected, !enabled && styles.drawerTextDisabled]} numberOfLines={2}>
+              {t(label)}
+            </Text>
+            {enabled ? <MaterialCommunityIcons name="chevron-right" size={16} color={selected ? palette.green : palette.muted} /> : null}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -116,54 +150,82 @@ export function AstrologerSideDrawer({ visible, onClose }: { visible: boolean; o
 type BottomNavProps = {
   active?: "home" | "chat" | "call" | "remedy" | "profile";
   respectSafeArea?: boolean;
+  homeDesign?: boolean;
 };
 
-export function AstrologerBottomNav({ active = "home", respectSafeArea = false }: BottomNavProps) {
+export function AstrologerBottomNav({ active = "home", respectSafeArea = false, homeDesign = false }: BottomNavProps) {
   const insets = useSafeAreaInsets();
   const bottomInset = respectSafeArea ? insets.bottom : 0;
   const { t } = useTranslation();
   const roles = useAuthStore((state) => state.roles);
-  const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/(drawer)/(tabs)/profile";
+  const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/client-profile";
 
-  return (
-    <View style={[styles.bottomNav, { height: 56 + bottomInset, paddingBottom: bottomInset }]}>
-      <NavItem icon="home" label={t("Home")} active={active === "home"} onPress={() => router.replace("/astrologer")} />
-      <NavItem icon="chat" label={t("Chat")} active={active === "chat"} />
-      <NavItem icon="phone" label={t("Call")} active={active === "call"} onPress={() => router.push("/voice-history")} />
-      <NavItem icon="flower" label={t("Remedy")} active={active === "remedy"} />
-      <NavItem icon="account" label={t("Profile")} active={active === "profile"} onPress={() => router.push(profileRoute as never)} />
+  const items = (
+    <>
+      <NavItem homeDesign={homeDesign} icon="home" label={t("Home")} active={active === "home"} onPress={() => router.replace("/astrologer")} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "chat-outline" : "chat"} label={t("Chat")} active={active === "chat"} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "phone-outline" : "phone"} label={t("Call")} active={active === "call"} onPress={() => router.push("/voice-history")} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "flower-outline" : "flower"} label={t("Remedy")} active={active === "remedy"} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "account-outline" : "account"} label={t("Profile")} active={active === "profile"} onPress={active === "profile" ? undefined : () => router.navigate(profileRoute)} />
+    </>
+  );
+
+  return homeDesign ? (
+    <View pointerEvents="box-none" style={[styles.homeNavPosition, { bottom: 8 + bottomInset }]}>
+      <View style={[styles.navRow, styles.homeNav]}>{items}</View>
     </View>
+  ) : (
+    <View style={[styles.navRow, styles.bottomNav, { height: 56 + bottomInset, paddingBottom: bottomInset }]}>{items}</View>
   );
 }
 
-function NavItem({ icon, label, active, onPress }: { icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
-  const color = active ? colors.amber : colors.cocoa;
+function NavItem({ icon, label, active, onPress, homeDesign }: { homeDesign: boolean; icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
+  const color = homeDesign ? (active ? "#008940" : "rgba(102,102,102,0.65)") : (active ? colors.amber : colors.cocoa);
 
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={styles.navItem}>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active, disabled: !onPress }} disabled={!onPress} onPress={onPress} style={styles.navItem}>
       <MaterialCommunityIcons name={icon} size={18} color={color} />
-      <Text style={[styles.navText, active && styles.navTextActive]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
+      <Text style={[styles.navText, active && styles.navTextActive, homeDesign && styles.homeNavText, { color }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   drawerLayer: { ...StyleSheet.absoluteFill, flexDirection: "row", zIndex: 60 },
-  drawerDim: { flex: 1, backgroundColor: "rgba(0,0,0,0.18)" },
-  drawerPanel: { position: "absolute", left: 0, top: 0, bottom: 0, width: "82%", maxWidth: 330, backgroundColor: "#fff" },
-  drawerContent: { paddingTop: 14, paddingHorizontal: 14, paddingBottom: 100 },
-  drawerHead: { flexDirection: "row", alignItems: "center", marginBottom: 14, borderBottomWidth: 1, borderBottomColor: "#e9e0c4", paddingBottom: 14 },
-  drawerAvatar: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: "#111", backgroundColor: "#fff4c6", alignItems: "center", justifyContent: "center" },
-  drawerAvatarText: { color: "#111", fontSize: 30, lineHeight: 34, fontWeight: "900" },
-  drawerTitle: { flex: 1, minWidth: 0, marginLeft: 13 },
-  drawerName: { fontFamily: "serif", fontSize: 26, lineHeight: 29, color: "#111", fontWeight: "900" },
-  phoneText: { fontSize: 13, color: "#111", marginTop: 2 },
-  editBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#f3edd7", alignItems: "center", justifyContent: "center" },
-  closeBtn: { marginLeft: 8, width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  drawerItem: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 13, borderRadius: 8, paddingHorizontal: 8 },
-  drawerItemDisabled: { opacity: 0.55 },
-  drawerText: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 16, color: "#111", fontWeight: "600" },
-  bottomNav: { position: "absolute", left: 0, right: 0, bottom: 0, minHeight: 64, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#efefef", flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
+  drawerDim: { flex: 1, backgroundColor: "rgba(36,36,36,0.32)" },
+  drawerPanel: { position: "absolute", left: 0, top: 0, bottom: 0, width: "86%", maxWidth: 330, borderTopRightRadius: 22, borderBottomRightRadius: 22, overflow: "hidden", backgroundColor: palette.background[1] },
+  drawerHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 6 },
+  drawerLogoFrame: { width: 38, height: 34, overflow: "hidden", alignItems: "center" },
+  drawerLogo: { width: 46, height: 41 },
+  drawerBrand: { flex: 1, color: "#A74B00", fontSize: 16, fontWeight: "700", textTransform: "uppercase" },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.card, alignItems: "center", justifyContent: "center" },
+  drawerScroll: { flex: 1 },
+  drawerContent: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 14, gap: 16 },
+  drawerHead: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, padding: 10 },
+  drawerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
+  drawerAvatarText: { color: "#621D16", fontSize: 19, fontWeight: "700" },
+  drawerTitle: { flex: 1, minWidth: 0, gap: 2 },
+  drawerName: { fontSize: 16, lineHeight: 20, color: palette.ink, fontWeight: "700" },
+  phoneText: { fontSize: 12, color: palette.muted },
+  drawerGroup: { gap: 3 },
+  drawerGroupTitle: { fontSize: 12, fontWeight: "700", color: palette.muted, paddingHorizontal: 6, paddingBottom: 4 },
+  drawerItem: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 4 },
+  drawerItemSelected: { backgroundColor: "#EBF0E2" },
+  drawerPressed: { opacity: 0.72 },
+  drawerIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#FFF0CA", alignItems: "center", justifyContent: "center" },
+  drawerIconSelected: { backgroundColor: "#DBE9D3" },
+  drawerIconDisabled: { backgroundColor: "#F2EEE2" },
+  drawerText: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 17, color: palette.ink, fontWeight: "600" },
+  drawerTextSelected: { color: palette.green, fontWeight: "700" },
+  drawerTextDisabled: { color: palette.muted },
+  drawerFooter: { paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#E9DCA7" },
+  drawerAccountButton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#C9DFC8", borderRadius: 12, backgroundColor: "#F6FAF0" },
+  drawerAccountText: { color: palette.green, fontSize: 14, fontWeight: "700" },
+  navRow: { backgroundColor: "#fff", flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
+  bottomNav: { position: "absolute", left: 0, right: 0, bottom: 0, minHeight: 64, borderTopWidth: 1, borderTopColor: "#efefef" },
+  homeNavPosition: { position: "absolute", left: 0, right: 0, paddingHorizontal: 16, alignItems: "center" },
+  homeNav: { width: "100%", maxWidth: 398, minHeight: 56, borderRadius: 14, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 },
+  homeNavText: { minHeight: 14, fontSize: 10 },
   navItem: { width: "20%", minHeight: 56, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
   navText: { width: "100%", minHeight: 28, textAlign: "center", fontSize: 11, lineHeight: 13, color: colors.cocoa, fontWeight: "700" },
   navTextActive: { color: colors.amber, fontWeight: "900" }

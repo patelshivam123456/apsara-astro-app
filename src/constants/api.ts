@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || "https://staging-api.apsraastro.com";
 
@@ -30,8 +32,12 @@ export const ENDPOINTS = {
   updatePassword: "/authorization/auth/update-password",
   refreshToken: "/authorization/auth/refresh-token",
   logout: "/authorization/auth/logout",
-  clientProfile: "https://staging.apsraastro.in/api/proxy/authorization/client/profile-me",
-  updateClientProfile: "https://staging.apsraastro.in/api/proxy/authorization/client/update-profile-data",
+  clientProfile: Platform.OS === "web"
+    ? "/authorization/client/profile-me"
+    : "https://staging.apsraastro.in/api/proxy/authorization/client/profile-me",
+  updateClientProfile: Platform.OS === "web"
+    ? "/authorization/client/update-profile-data"
+    : "https://staging.apsraastro.in/api/proxy/authorization/client/update-profile-data",
   deleteClientProfile: "/authorization/client/delete-profile-data",
   astrologerProfile: "/authorization/astrologer/profile-me",
   updateAstrologerProfile: "https://staging.apsraastro.in/api/proxy/authorization/astrologer/update-profile-data",

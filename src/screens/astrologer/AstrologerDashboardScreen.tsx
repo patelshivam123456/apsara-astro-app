@@ -1,10 +1,12 @@
 import { useFeatureAccess } from "@/components/SubscriptionGate";
-import { useMemo, useRef, useState } from "react";
-import { Animated, Image, ImageBackground, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Badge, IconButton, Text } from "react-native-paper";
+import Svg, { Image as SvgImage } from "react-native-svg";
 
 import {
   AstrologerFilterModal,
@@ -12,35 +14,41 @@ import {
   defaultAstrologerFilters,
   filterAstrologers,
   getActiveAstrologerFilterCount,
-  getAstrologerFilterOptions
+  getAstrologerFilterOptions,
+  getAstrologerRouteId,
+  splitAstrologerValues
 } from "@/components/AstrologerFilters";
 import { AstrologerBottomNav, AstrologerSideDrawer } from "@/components/AstrologerNavigation";
 import { VoiceBookingButton } from "@/components/VoiceBookingButton";
 import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
+import { HomeToolIcon, type HomeToolIconName } from "@/components/HomeToolIcon";
+import { HomeHoroscope } from "@/components/horoscope_comp/HomeHoroscope";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { ApiSubscriptionStatusCard as SubscriptionStatusCard } from "@/components/ApiSubscriptionStatusCard";
-import { colors, spacing } from "@/constants/theme";
+import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAstrologers } from "@/hooks/useAstrologers";
 import { useAuthStore } from "@/store/auth.store";
+import { useWalletStore } from "@/store/wallet.store";
 import { Astrologer } from "@/types/api";
 import { getAstrologerProfileImage } from "@/utils/astrologerProfileImage";
-import { getUserPublicId } from "@/utils/user";
+import { decodeAccessToken } from "@/utils/jwt";
+import { getUserDisplayName, getUserPublicId } from "@/utils/user";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
-const services: { label: string; icon: IconName; route?: string }[] = [
-  // { label: "Daily\nPredictions", icon: "weather-sunny" },
-  { label: "Horoscope", icon: "om", route: "/astrologer/my-horoscope" },
-  { label: "Compatibility", icon: "hand-heart", route: "/match-making-pdf" },
-  { label: "Kundali", icon: "script-text", route: "/kundali-pdf" },
-  // { label: "Match Making PDF", icon: "account-heart-outline", route: "/match-making-pdf" },
-  // { label: "Apsra Astro Profile", icon: "account-star-outline", route: "/apsara-astro-profile" },
+type HomeService = { label: string; route?: string } & (
+  { artwork: HomeToolIconName; icon?: never } | { artwork?: never; icon: IconName }
+);
+
+const services: HomeService[] = [
+  { label: "Kundali", artwork: "kundali", route: "/kundali-pdf" },
+  { label: "Numerology", artwork: "numerology", route: "/astrologer/numerology" },
+  { label: "Horoscope", artwork: "horoscope", route: "/astrologer/my-horoscope" },
+  { label: "Compatibility", artwork: "compatibility", route: "/match-making-pdf" },
+  { label: "E-Pooja", artwork: "pooja" },
   { label: "Muhurta", icon: "calendar-star" },
-  { label: "Today's\nPanchang", icon: "script-text" },
-  { label: "Numeroscope", icon: "numeric-9-plus-circle", route: "/astrologer/numerology" },
-  // { label: "E-Pooja", icon: "home-heart" },
-  // { label: "Store", icon: "shopping" }
+  { label: "Today's Panchang", icon: "script-text-outline" }
 ];
 
 const fallbackExperts: Astrologer[] = [
@@ -54,11 +62,12 @@ const fallbackExperts: Astrologer[] = [
 
 export function AstrologerDashboardScreen() {
   const requireFeature = useFeatureAccess();
+  const { width } = useWindowDimensions();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [comingSoonService, setComingSoonService] = useState("");
   const [filters, setFilters] = useState<AstrologerFilterState>(defaultAstrologerFilters);
   const [filterVisible, setFilterVisible] = useState(false);
-  const comingSoonOpacity = useRef(new Animated.Value(0)).current;
+  const [comingSoonOpacity] = useState(() => new Animated.Value(0));
   const { t } = useTranslation();
   const roles = useAuthStore((state) => state.roles);
   const isAuthLoaded = useAuthStore((state) => state.isAuthLoaded);
@@ -67,21 +76,26 @@ export function AstrologerDashboardScreen() {
   const astrologers = useAstrologers(showAstrologerList);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const user = useAuthStore((state) => state.user);
+  const balance = useWalletStore((state) => state.balance);
   const accessToken = useAuthStore((state) => state.accessToken);
   const userPublicId = getUserPublicId(user, accessToken);
-  const name = useMemo(() => {
-    const profile = user as { firstName?: string; displayName?: string; fullName?: string; email?: string } | null;
-    const emailName = profile?.email?.split("@")[0]?.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-    return profile?.displayName || profile?.fullName || [profile?.firstName, (user as { lastName?: string } | null)?.lastName].filter(Boolean).join(" ") || emailName || (isLoggedIn ? "Client" : "Guest");
-  }, [isLoggedIn, user]);
-  const initials = useMemo(() => getUserInitials(user, name), [name, user]);
-  const profileRoute = isAstrologer ? "/astrologer/profile-me" : "/(drawer)/(tabs)/profile";
+  const claims = useMemo(() => decodeAccessToken(accessToken), [accessToken]);
+  const name = [
+    getUserDisplayName(user),
+    user && [user.firstName, user.middleName, user.lastName].filter(Boolean).join(" "),
+    claims?.name,
+    [claims?.firstName, claims?.lastName].filter(Boolean).join(" ")
+  ].map((value) => value?.trim()).find((value) => value && !value.includes("@") && /\p{L}/u.test(value))
+    || t("Client");
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+  const profileRoute = isAstrologer ? "/astrologer/profile-me" : "/client-profile";
   const homeExperts = useMemo(() => {
     const data = astrologers.data?.length ? astrologers.data : fallbackExperts;
     return data;
   }, [astrologers.data]);
   const filterOptions = useMemo(() => getAstrologerFilterOptions(homeExperts), [homeExperts]);
   const filteredHomeExperts = useMemo(() => filterAstrologers(homeExperts, filters), [filters, homeExperts]);
+  const expertSections = useMemo(() => groupExperts(filteredHomeExperts), [filteredHomeExperts]);
   const activeFilterCount = getActiveAstrologerFilterCount(filters);
 
   const showComingSoon = (label: string) => {
@@ -96,132 +110,139 @@ export function AstrologerDashboardScreen() {
     ]).start(() => setComingSoonService(""));
   };
 
+  const openDirectory = () => router.push("/astrologers");
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.phone}>
+        <LinearGradient
+          colors={palette.background}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0.85 }}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.header}>
-          <Pressable style={styles.iconTap} onPress={() => setDrawerOpen(true)}>
-            <MaterialCommunityIcons name="menu" size={25} color={colors.ink} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Menu")} style={styles.iconTap} onPress={() => setDrawerOpen(true)}>
+            <MaterialCommunityIcons name="menu" size={27} color={palette.ink} />
           </Pressable>
-          <Image source={require("@/assets/apsra-astro-logo.png")} resizeMode="cover" style={styles.headerLogo} />
-          <View style={styles.brandBlock}>
-            <Text style={styles.logoText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-              Apsra Astro
-            </Text>
-            <Text style={styles.tagline} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>{t("ACCOUNT PREDICTIONS SACRED RITUALS ACCESSIBLE")}</Text>
+          <View style={styles.brand} accessible accessibilityLabel="Apsra Astro">
+            <View style={styles.logoFrame}>
+              <Image source={require("@/assets/apsra-astro-logo.png")} resizeMode="contain" style={styles.headerLogo} />
+            </View>
+            <View style={styles.wordmarkFrame}>
+              <Svg width="100%" height={20} viewBox="110 709 1344 182">
+                <SvgImage width={1564} height={1600} href={require("@/assets/apsra-astro-wordmark.png")} />
+              </Svg>
+            </View>
           </View>
-          {/* <View style={styles.wallet}>
-            <Text style={styles.walletText}>Rs. 50</Text>
-            <MaterialCommunityIcons name="plus-circle" size={18} color={colors.success} />
-          </View> */}
-          <LanguageSelector />
-          {/* <Pressable style={styles.notificationTap}>
-            <MaterialCommunityIcons name="bell-outline" size={20} color={colors.cocoa} />
-          </Pressable> */}
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Wallet Balance")} style={styles.wallet} onPress={() => router.push("/wallet")}>
+            <MaterialCommunityIcons name="wallet-outline" size={17} color="#621D16" />
+            <Text style={styles.walletText} numberOfLines={1} adjustsFontSizeToFit>₹{balance}</Text>
+            <MaterialCommunityIcons name="plus-circle" size={19} color={palette.green} />
+          </Pressable>
+          <LanguageSelector compact />
+          <View style={styles.notification} accessible accessibilityLabel={t("Notifications")}>
+            <MaterialCommunityIcons name="bell-outline" size={25} color={palette.ink} />
+            <View style={styles.notificationDot} />
+          </View>
         </View>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          {isLoggedIn ? <View style={styles.profileCard}>
+          {isLoggedIn ? (
             <View style={styles.profileRow}>
-              <Pressable style={styles.avatar} onPress={() => router.push(profileRoute as never)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Profile")} style={styles.avatar} onPress={() => router.push(profileRoute as never)}>
                 <Text style={styles.avatarText}>{initials}</Text>
               </Pressable>
               <View style={styles.profileCopy}>
                 <Text style={styles.welcome}>{t("Welcome Back")}</Text>
                 <Text style={styles.name} numberOfLines={1}>{name}</Text>
-                <Text style={styles.profileHint}>{t("Manage consultations, reports, and client requests.")}</Text>
               </View>
             </View>
+          ) : null}
+
+          {showAstrologerList ? (
+            <Pressable accessibilityRole="button" style={styles.search} onPress={openDirectory}>
+              <MaterialCommunityIcons name="magnify" size={18} color={palette.muted} />
+              <Text style={styles.searchLabel}>{t("Find astrologers")}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={17} color={palette.muted} />
+            </Pressable>
+          ) : null}
+
+          <LinearGradient
+            colors={["#F6D605", "#FAE244", "#FCE865"]}
+            locations={[0.0009, 0.4904, 0.9991]}
+            start={{ x: 0, y: 0.498 }}
+            end={{ x: 1, y: 0.502 }}
+            style={styles.banner}
+          >
+            <Image source={require("@/assets/home-banner-zodiac.png")} resizeMode="contain" style={styles.bannerZodiac} />
+            <Image source={require("@/assets/home-banner-astrologer.png")} resizeMode="contain" style={styles.bannerPortrait} />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.bannerTitle, width < 360 && styles.bannerTitleCompact]}>{t("Talk to an Astrologer")}</Text>
+            <Text style={styles.bannerDescription}>{t("Get personalized guidance for your life, career, and relationships.")}</Text>
+            {showAstrologerList ? (
+              <View style={styles.bannerActions}>
+                <BannerAction icon="chat-outline" label={t("Chat with Astrologer")} />
+                <BannerAction icon="phone" label={t("Call with Astrologer")} onPress={openDirectory} />
+              </View>
+            ) : null}
+          </LinearGradient>
+
+          <View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={[styles.serviceRail, showAstrologerList && styles.serviceRailBeforeExperts]}>
+              {services.map((service, index) => (
+                <Pressable
+                  key={service.label}
+                  accessibilityRole="button"
+                  onPress={service.route ? async () => {
+                    if (service.route?.includes("numerology") && !(await requireFeature("numerology"))) return;
+                    router.push(service.route as never);
+                  } : () => showComingSoon(service.label)}
+                  style={({ pressed }) => [styles.serviceItem, index === 0 && styles.firstServiceItem, pressed && styles.pressed]}
+                >
+                  <LinearGradient colors={["#FFB52E", "#E87900"]} style={styles.serviceCircle}>
+                    {service.artwork ? (
+                      <HomeToolIcon name={service.artwork} />
+                    ) : (
+                      <MaterialCommunityIcons name={service.icon} size={29} color="#FFFFFF" />
+                    )}
+                  </LinearGradient>
+                  {comingSoonService === service.label ? (
+                    <Animated.Text style={[styles.serviceText, { opacity: comingSoonOpacity }]}>{t("Coming Soon")}</Animated.Text>
+                  ) : (
+                    <Text style={styles.serviceText} numberOfLines={2}>{t(service.label)}</Text>
+                  )}
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            {showAstrologerList ? (
+              <ExpertSections
+                sections={expertSections}
+                activeFilterCount={activeFilterCount}
+                onViewAll={openDirectory}
+                onFilter={() => setFilterVisible(true)}
+              />
+            ) : null}
+          </View>
+
+          <HomeHoroscope />
+
+          {isLoggedIn ? (
             <View style={styles.profileStats}>
               <StatPill label={t("Queue")} value="12" />
               <StatPill label={t("Reports")} value="08" />
               <StatPill label={t("Rating")} value="4.8" />
             </View>
-          </View> : null}
-
+          ) : null}
           {userPublicId ? <SubscriptionStatusCard userPublicId={userPublicId} compact /> : null}
 
-          {/* SS */}
-
-          <SectionTitle title={t("Astrology Tools")} />
-          <View style={styles.serviceGrid}>
-            {services.map((service) => {
-              const enabled = Boolean(service.route);
-              return (
-              <Pressable
-                key={service.label}
-                onPress={service.route ? async () => {
-                  if (service.route?.includes("numerology") && !(await requireFeature("numerology"))) return;
-                  router.push(service.route as never);
-                } : () => showComingSoon(service.label)}
-                style={({ pressed }) => [
-                  styles.serviceItem,
-                  !enabled && styles.serviceItemMuted,
-                  pressed && styles.serviceItemPressed
-                ]}
-              >
-                <View style={[styles.serviceCircle, enabled && styles.serviceCircleActive]}>
-                  <MaterialCommunityIcons name={service.icon} size={20} color={enabled ? colors.amber : "#9d8d60"} />
-                </View>
-                {comingSoonService === service.label ? (
-                  <Animated.Text style={[styles.serviceText, styles.comingSoonText, { opacity: comingSoonOpacity }]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.68}>
-                    {t("Coming Soon")}
-                  </Animated.Text>
-                ) : (
-                  <Text style={styles.serviceText} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.68}>
-                    {t(service.label)}
-                  </Text>
-                )}
-              </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.chatBanner}>
-            <ImageBackground source={require("@/assets/Astrosignup.jpg")} style={styles.bannerPhoto} imageStyle={styles.bannerPhotoImage} />
-            <View style={styles.bannerCopy}>
-              <Text style={styles.chatNow}>{t("CHAT\nNOW")}</Text>
-            </View>
-            <Text style={styles.claim}>{t("Claim Your\nFirst\nFree Chat")}</Text>
-          </View>
-          <Text style={styles.caption}>{t("Consult with any of our verified professionals.")}</Text>
-
-          {showAstrologerList ? (
-            <>
-              <SectionTitle
-                title={t("Top Astrologers & Numerologist")}
-                action={t("View all")}
-                activeFilterCount={activeFilterCount}
-                onAction={() => router.push("/astrologers")}
-                onFilter={() => setFilterVisible(true)}
-              />
-              <ExpertRow astrologers={filteredHomeExperts} />
-            </>
-          ) : null}
-
-          <View style={styles.pageTwo}>
-            {/* <Text style={styles.subhead}>{t("Gem stone & Pyrites")}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gems}>
-              {Array.from({ length: 7 }).map((_, index) => (
-                <View key={index} style={styles.gemOuter}>
-                  <View style={styles.gemInner} />
-                </View>
-              ))}
-            </ScrollView> */}
-
-            {/* <Text style={styles.subhead}>{t("Apsra Astro Blogs")}</Text>
-            <View style={styles.blogRow}>
-              {[0, 1, 2].map((item) => <View key={item} style={styles.blogCard} />)}
-            </View> */}
-
-            <View style={styles.trustRow}>
-              <TrustItem icon="account-check" label={t("Verified\nProfessionals")} />
-              <TrustItem icon="lock-check" label={t("Confidentiality")} />
-              <TrustItem icon="cash-lock" label={t("Secure Payment Gateway")} />
-            </View>
+          <View style={styles.trustRow}>
+            <TrustItem icon="account-check" label={t("Verified Professionals")} />
+            <TrustItem icon="lock" label={t("Confidential Consultation")} />
+            <TrustItem icon="cash-lock" label={t("Secure Payment Gateway")} />
           </View>
         </ScrollView>
 
-        <AstrologerBottomNav />
+        <AstrologerBottomNav homeDesign />
         {showAstrologerList ? (
           <AstrologerFilterModal
             filters={filters}
@@ -231,149 +252,158 @@ export function AstrologerDashboardScreen() {
             visible={filterVisible}
           />
         ) : null}
-        <AstrologerSideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <AstrologerSideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} name={name} />
       </View>
     </SafeAreaView>
   );
 }
 
-function SectionTitle({
-  activeFilterCount = 0,
-  action,
-  crown,
-  onAction,
-  onFilter,
-  title
-}: {
-  activeFilterCount?: number;
-  action?: string;
-  crown?: boolean;
-  onAction?: () => void;
-  onFilter?: () => void;
-  title: string;
-}) {
+function BannerAction({ icon, label, onPress }: { icon: IconName; label: string; onPress?: () => void }) {
   return (
-    <View style={styles.sectionTitle}>
-      <View style={styles.titleRow}>
-        {crown ? <MaterialCommunityIcons name="crown" size={19} color="#d59a13" /> : null}
-        <Text style={styles.sectionText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{title}</Text>
-      </View>
-      {onFilter ? (
-        <View style={styles.sectionFilterWrap}>
-          <IconButton icon="tune-variant" mode="contained-tonal" size={17} onPress={onFilter} style={styles.sectionFilter} />
-          {activeFilterCount ? <Badge style={styles.sectionFilterBadge}>{activeFilterCount}</Badge> : null}
-        </View>
-      ) : null}
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={styles.viewAll}>{action}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <Pressable accessibilityRole="button" disabled={!onPress} onPress={onPress} style={[styles.bannerAction, !onPress && styles.bannerActionDisabled]}>
+      <MaterialCommunityIcons name={icon} size={15} color="#FFFFFF" />
+      <Text style={styles.bannerActionText} numberOfLines={2}>{label}</Text>
+    </Pressable>
   );
+}
+
+const expertCategories = [
+  { title: "Vedic Astrologers", pattern: /vedic/i },
+  { title: "Numerologist Profile", pattern: /numerolog/i },
+  { title: "Tarot Consultant", pattern: /tarot/i },
+  { title: "Vastu Consultation", pattern: /vaastu|vastu/i },
+  { title: "Consultation with Palmist", pattern: /palm/i },
+  { title: "Consultation with Graphologist", pattern: /grapholog|handwriting/i },
+];
+
+function groupExperts(experts: Astrologer[]) {
+  const sections = new Map<string, { title: string; experts: Astrologer[] }>(
+    expertCategories.map(({ title }) => [title.toLowerCase(), { title, experts: [] }])
+  );
+
+  for (const expert of experts) {
+    const specialization = expert.specialization?.trim() || "";
+    const skills = splitAstrologerValues(expert.expertise);
+    const category = expertCategories.find(({ pattern }) => pattern.test(specialization))
+      ?? expertCategories.find(({ pattern }) => skills.some((skill) => pattern.test(skill)));
+    const specialty = specialization || skills[0] || "";
+    const title = category?.title || (/^(?:astrologer|astrology)?$/i.test(specialty) ? "Astrologers" : specialty);
+    const key = title.toLowerCase();
+    const section = sections.get(key);
+    if (section) {
+      section.experts.push(expert);
+    } else {
+      sections.set(key, { title, experts: [expert] });
+    }
+  }
+
+  return Array.from(sections.values()).filter(({ experts }) => experts.length > 0);
 }
 
 function getExpertName(astrologer: Astrologer) {
   return astrologer.displayName || astrologer.fullName || [astrologer.firstName, astrologer.lastName].filter(Boolean).join(" ") || "Apsara Expert";
 }
 
-function getUserInitials(user: unknown, fallbackName: string) {
-  const profile = user as { firstName?: string; lastName?: string; displayName?: string; fullName?: string } | null;
-  if (profile?.displayName?.trim()) {
-    return profile.displayName
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0))
-      .join("")
-      .toUpperCase();
-  }
-
-  const firstInitial = profile?.firstName?.trim().charAt(0);
-  const lastInitial = profile?.lastName?.trim().charAt(0);
-  const initials = [firstInitial, lastInitial].filter(Boolean).join("");
-
-  if (initials) return initials.toUpperCase();
-
-  return (profile?.fullName || profile?.displayName || fallbackName || "Guest")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join("")
-    .toUpperCase();
-}
-
-function ExpertRow({ astrologers }: { astrologers: Astrologer[] }) {
+function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
+  sections: ReturnType<typeof groupExperts>;
+  activeFilterCount: number;
+  onViewAll: () => void;
+  onFilter: () => void;
+}) {
   const { t } = useTranslation();
   const { personId, isAstrologer } = useVoiceIdentity();
   const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
-  const { width } = useWindowDimensions();
-  const pageWidth = Math.min(width, 430) - spacing.md * 2;
-  const columns = pageWidth >= 390 ? 3 : 2;
-  const cardWidth = Math.floor((pageWidth - spacing.sm * (columns - 1)) / columns);
-  const pages = chunkExperts(astrologers, columns * 3);
+  const rows = sections.length ? sections : [{ title: "Astrologers", experts: [] }];
 
   return (
-    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.expertCarousel}>
-      {pages.map((page, pageIndex) => (
-        <View key={`expert-page-${pageIndex}`} style={[styles.expertPage, { width: pageWidth }]}>
-          {page.map((astrologer, index) => {
-            const name = getExpertName(astrologer);
-            const experience = astrologer.yearsOfExperience;
-            const profileImage = getAstrologerProfileImage(astrologer);
-            const routeId = encodeURIComponent(astrologer.publicId || astrologer.userId || astrologer.email || "");
-            const openExpert = () => router.push(routeId ? `/astrologers/${routeId}` : "/astrologers");
-            return (
-              <View key={astrologer.publicId || astrologer.email || `${name}-${pageIndex}-${index}`} style={[styles.expertCard, { width: cardWidth }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={name}
-                  style={({ pressed }) => [styles.expertProfile, pressed && styles.expertCardPressed]}
-                  onPress={openExpert}
-                >
-                  {profileImage ? (
-                    <Image source={{ uri: profileImage }} resizeMode="cover" style={styles.expertAvatarImage} />
-                  ) : (
-                    <View style={styles.expertAvatar}>
-                      <Text style={styles.expertAvatarText}>{getExpertInitial(astrologer)}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.expertName} numberOfLines={1}>{name}</Text>
-                  <Text style={styles.expertRole} numberOfLines={2}>{t(astrologer.specialization || "Astrologer")}</Text>
-                  <View style={styles.expertMetaRow}>
-                    <Text style={styles.expertMeta} numberOfLines={1}>{experience ? formatExperience(experience) : t("New")}</Text>
-                    <Text style={styles.price} numberOfLines={1}>₹{astrologer.pricePerMinute || 30}/min</Text>
-                  </View>
-                </Pressable>
-                {astrologer.publicId ? (
-                  <VoiceBookingButton
-                    astrologerId={astrologer.publicId}
-                    name={name} image={profileImage}
-                    card
-                    appointment={appointments?.find((item) => item.astrologerPublicUuid === astrologer.publicId)}
-                  />
-                ) : null}
+    <View style={styles.expertSections}>
+      {rows.map(({ title, experts }, sectionIndex) => (
+        <View key={title}>
+          <View style={styles.sectionTitle}>
+            <Text style={styles.sectionText}>{t(title)}</Text>
+            {sectionIndex === 0 ? (
+              <View>
+                <IconButton accessibilityLabel={t("Filters")} icon="tune-variant" iconColor={palette.ink} size={16} onPress={onFilter} style={styles.sectionFilter} />
+                {activeFilterCount ? <Badge style={styles.sectionFilterBadge}>{activeFilterCount}</Badge> : null}
               </View>
-            );
-          })}
+            ) : null}
+            <Pressable accessibilityRole="button" onPress={onViewAll} style={styles.viewAllButton}>
+              <Text style={styles.viewAll}>{t("View all")}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={15} color={palette.muted} />
+            </Pressable>
+          </View>
+          {experts.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.expertCarousel}>
+              {experts.map((astrologer, index) => {
+                const name = getExpertName(astrologer);
+                const experience = astrologer.yearsOfExperience;
+                const profileImage = getAstrologerProfileImage(astrologer);
+                const routeId = getAstrologerRouteId(astrologer);
+                const languages = splitAstrologerValues(astrologer.language || astrologer.languagesKnown)
+                  .map((language) => ({ hindi: "Hin", english: "Eng" })[language.toLowerCase()] ?? language);
+                const skills = [astrologer.specialization, ...splitAstrologerValues(astrologer.expertise)].filter(Boolean);
+                const rating = astrologer.averageRating ?? astrologer.rating;
+                const showRating = typeof rating === "number" && rating > 0 && rating <= 5;
+                return (
+                  <View key={astrologer.publicId || astrologer.email || `${name}-${index}`} style={styles.expertCard}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={name}
+                      style={({ pressed }) => [styles.expertProfile, pressed && styles.pressed]}
+                      onPress={() => router.push(routeId ? `/astrologers/${routeId}` : "/astrologers")}
+                    >
+                      <View style={styles.expertPhoto}>
+                        {profileImage ? (
+                          <Image source={{ uri: profileImage }} resizeMode="cover" style={styles.expertAvatarImage} />
+                        ) : (
+                          <Text style={styles.expertInitial}>{name.trim().charAt(0).toUpperCase() || "A"}</Text>
+                        )}
+                        {typeof astrologer.isOnline === "boolean" ? (
+                          <View style={[styles.onlineDot, !astrologer.isOnline && styles.offlineDot]} />
+                        ) : null}
+                        {showRating ? (
+                          <View style={styles.ratingBadge}>
+                            <MaterialCommunityIcons name="star" size={12} color="#F6D605" />
+                            <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={styles.expertName} numberOfLines={1}>{name}</Text>
+                      <Text style={styles.expertRole} numberOfLines={1}>{t([...new Set(skills)].join(", ") || "Astrologer")}</Text>
+                      <View style={styles.expertMetaRow}>
+                        <Text style={styles.expertMeta} numberOfLines={1}>{languages.length ? languages.join(", ") : experience ? formatExperience(experience) : t("New")}</Text>
+                        <Text style={styles.price} numberOfLines={1}>₹{astrologer.pricePerMinute || 30}/min</Text>
+                      </View>
+                    </Pressable>
+                    <View style={styles.chatPill} accessibilityState={{ disabled: true }}>
+                      <MaterialCommunityIcons name="chat" size={12} color={palette.green} />
+                      <Text style={styles.chatPillText}>{t("Chat")}</Text>
+                    </View>
+                    {astrologer.publicId ? (
+                      <VoiceBookingButton
+                        astrologerId={astrologer.publicId}
+                        name={name}
+                        image={profileImage}
+                        card
+                        buttonColor={palette.green}
+                        textColor="#FFFFFF"
+                        style={styles.bookingButton}
+                        contentStyle={styles.bookingContent}
+                        labelStyle={styles.bookingLabel}
+                        appointment={appointments?.find((item) => item.astrologerPublicUuid === astrologer.publicId)}
+                      />
+                    ) : null}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <Text style={styles.viewAll}>{t("No astrologers found")}</Text>
+          )}
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
-}
-
-function chunkExperts(astrologers: Astrologer[], size: number) {
-  const pages: Astrologer[][] = [];
-  for (let index = 0; index < astrologers.length; index += size) {
-    pages.push(astrologers.slice(index, index + size));
-  }
-  return pages;
-}
-
-function getExpertInitial(astrologer: Astrologer) {
-  const name = astrologer.displayName || getExpertName(astrologer);
-  return name.trim().charAt(0).toUpperCase() || "A";
 }
 
 function formatExperience(experience: number | string) {
@@ -388,7 +418,7 @@ function TrustItem({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View style={styles.trustItem}>
       <View style={styles.trustCircle}>
-        <MaterialCommunityIcons name={icon} size={38} color="#111" />
+        <MaterialCommunityIcons name={icon} size={28} color={palette.ink} />
       </View>
       <Text style={styles.trustText} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
     </View>
@@ -404,121 +434,85 @@ function StatPill({ label, value }: { label: string; value: string }) {
   );
 }
 
+const expertActionHeight = 24;
+const homeSectionGap = 14;
+const homeContentInset = 16;
+const serviceIconSize = 56;
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  phone: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 430, backgroundColor: colors.cream },
+  safe: { flex: 1, backgroundColor: "#FFFDD6" },
+  phone: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 430 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: 96, gap: spacing.md },
-  header: { flexDirection: "row", alignItems: "center", minHeight: 62, gap: 5, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: spacing.sm },
-  iconTap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#fff7df", borderWidth: 1, borderColor: colors.border },
-  notificationTap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#fff7df", borderWidth: 1, borderColor: colors.border },
-  headerLogo: { width: 47, height: 42,marginTop: 8 },
-  brandBlock: { flex: 1, minWidth: 96 },
-  logoText: { fontSize: 16, lineHeight: 20, fontWeight: "900", color: colors.ink },
-  wallet: { minWidth: 10, borderWidth: 1, borderColor: "#d7eac8", borderRadius: 17, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 6, height: 32, backgroundColor: "#f8fff3" },
-  walletText: { fontSize: 11, lineHeight: 13, color: colors.ink, fontWeight: "900" },
-  tagline: { color: colors.amber, fontSize: 6, lineHeight: 8, fontWeight: "800" },
-  profileCard: { marginTop: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.md },
-  profileRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  profileCopy: { flex: 1, minWidth: 0 },
-  avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: colors.gold, backgroundColor: "#fff8e5", alignItems: "center", justifyContent: "center" },
-  avatarText: { color: colors.ink, fontSize: 24, lineHeight: 28, fontWeight: "900" },
-  welcome: { fontSize: 13, color: colors.cocoa, fontWeight: "700" },
-  name: { fontSize: 26, lineHeight: 31, color: colors.ink, fontWeight: "900" },
-  profileHint: { marginTop: 2, color: colors.cocoa, fontSize: 12, lineHeight: 16 },
-  profileStats: { flexDirection: "row", gap: spacing.sm },
-  statPill: { flex: 1, minHeight: 54, borderRadius: 8, backgroundColor: "#fff7df", borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  statValue: { color: colors.ink, fontSize: 17, lineHeight: 20, fontWeight: "900" },
-  statLabel: { color: colors.cocoa, fontSize: 11, fontWeight: "700" },
-  search: { height: 42, borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md },
-  searchLine: { flex: 1 },
-  serviceGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
-  serviceItem: {
-    width: "31.5%",
-    minHeight: 112,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#ead79a",
-    backgroundColor: "#fffdf8",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.md,
-    shadowColor: "#6b4a08",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 7,
-    elevation: 3
-  },
-  serviceItemPressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
-  serviceItemMuted: { backgroundColor: "#fff9ea", borderColor: "#eadcae", borderStyle: "dashed" },
-  serviceCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#fff4ce", borderColor: "#f0df9c", borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  serviceCircleActive: { borderColor: colors.gold, backgroundColor: "#fff0b8" },
-  serviceText: { width: "100%", minHeight: 36, marginTop: spacing.sm, fontSize: 12, lineHeight: 15, textAlign: "center", fontWeight: "900", color: colors.ink, includeFontPadding: true },
-  comingSoonText: { color: colors.amber },
-  chatBanner: { height: 92, borderRadius: 8, borderWidth: 1, borderColor: colors.border, overflow: "hidden", flexDirection: "row", backgroundColor: "#ecf8e8" },
-  bannerPhoto: { width: 114, height: "100%" },
-  bannerPhotoImage: { resizeMode: "cover" },
-  bannerCopy: { justifyContent: "center", alignItems: "center", width: 108 },
-  chatNow: { fontFamily: "serif", fontSize: 29, lineHeight: 31, fontWeight: "900", color: "#111", textAlign: "center" },
-  claim: { flex: 1, fontFamily: "serif", alignSelf: "center", textAlign: "center", fontSize: 18, lineHeight: 21, fontWeight: "900", color: "#111" },
-  caption: { marginTop: 2, fontFamily: "serif", fontSize: 12, lineHeight: 14, color: "#111" },
-  sectionTitle: { marginTop: 12, marginBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  titleRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
-  sectionText: { flex: 1, minWidth: 0, fontFamily: "serif", fontSize: 13, lineHeight: 16, fontWeight: "900", color: "#111" },
-  sectionFilterWrap: { alignItems: "center", justifyContent: "center" },
-  sectionFilter: { width: 34, height: 34, margin: 0 },
-  sectionFilterBadge: { position: "absolute", top: -3, right: -3, backgroundColor: colors.danger },
-  viewAll: { fontFamily: "serif", fontSize: 12, color: "#777" },
-  expertCarousel: { alignItems: "flex-start" },
-  expertPage: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignContent: "flex-start" },
-  expertCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
-    gap: spacing.sm,
-    shadowColor: colors.cocoa,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    elevation: 2
-  },
-  expertProfile: { flexGrow: 1, alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
-  expertCardPressed: { opacity: 0.72 },
-  expertAvatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.gold, backgroundColor: "#fff4ce", alignItems: "center", justifyContent: "center" },
-  expertAvatarImage: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.cream },
-  expertAvatarText: { color: colors.cocoa, fontSize: 20, fontWeight: "800" },
-  expertName: { width: "100%", textAlign: "center", fontSize: 14, lineHeight: 18, color: colors.ink, fontWeight: "800" },
-  expertRole: { width: "100%", minHeight: 30, textAlign: "center", fontSize: 11, lineHeight: 15, color: colors.cocoa },
-  expertMetaRow: { alignSelf: "stretch", alignItems: "center", gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.xs },
-  expertMeta: { color: "#22643a", fontSize: 10, lineHeight: 14, fontWeight: "700" },
-  price: { textAlign: "center", fontSize: 13, lineHeight: 17, color: colors.ink, fontWeight: "800" },
-  pageTwo: { paddingTop: 22 },
-  subhead: { marginTop: 8, marginBottom: 8, marginLeft: 0, fontFamily: "serif", fontSize: 13, lineHeight: 17, color: "#111", fontWeight: "700" },
-  gems: { gap: 10, paddingHorizontal: 0},
-  gemOuter: { width: 45, height: 45, borderRadius: 23, borderWidth: 2, borderColor: "#e5a700", alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
-  gemInner: { width: 31, height: 31, borderRadius: 16, backgroundColor: "#22160d", borderWidth: 5, borderColor: "#fff6e2" },
-  blogRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
-  blogCard: { width: "30.5%", height: 126, borderRadius: 12, borderWidth: 4, borderColor: "#073b4a", backgroundColor: "#d5f4d7" },
-  trustRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2, marginBottom: 2 },
-  trustItem: { width: "31%", alignItems: "center" },
-  trustCircle: { width: 70, height: 70, borderRadius: 35, borderWidth: 1, borderColor: "#3e9b35", alignItems: "center", justifyContent: "center", backgroundColor: "#f8fff7" },
-  trustText: { width: "100%", minHeight: 48, marginTop: 8, textAlign: "center", fontFamily: "serif", fontSize: 13, lineHeight: 16, color: "#111", fontWeight: "700" },
-  bottomNav: { position: "absolute", left: 0, right: 0, bottom: 0, height: 66, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#efefef", flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
-  drawerLayer: { ...StyleSheet.absoluteFill, flexDirection: "row" },
-  drawerDim: { flex: 1, backgroundColor: "rgba(0,0,0,0.18)" },
-  drawerPanel: { position: "absolute", left: 0, top: 0, bottom: 0, width: "82%", maxWidth: 330, backgroundColor: "#fff" },
-  drawerContent: { paddingTop: 14, paddingHorizontal: 14, paddingBottom: 92 },
-  drawerHead: { flexDirection: "row", alignItems: "center", marginBottom: 14, borderBottomWidth: 1, borderBottomColor: "#e9e0c4", paddingBottom: 14 },
-  drawerAvatar: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: "#111", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  drawerTitle: { flex: 1, marginLeft: 13 },
-  drawerName: { fontFamily: "serif", fontSize: 26, lineHeight: 29, color: "#111", fontWeight: "900" },
-  phoneText: { fontSize: 13, color: "#111", marginTop: 2 },
-  editBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#f3edd7", alignItems: "center", justifyContent: "center" },
-  closeBtn: { marginLeft: 13, width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  drawerItem: { minHeight: 39, flexDirection: "row", alignItems: "center", gap: 13, borderRadius: 8, paddingHorizontal: 8 },
-  drawerItemDisabled: { opacity: 0.55 },
-  drawerText: { fontSize: 13, color: "#111", fontWeight: "600" }
+  content: { paddingHorizontal: homeContentInset, paddingBottom: 88, gap: homeSectionGap },
+  header: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 5, zIndex: 2 },
+  iconTap: { height: 44, width: 32, justifyContent: "center", alignItems: "center" },
+  brand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
+  logoFrame: { width: 36, height: 34, overflow: "hidden", alignItems: "center" },
+  headerLogo: { width: 44, height: 40 },
+  wordmarkFrame: { flex: 1, minWidth: 0, maxWidth: 128, height: 20, mixBlendMode: "multiply" },
+  notification: { width: 32, height: 44, justifyContent: "center", alignItems: "center" },
+  notificationDot: { position: "absolute", top: 11, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: "#F40000", borderWidth: 1, borderColor: "#FEFEF6" },
+  wallet: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 33, maxWidth: 106, borderWidth: 1, borderColor: "#F1D886", borderRadius: 10, paddingHorizontal: 7, backgroundColor: "#FFFDF6" },
+  walletText: { flexShrink: 1, color: palette.ink, fontSize: 13, fontWeight: "700" },
+  profileRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  profileCopy: { flex: 1 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
+  avatarText: { color: "#621D16", fontSize: 15, fontWeight: "800" },
+  welcome: { color: palette.muted, fontSize: 12 },
+  name: { color: palette.ink, fontSize: 17, fontWeight: "700" },
+  search: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "#E8E5D9", backgroundColor: "#FFFFFF" },
+  searchLabel: { flex: 1, color: palette.muted, fontSize: 14 },
+  banner: { position: "relative", overflow: "hidden", borderRadius: 20, minHeight: 142, padding: 12, justifyContent: "center", gap: 6 },
+  bannerZodiac: { position: "absolute", width: 260, height: 173, right: -32, top: -26, opacity: 0.55 },
+  bannerPortrait: { position: "absolute", width: 158, height: 158, right: -10, bottom: 0 },
+  bannerTitle: { color: palette.ink, fontFamily: "serif", fontSize: 23, fontWeight: "700", width: "77%" },
+  bannerTitleCompact: { fontSize: 19 },
+  bannerDescription: { color: "#514617", fontSize: 12, lineHeight: 16, maxWidth: "65%" },
+  bannerActions: { flexDirection: "row", gap: 7, marginTop: 6 },
+  bannerAction: { flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: palette.green, paddingHorizontal: 6, paddingVertical: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  bannerActionDisabled: { backgroundColor: "#426F41" },
+  bannerActionText: { flexShrink: 1, fontSize: 10, color: "#FFFFFF", fontWeight: "700" },
+  rail: { marginHorizontal: -homeContentInset },
+  serviceRailBeforeExperts: { paddingBottom: 0 },
+  serviceRail: { gap: 10, paddingHorizontal: homeContentInset, paddingVertical: 5 },
+  serviceItem: { width: 80, alignItems: "center", gap: 6 },
+  firstServiceItem: { width: serviceIconSize },
+  serviceCircle: { width: serviceIconSize, height: serviceIconSize, borderRadius: serviceIconSize / 2, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 },
+  serviceText: { color: palette.ink, fontSize: 13, lineHeight: 17, textAlign: "center", fontWeight: "600" },
+  pressed: { opacity: 0.75 },
+  expertSections: { gap: homeSectionGap },
+  sectionTitle: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36 },
+  sectionText: { flex: 1, fontSize: 15, fontWeight: "700", color: palette.ink },
+  sectionFilter: { width: 36, height: 36, margin: 0 },
+  sectionFilterBadge: { position: "absolute", top: 0, right: -2, backgroundColor: colors.danger },
+  viewAllButton: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
+  viewAll: { fontSize: 11, color: palette.muted },
+  expertCarousel: { gap: 10, paddingHorizontal: homeContentInset, paddingVertical: 5 },
+  expertCard: { width: 132, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: 12, gap: 6, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
+  expertProfile: { flexGrow: 1, gap: 4 },
+  expertPhoto: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, marginBottom: 4, backgroundColor: "#F5E4AC", alignItems: "center", justifyContent: "center" },
+  expertAvatarImage: { width: "100%", height: "100%", borderRadius: 36 },
+  expertInitial: { color: "#621D16", fontSize: 24, fontWeight: "600" },
+  onlineDot: { position: "absolute", top: 0, right: 6, width: 16, height: 16, borderRadius: 8, backgroundColor: palette.green, borderWidth: 1, borderColor: palette.card },
+  offlineDot: { backgroundColor: "#888888" },
+  ratingBadge: { position: "absolute", right: -12, bottom: 0, borderRadius: 9, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FBF1D8" },
+  ratingText: { fontSize: 10, color: palette.ink },
+  expertName: { textAlign: "center", fontSize: 14, lineHeight: 18, color: palette.ink, fontWeight: "600" },
+  expertRole: { textAlign: "center", fontSize: 12, lineHeight: 16, color: "#621D16", fontWeight: "400" },
+  expertMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6, marginBottom: 3, gap: 4 },
+  expertMeta: { flexShrink: 1, fontSize: 12, lineHeight: 16, color: palette.ink },
+  price: { fontSize: 11, lineHeight: 16, color: palette.ink, fontWeight: "600" },
+  chatPill: { height: expertActionHeight, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "#EBF0E2" },
+  chatPillText: { fontSize: 11, color: palette.green, fontWeight: "500" },
+  bookingButton: { borderRadius: 8, borderColor: palette.green },
+  bookingContent: { minHeight: expertActionHeight, height: expertActionHeight },
+  bookingLabel: { fontSize: 11, lineHeight: 14, fontWeight: "500", marginHorizontal: 2, marginVertical: 0 },
+  profileStats: { flexDirection: "row", gap: 8 },
+  statPill: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: palette.card, borderWidth: 1, borderColor: "#F1D886", alignItems: "center", justifyContent: "center" },
+  statValue: { color: palette.ink, fontSize: 17, fontWeight: "800" },
+  statLabel: { color: palette.muted, fontSize: 11 },
+  trustRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  trustItem: { width: "31%", alignItems: "center", gap: 8 },
+  trustCircle: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
+  trustText: { textAlign: "center", fontSize: 12, lineHeight: 15, color: palette.ink, fontWeight: "700" }
 });

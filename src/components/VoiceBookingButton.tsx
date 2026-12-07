@@ -10,7 +10,7 @@ import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments"
 import { getApiErrorMessage } from "@/services/apiClient";
 import { bookVoiceAppointment, type VoiceAppointment } from "@/services/voice.service";
 
-export function VoiceBookingButton({ astrologerId, name, image, appointment, card, style, contentStyle, labelStyle }: {
+export function VoiceBookingButton({ astrologerId, name, image, appointment, card, style, contentStyle, labelStyle, buttonColor, textColor }: {
   astrologerId?: string;
   name: string;
   image?: string;
@@ -18,6 +18,8 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
   card?: boolean;
   style?: React.ComponentProps<typeof Button>["style"];
   contentStyle?: React.ComponentProps<typeof Button>["contentStyle"];
+  buttonColor?: string;
+  textColor?: string;
   labelStyle?: React.ComponentProps<typeof Button>["labelStyle"];
 }) {
   const { t } = useTranslation();
@@ -71,14 +73,14 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
   if (isAstrologer && signedIn) return null;
   return (
     <Button
-      mode={card ? (callReady ? "contained" : "outlined") : "contained-tonal"}
+      mode={card ? (callReady || buttonColor ? "contained" : "outlined") : "contained-tonal"}
       icon={callReady ? "phone" : "calendar-plus"}
       compact
       style={[card && styles.cardButton, style]}
       contentStyle={[card && styles.cardButtonContent, contentStyle]}
       labelStyle={[card && styles.cardButtonLabel, labelStyle]}
-      buttonColor={card ? (callReady ? "#22643a" : "#fff7e4") : undefined}
-      textColor={card ? (callReady ? "#fff" : colors.cocoa) : undefined}
+      buttonColor={buttonColor ?? (card ? (callReady ? "#22643a" : "#fff7e4") : undefined)}
+      textColor={textColor ?? (card ? (callReady ? "#fff" : colors.cocoa) : undefined)}
       loading={booking.isPending}
       disabled={booking.isPending || bookingPending || !astrologerId}
       onPress={handlePress}

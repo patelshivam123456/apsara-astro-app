@@ -1,8 +1,8 @@
-import { ENDPOINTS } from "@/constants/api";
-import { API_BASE_URL } from "@/constants/api";
+import { API_BASE_URL, ENDPOINTS } from "@/constants/api";
 import { api } from "@/services/apiClient";
+import { getClientProfile, unwrapProfile } from "@/services/profile.service";
 import { clearSecureTokens, getAccessToken, getRefreshToken, setSecureToken, setStoredClaims } from "@/services/storage";
-import { ApiResponse, Astrologer, ClientProfile } from "@/types/api";
+import { ApiResponse, Astrologer } from "@/types/api";
 import { decodeAccessToken, extractAccessToken, normalizeRoles, stripAuthFields } from "@/utils/jwt";
 
 export const CLIENT_ROLE_ID = 2;
@@ -309,17 +309,6 @@ function getResponseMessage(data: unknown) {
   return value?.errorDescription || value?.message || value?.error || "";
 }
 
-function unwrapProfile<T extends Record<string, unknown>>(value: unknown): T {
-  let current = value as Record<string, unknown> | null;
-  const profileKeys = ["client", "clientDto", "clientProfile", "clientDetails", "profile", "profileData", "userProfile", "userDetails", "astrologer", "user", "result", "data", "content"];
-  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
-    const nested = profileKeys.map((key) => current?.[key]).find((item) => item && typeof item === "object" && !Array.isArray(item));
-    if (!nested) break;
-    current = nested as Record<string, unknown>;
-  }
-  return (current || {}) as T;
-}
-
 export async function forgotPassword(username: string) {
   return api.post<ApiResponse>(ENDPOINTS.forgotPassword, null, { params: { username } });
 }
@@ -371,10 +360,5 @@ export async function loadSessionProfile(claims: unknown) {
     return stripAuthFields(unwrapProfile<Astrologer>((response as ApiResponse<Astrologer>)?.data)) as Astrologer;
   }
 
-  const response = await api.get<ApiResponse<ClientProfile>>(ENDPOINTS.clientProfile);
-  console.log("[auth.loadSessionProfile] client profile response", {
-    success: (response as unknown as ApiResponse<ClientProfile>)?.success,
-    hasData: !!(response as unknown as ApiResponse<ClientProfile>)?.data
-  });
-  return stripAuthFields(unwrapProfile<ClientProfile>((response as ApiResponse<ClientProfile>)?.data)) as ClientProfile;
+  return getClientProfile();
 }

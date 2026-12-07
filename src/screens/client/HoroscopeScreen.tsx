@@ -20,10 +20,10 @@ import { useTranslation } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getHoroscope, HoroscopePeriod, HoroscopeSign } from "@/services/horoscope.service";
 
-export function HoroscopeScreen() {
+export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily" }: { initialSign?: HoroscopeSign; initialPeriod?: HoroscopePeriod } = {}) {
   const { language, t } = useTranslation();
-  const [selectedSign, setSelectedSign] = useState<HoroscopeSign>("virgo");
-  const [selectedPeriod, setSelectedPeriod] = useState<HoroscopePeriod>("daily");
+  const [selectedSign, setSelectedSign] = useState<HoroscopeSign>(initialSign);
+  const [selectedPeriod, setSelectedPeriod] = useState<HoroscopePeriod>(initialPeriod);
   const [periodOpen, setPeriodOpen] = useState(false);
 
   const handleSelectSign = useCallback((sign: HoroscopeSign) => {

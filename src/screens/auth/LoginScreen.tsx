@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Controller, useForm } from "react-hook-form";
@@ -24,6 +24,8 @@ type FormValues = z.infer<typeof schema>;
 
 export function LoginScreen() {
   const { t } = useTranslation();
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const signedInRoute = next === "profile" ? "/client-profile" : "/astrologer";
   const signIn = useAuthStore((state) => state.signIn);
   const [secure, setSecure] = useState(true);
   const [error, setError] = useState("");
@@ -55,7 +57,7 @@ export function LoginScreen() {
     setError("");
     try {
       await signIn(values.username, values.password, "email");
-      router.replace("/astrologer");
+      router.replace(signedInRoute);
     } catch (err) {
       setError(getApiErrorMessage(err, "Login failed"));
     }
@@ -78,7 +80,7 @@ export function LoginScreen() {
       setMobileSubmitting(true);
       await signIn(mobileNo, "", "mobileNo", otp);
       setOtpOpen(false);
-      router.replace("/astrologer");
+      router.replace(signedInRoute);
     } catch (err) { setError(getApiErrorMessage(err, "Login failed")); }
     finally { setMobileSubmitting(false); }
   };

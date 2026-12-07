@@ -52,6 +52,18 @@ function canRefresh(config: RetriableConfig) {
     && !unauthenticatedAuthPaths.has(config.url || "");
 }
 
+const sessionCookiePaths = new Set<string>([
+  ENDPOINTS.login,
+  ENDPOINTS.createUser,
+  ENDPOINTS.refreshToken
+]);
+
+const profileProxyPaths = new Set<string>([
+  ENDPOINTS.clientProfile,
+  ENDPOINTS.updateClientProfile,
+  ENDPOINTS.updateAstrologerProfile
+]);
+
 function isVoiceRequest(url?: string) {
   return url === VOICE_INVITES_URL || url?.startsWith(`${VOICE_PROXY_URL}/`);
 }
@@ -80,16 +92,20 @@ function createClient(baseURL: string) {
         refreshToken = await getRefreshToken();
       }
     }
-    if (token) {
+    if (config.url === ENDPOINTS.refreshToken) {
+      config.headers.delete("Authorization");
+    } else if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     if (refreshToken) {
       config.headers["x-refresh-token"] = refreshToken;
     }
-    if (isVoiceRequest(config.url)) {
+    const usesSessionCookie = isVoiceRequest(config.url)
+      || profileProxyPaths.has(config.url || "")
+      || config.url === ENDPOINTS.refreshToken;
+    if (usesSessionCookie || (Platform.OS !== "web" && sessionCookiePaths.has(config.url || ""))) {
       config.withCredentials = true;
-      // The website proxy expects the signed-in session's refresh cookie on native.
-      if (Platform.OS !== "web" && refreshToken) {
+      if (usesSessionCookie && Platform.OS !== "web" && refreshToken) {
         config.headers.set("Cookie", `refreshToken=${encodeURIComponent(refreshToken)}`);
       }
     }
@@ -97,7 +113,18 @@ function createClient(baseURL: string) {
   });
 
   client.interceptors.response.use(
-    (response) => response.data,
+    (response) => {
+      const data = response.data;
+      if (!sessionCookiePaths.has(response.config.url || "") || !data || typeof data !== "object") return data;
+
+      // Native responses can return the refresh token only as an HTTP cookie.
+      const setCookie = response.headers["set-cookie"];
+      const cookieHeader = Array.isArray(setCookie) ? setCookie.join(", ") : setCookie;
+      const token = typeof cookieHeader === "string"
+        ? cookieHeader.match(/(?:^|,\s*)refreshToken=([^;,]+)/)?.[1]
+        : undefined;
+      return token ? { ...data, refreshToken: token } : data;
+    },
     async (error: AxiosError) => {
       const originalRequest = error.config as RetriableConfig | undefined;
       const status = error.response?.status;

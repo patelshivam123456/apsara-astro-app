@@ -113,6 +113,8 @@ export type Astrologer = {
   profileStatus?: string;
   yearsOfExperience?: number | string;
   pricePerMinute?: number;
+  rating?: number;
+  averageRating?: number;
   isOnline?: boolean;
   roles?: string[] | string;
   authorities?: string[] | string;

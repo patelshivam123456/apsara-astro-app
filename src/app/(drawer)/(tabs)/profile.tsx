@@ -1,3 +1,5 @@
-import { ProfileScreen } from "@/screens/client/ProfileScreen";
+import { Redirect } from "expo-router";
 
-export default ProfileScreen;
+export default function ProfileTab() {
+  return <Redirect href="/client-profile" />;
+}

@@ -364,7 +364,7 @@ export function AstrologerProfileScreen() {
       </KeyboardAvoidingView>
 
       {editing ? (
-        <View style={[styles.updateBar, { bottom: 56 + insets.bottom }]}>
+        <View style={[styles.updateBar, { bottom: 64 + insets.bottom }]}>
           <Text style={styles.updateHint}>{t("Edit personal and professional details only.")}</Text>
           <Button
             mode="contained"
@@ -380,7 +380,7 @@ export function AstrologerProfileScreen() {
         </View>
       ) : null}
 
-      <AstrologerBottomNav active="profile" respectSafeArea />
+      <AstrologerBottomNav active="profile" respectSafeArea homeDesign />
       <Snackbar visible={!!message} onDismiss={() => setMessage("")} duration={3000}>{message}</Snackbar>
       <Snackbar visible={!!error} onDismiss={() => setError("")} duration={4500} style={styles.errorSnack}>{error}</Snackbar>
     </View>

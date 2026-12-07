@@ -49,3 +49,12 @@ export const spacing = {
   xl: 24,
   xxl: 32
 };
+
+export const homePalette = {
+  background: ["#FCFCB6", "#FFFDD6", "#FEFEF6"] as const,
+  ink: "#242424",
+  muted: "#666666",
+  green: "#008940",
+  card: "#FDF9EE",
+  cardBorder: "#EBBD29"
+};

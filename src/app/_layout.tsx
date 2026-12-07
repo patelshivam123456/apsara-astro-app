@@ -16,6 +16,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="wallet" />
+        <Stack.Screen name="client-profile" />
         <Stack.Screen name="voice-call" />
         <Stack.Screen name="voice-history" />
         <Stack.Screen name="subscription-plan" />

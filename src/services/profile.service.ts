@@ -1,10 +1,23 @@
 import { ENDPOINTS } from "@/constants/api";
 import { api } from "@/services/apiClient";
 import { ApiResponse, ClientProfile } from "@/types/api";
+import { stripAuthFields } from "@/utils/jwt";
+
+export function unwrapProfile<T extends Record<string, unknown>>(value: unknown): T {
+  let current = value as Record<string, unknown> | null;
+  const profileKeys = ["client", "clientDto", "clientProfile", "clientDetails", "profile", "profileData", "userProfile", "userDetails", "astrologer", "user", "result", "data", "content"];
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    const nested = profileKeys.map((key) => current?.[key]).find((item) => item && typeof item === "object" && !Array.isArray(item));
+    if (!nested) break;
+    current = nested as Record<string, unknown>;
+  }
+  return (current || {}) as T;
+}
 
 export async function getClientProfile() {
   const response = await api.get<ApiResponse<ClientProfile>>(ENDPOINTS.clientProfile);
-  return (response as unknown as ApiResponse<ClientProfile>).data || {};
+  const payload = response as unknown as ApiResponse<ClientProfile>;
+  return stripAuthFields(unwrapProfile<ClientProfile>(payload.data ?? payload)) as ClientProfile;
 }
 
 export async function updateClientProfile(profile: ClientProfile) {
