@@ -291,6 +291,7 @@ export type NameFrequencyNameChartResponse = {
 };
 
 export type PersonalYearResponse = {
+  prediction?: string;
   personalMonth?: string;
   personalDay?: string;
   personalYear?: string;

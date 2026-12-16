@@ -1,5 +1,6 @@
+import { DirectChatButton } from "@/components/DirectChatButton";
 import { useMemo, useState } from "react";
-import { FlatList, GestureResponderEvent, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -117,7 +118,7 @@ function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrolo
   const openDetails = () => {
     if (routeId) router.push(`/astrologers/${routeId}`);
   };
-  const stopCardPress = (event?: GestureResponderEvent) => event?.stopPropagation();
+
 
   return (
     <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={openDetails}>
@@ -143,8 +144,8 @@ function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrolo
         <MaterialCommunityIcons name="chevron-right" size={28} color={colors.amber} style={styles.cardChevron} />
       </View>
       <View style={styles.cardActions}>
-        <Button mode="outlined" icon="chat" textColor={colors.amber} style={styles.outlineAction} contentStyle={styles.actionContent} disabled onPress={stopCardPress}>{t("Chat")}</Button>
-        <VoiceBookingButton astrologerId={astrologer.publicId} name={name} image={profileImage} appointment={appointment} />
+        <DirectChatButton astrologerId={astrologer.publicId} name={name} textColor={colors.amber} style={styles.outlineAction} contentStyle={styles.actionContent} />
+        <VoiceBookingButton showDirectCall astrologerId={astrologer.publicId} name={name} image={profileImage} appointment={appointment} />
       </View>
     </Pressable>
   );
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   statusChip: { alignSelf: "flex-start", backgroundColor: "#f2ffe9" },
   statusText: { color: colors.success, fontSize: 12, fontWeight: "900" },
   cardChevron: { marginLeft: spacing.xs },
-  cardActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: 100 },
+  cardActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap", paddingLeft: 100 },
   outlineAction: { borderColor: colors.border, borderRadius: 28 },
   actionContent: { minWidth: 96, minHeight: 42 }
 });

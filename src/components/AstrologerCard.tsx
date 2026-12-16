@@ -1,3 +1,4 @@
+import { DirectChatButton } from "@/components/DirectChatButton";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Avatar, Button, Chip, Text } from "react-native-paper";
@@ -59,7 +60,7 @@ export function AstrologerCard({ astrologer, onChat, onCall, onView }: Props) {
         </View>
       </View>
       <View style={styles.actions}>
-        <Button mode="outlined" icon="chat" compact disabled onPress={onChat}>{t("Chat")}</Button>
+        {onChat ? <Button mode="outlined" icon="chat" compact onPress={onChat}>{t("Chat")}</Button> : <DirectChatButton astrologerId={astrologer.publicId} name={name} />}
         <Button mode="contained-tonal" icon="phone" compact disabled onPress={onCall}>{t("Call")}</Button>
         <Button mode="text" compact onPress={onView}>
           <MaterialCommunityIcons name="chevron-right" size={18} color={colors.amber} />

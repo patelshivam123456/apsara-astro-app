@@ -1,74 +1,91 @@
-import { useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { Alert, FlatList, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
-import { Button, Text } from "react-native-paper";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, IconButton, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
-import { colors, spacing } from "@/constants/theme";
+import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
-import { useVoiceAppointments, useVoiceIdentity } from "@/hooks/useVoiceAppointments";
+import { useVoiceAppointments, useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments";
 import { useAstrologers } from "@/hooks/useAstrologers";
 import { getAstrologerClients } from "@/services/astrologer.service";
 import { getVoicePeerProfile } from "@/utils/voiceProfile";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { parseVoiceTimestamp } from "@/services/voice.service";
+import { endVoiceAppointment, getVoiceCallHistory, parseVoiceTimestamp } from "@/services/voice.service";
 
-export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) {
+export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { showBack?: boolean; callHistory?: boolean }) {
   const { t } = useTranslation();
   const { signedIn, personId, isAstrologer } = useVoiceIdentity();
-  const history = useVoiceAppointments(personId);
+  const role = isAstrologer ? "astrologer" : "client";
+  const appointments = useVoiceAppointments(callHistory ? "" : personId);
+  const calls = useQuery({
+    queryKey: ["voice-call-history", role, personId],
+    queryFn: ({ signal }) => getVoiceCallHistory(role, personId, signal),
+    enabled: callHistory && !!personId
+  });
+  const history = callHistory ? calls : appointments;
   const clients = useQuery({
     queryKey: ["astrologer-clients", personId],
     queryFn: getAstrologerClients,
     enabled: !!personId && isAstrologer
   });
   const astrologers = useAstrologers();
-  const [refreshing, setRefreshing] = useState(false);
+  const queryClient = useQueryClient();
+  const endAppointment = useMutation({
+    mutationFn: (appointmentId: string) => endVoiceAppointment(personId, appointmentId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) }),
+    onError: (error) => Alert.alert(t("Unable to end the call."), getApiErrorMessage(error))
+  });
 
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await history.refetch();
-    } finally {
-      setRefreshing(false);
-    }
-  }
+  const refresh = () => {
+    if (personId && !history.isFetching) void history.refetch();
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={showBack ? undefined : ["top", "left", "right"]}>
       <View style={styles.header}>
-        {showBack ? <Button icon="arrow-left" onPress={() => {
+        {showBack ? <IconButton icon="arrow-left" accessibilityLabel={t("Back")} onPress={() => {
           if (router.canGoBack()) router.back();
           else router.replace(isAstrologer ? "/astrologer" : "/astrologers");
-        }}>{t("Back")}</Button> : null}
-        <Text variant="titleLarge">{t("Call History")}</Text>
+        }} /> : null}
+        <Text variant="titleLarge" style={styles.title}>{t(callHistory ? "Call History" : "Appointments")}</Text>
+        <Button mode="outlined" compact onPress={refresh} disabled={!personId || history.isFetching}>
+          {t("Refresh")}
+        </Button>
       </View>
       {!signedIn ? (
-        <Button onPress={() => router.push("/(auth)/login")}>{t("Sign in to view call history")}</Button>
+        <Button onPress={() => router.push("/(auth)/login")}>{t(callHistory ? "Sign in to view call history" : "Sign in to view appointments")}</Button>
       ) : !personId ? (
-        <EmptyState title="Profile unavailable" description="Your public profile ID is required to load call history." />
+        <EmptyState title="Profile unavailable" description={callHistory ? "Your public profile ID is required to load call history." : "Your public profile ID is required to load appointments."} />
       ) : history.isLoading ? (
-        <LoadingState label="Loading call history" />
+        <LoadingState label={callHistory ? "Loading call history" : "Loading appointments"} />
       ) : history.isError && !history.data ? (
-        <ErrorState message={getApiErrorMessage(history.error, "Unable to load call history")} onRetry={() => history.refetch()} />
+        <ErrorState message={getApiErrorMessage(history.error, callHistory ? "Unable to load call history" : "Unable to load appointments")} onRetry={() => history.refetch()} />
       ) : (
         <FlatList
           data={history.data}
           keyExtractor={(item) => item.publicId}
           contentContainerStyle={styles.list}
-          refreshing={refreshing}
+          refreshing={history.isRefetching}
           onRefresh={refresh}
-          ListEmptyComponent={<EmptyState title="No voice appointments" description="Booked voice appointments will appear here." />}
+          ListEmptyComponent={<EmptyState title={callHistory ? "No calls yet" : "No voice appointments"} description={callHistory ? "Your call history will appear here." : "Booked voice appointments will appear here."} />}
           renderItem={({ item }) => {
             const status = item.status.toUpperCase();
             const canJoin = !item.endTime && ["ACCEPTED", "RINGING", "IN_PROGRESS"].includes(status);
             const canCallBack = ["MISSED", "NO_ANSWER", "UNANSWERED", "COMPLETED", "ENDED"].includes(status) ||
               (!!item.endTime && status === "ACCEPTED");
-            const endedAt = new Date(parseVoiceTimestamp(item.endTime ?? undefined));
-            const timestamp = new Date(parseVoiceTimestamp(item.startTime || item.createdDate));
+            const endedAt = parseVoiceTimestamp(item.endTime ?? undefined);
+            const startedAt = parseVoiceTimestamp(item.startTime);
+            const timestamp = parseVoiceTimestamp(item.startTime || item.createdDate);
+            const completed = ["OVER", "COMPLETED", "ENDED", "FINISHED"].includes(status) || (!!item.endTime && status === "ACCEPTED");
+            const waiting = ["PENDING", "REQUESTED", "RINGING"].includes(status);
+            const inProgress = !item.endTime && ["IN_PROGRESS", "ACCEPTED"].includes(status);
+            const statusLabel = completed ? "Completed" : inProgress ? "In Progress" : waiting ? "Waiting" : status.replace(/_/g, " ");
+            const duration = Number.isFinite(startedAt) && endedAt >= startedAt
+              ? Math.floor((endedAt - startedAt) / 1000)
+              : undefined;
             const peer = isAstrologer
               ? clients.data?.find((client) => client.publicId === item.clientPublicUuid)
               : astrologers.data?.find((astrologer) => astrologer.publicId === item.astrologerPublicUuid);
@@ -76,21 +93,66 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
             const name = peerName || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
             return (
               <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.kind}>{t(callHistory ? "Voice Call" : item.callType === "DIRECT" ? "Direct Call" : "Voice Appointment")}</Text>
+                  <Text style={[styles.badge, inProgress && styles.activeBadge, waiting && styles.waitingBadge]}>
+                    {t(statusLabel)}
+                  </Text>
+                </View>
                 <View style={styles.profile}>
                   <VoiceProfileAvatar name={name} image={image} />
-                  <Text variant="titleMedium" style={styles.profileName}>{name}</Text>
+                  <View style={styles.profileDetails}>
+                    <Text variant="titleMedium" style={styles.value}>{name}</Text>
+                    {Number.isFinite(timestamp) && (
+                      <Text style={styles.detail}>{new Date(timestamp).toLocaleString()}</Text>
+                    )}
+                  </View>
                 </View>
-                <Text>{t(status === "ACCEPTED" && item.endTime ? "Completed" : status.replace(/_/g, " "))}</Text>
-                {!Number.isNaN(timestamp.getTime()) ? <Text>{timestamp.toLocaleString()}</Text> : null}
-                {!Number.isNaN(endedAt.getTime()) ? <Text>{t("Ended")} · {endedAt.toLocaleString()}</Text> : null}
-                {item.roomName && (canJoin || canCallBack) ? (
-                  <Button mode="contained-tonal" icon="phone" onPress={() => {
-                    if (!item.roomName) return;
-                    router.navigate({ pathname: "/voice-call", params: {
-                      room: item.roomName, name, image, invite: status === "ACCEPTED" && !item.endTime ? item.publicId : undefined
-                    } });
-                  }}>{t(canCallBack ? "Call Back" : isAstrologer ? "Join Call" : "Call Now")}</Button>
-                ) : null}
+                <View style={styles.details}>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detail}>{t("Type")}</Text>
+                    <Text style={styles.detailValue}>{t("Call")}</Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detail}>{t(callHistory ? "Call ID" : "Appointment ID")}</Text>
+                    <Text selectable style={styles.detailValue}>{item.publicId}</Text>
+                  </View>
+                  {callHistory && Number.isFinite(endedAt) && (
+                    <View style={styles.detailRow}>
+                      <Text style={styles.detail}>{t("Left at")}</Text>
+                      <Text style={styles.detailValue}>{new Date(endedAt).toLocaleString()}</Text>
+                    </View>
+                  )}
+                  {duration !== undefined && (
+                    <View style={styles.detailRow}>
+                      <Text style={styles.detail}>{t("Duration")}</Text>
+                      <Text style={styles.detailValue}>{Math.floor(duration / 60)}:{String(duration % 60).padStart(2, "0")}</Text>
+                    </View>
+                  )}
+                </View>
+                {!callHistory && (canJoin || canCallBack) && <View style={styles.actions}>
+                  {canJoin && (
+                    <Button
+                      mode="contained"
+                      icon="phone-hangup"
+                      buttonColor={colors.danger}
+                      loading={endAppointment.isPending && endAppointment.variables === item.publicId}
+                      disabled={endAppointment.isPending}
+                      onPress={() => endAppointment.mutate(item.publicId)}
+                    >
+                      {t("End Call")}
+                    </Button>
+                  )}
+                  {item.roomName && (canJoin || canCallBack) ? (
+                    <Button mode="contained-tonal" icon="phone" disabled={endAppointment.isPending} onPress={() => {
+                      if (!item.roomName) return;
+                      router.navigate({ pathname: "/voice-call", params: {
+                        room: item.roomName, name, image, appointmentId: item.publicId,
+                        invite: status === "ACCEPTED" && !item.endTime ? item.publicId : undefined
+                      } });
+                    }}>{t(canCallBack ? "Call Back" : isAstrologer ? "Join Call" : "Call Now")}</Button>
+                  ) : null}
+                </View>}
               </View>
             );
           }}
@@ -101,10 +163,22 @@ export function VoiceHistoryScreen({ showBack = true }: { showBack?: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md },
-  profile: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  profileName: { flex: 1 },
+  safe: { flex: 1, backgroundColor: palette.background[2] },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, backgroundColor: palette.background[1] },
+  title: { flex: 1, color: palette.ink, fontWeight: "700" },
   list: { padding: spacing.md, gap: spacing.md },
-  card: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm }
+  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md, elevation: 2 },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  kind: { flex: 1, color: colors.amber, fontWeight: "700" },
+  badge: { color: colors.cocoa, backgroundColor: colors.cream, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 12, overflow: "hidden" },
+  activeBadge: { color: palette.green, backgroundColor: "#E6F5EC" },
+  waitingBadge: { color: colors.amber, backgroundColor: "#FFF0CA" },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  profileDetails: { flex: 1, gap: spacing.xs },
+  details: { gap: spacing.xs },
+  detailRow: { flexDirection: "row", gap: spacing.sm, justifyContent: "space-between" },
+  detail: { color: colors.cocoa },
+  value: { flexShrink: 1, color: palette.ink },
+  detailValue: { flex: 1, textAlign: "right", color: palette.ink },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }
 });

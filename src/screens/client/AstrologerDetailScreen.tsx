@@ -1,3 +1,4 @@
+import { DirectChatButton } from "@/components/DirectChatButton";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
@@ -129,8 +130,8 @@ export function AstrologerDetailScreen() {
           </View>
           {!!bio && <Text style={styles.bio}>{bio}</Text>}
           <View style={styles.actions}>
-            <Button mode="outlined" icon="chat" compact style={styles.actionButton} contentStyle={styles.actionContent}
-              labelStyle={styles.actionLabel} disabled>{t("Chat")}</Button>
+            <DirectChatButton astrologerId={astro.publicId} name={name} style={styles.actionButton}
+              contentStyle={styles.actionContent} labelStyle={styles.actionLabel} />
             <VoiceBookingButton astrologerId={astro.publicId} name={name} image={profileImage}
               style={styles.actionButton} contentStyle={styles.actionContent} labelStyle={styles.actionLabel}
               appointment={appointments?.find((item) => item.astrologerPublicUuid === astro.publicId)} />

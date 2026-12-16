@@ -1,3 +1,4 @@
+import { DirectChatButton } from "@/components/DirectChatButton";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
 import { useMemo, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -29,7 +30,8 @@ import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAstrologers } from "@/hooks/useAstrologers";
 import { useAuthStore } from "@/store/auth.store";
-import { useWalletStore } from "@/store/wallet.store";
+import { useWalletAccess, useWalletBalance } from "@/hooks/useWalletBalance";
+import { formatWalletAmount } from "@/services/wallet.service";
 import { Astrologer } from "@/types/api";
 import { getAstrologerProfileImage } from "@/utils/astrologerProfileImage";
 import { decodeAccessToken } from "@/utils/jwt";
@@ -76,7 +78,9 @@ export function AstrologerDashboardScreen() {
   const astrologers = useAstrologers(showAstrologerList);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const user = useAuthStore((state) => state.user);
-  const balance = useWalletStore((state) => state.balance);
+  const walletAccess = useWalletAccess();
+  const walletBalance = useWalletBalance();
+  const balanceLabel = walletBalance.data !== undefined ? formatWalletAmount(walletBalance.data) : walletBalance.isError ? "—" : "…";
   const accessToken = useAuthStore((state) => state.accessToken);
   const userPublicId = getUserPublicId(user, accessToken);
   const claims = useMemo(() => decodeAccessToken(accessToken), [accessToken]);
@@ -135,11 +139,13 @@ export function AstrologerDashboardScreen() {
               </Svg>
             </View>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("Wallet Balance")} style={styles.wallet} onPress={() => router.push("/wallet")}>
-            <MaterialCommunityIcons name="wallet-outline" size={17} color="#621D16" />
-            <Text style={styles.walletText} numberOfLines={1} adjustsFontSizeToFit>₹{balance}</Text>
-            <MaterialCommunityIcons name="plus-circle" size={19} color={palette.green} />
-          </Pressable>
+          {walletAccess ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t("Wallet Balance")} ${balanceLabel}`} style={styles.wallet} onPress={() => router.push("/wallet")}>
+              <MaterialCommunityIcons name="wallet-outline" size={17} color="#621D16" />
+              <Text style={styles.walletText} numberOfLines={1} adjustsFontSizeToFit>{balanceLabel}</Text>
+              <MaterialCommunityIcons name="plus-circle" size={19} color={palette.green} />
+            </Pressable>
+          ) : null}
           <LanguageSelector compact />
           <View style={styles.notification} accessible accessibilityLabel={t("Notifications")}>
             <MaterialCommunityIcons name="bell-outline" size={25} color={palette.ink} />
@@ -180,7 +186,7 @@ export function AstrologerDashboardScreen() {
             <Text style={styles.bannerDescription}>{t("Get personalized guidance for your life, career, and relationships.")}</Text>
             {showAstrologerList ? (
               <View style={styles.bannerActions}>
-                <BannerAction icon="chat-outline" label={t("Chat with Astrologer")} />
+                <BannerAction icon="chat-outline" label={t("Chat with Astrologer")} onPress={openDirectory} />
                 <BannerAction icon="phone" label={t("Call with Astrologer")} onPress={openDirectory} />
               </View>
             ) : null}
@@ -375,16 +381,15 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
                         <Text style={styles.price} numberOfLines={1}>₹{astrologer.pricePerMinute || 30}/min</Text>
                       </View>
                     </Pressable>
-                    <View style={styles.chatPill} accessibilityState={{ disabled: true }}>
-                      <MaterialCommunityIcons name="chat" size={12} color={palette.green} />
-                      <Text style={styles.chatPillText}>{t("Chat")}</Text>
-                    </View>
+                    <DirectChatButton astrologerId={astrologer.publicId} name={name} mode="text"
+                      style={styles.chatPill} contentStyle={styles.bookingContent} labelStyle={styles.bookingLabel} textColor={palette.green} />
                     {astrologer.publicId ? (
                       <VoiceBookingButton
                         astrologerId={astrologer.publicId}
                         name={name}
                         image={profileImage}
                         card
+                        showDirectCall
                         buttonColor={palette.green}
                         textColor="#FFFFFF"
                         style={styles.bookingButton}
@@ -503,7 +508,6 @@ const styles = StyleSheet.create({
   expertMeta: { flexShrink: 1, fontSize: 12, lineHeight: 16, color: palette.ink },
   price: { fontSize: 11, lineHeight: 16, color: palette.ink, fontWeight: "600" },
   chatPill: { height: expertActionHeight, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "#EBF0E2" },
-  chatPillText: { fontSize: 11, color: palette.green, fontWeight: "500" },
   bookingButton: { borderRadius: 8, borderColor: palette.green },
   bookingContent: { minHeight: expertActionHeight, height: expertActionHeight },
   bookingLabel: { fontSize: 11, lineHeight: 14, fontWeight: "500", marginHorizontal: 2, marginVertical: 0 },

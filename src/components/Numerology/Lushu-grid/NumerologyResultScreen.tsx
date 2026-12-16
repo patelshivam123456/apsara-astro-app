@@ -168,7 +168,7 @@ export function NumerologyResultScreen() {
         {error ? <Text style={styles.validation}>{error}</Text> : null}
         <MatrixTable rows={matrix} />
         <SectorWiseEffects effects={currentSectorEffects} />
-        <PersonalYearReading value={personalYear?.personalYear} />
+        <PersonalYearReading reading={personalYear} />
       </ScrollView>
       <NumerologyExportButton
         serverPdfPayload={{ dob, fullName, gender }}

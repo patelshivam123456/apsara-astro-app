@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
+import { useWalletAccess } from "@/hooks/useWalletBalance";
 import { useAuthStore } from "@/store/auth.store";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -16,7 +17,8 @@ type DrawerItem = [label: string, icon: IconName, enabled: boolean, action: () =
 
 const drawerItems: DrawerItem[] = [
   ["Home", "home", true, () => router.replace("/astrologer")],
-  ["Call History", "phone", true, () => router.push("/voice-history")],
+  ["Appointments", "calendar-clock", true, () => router.push("/voice-history")],
+  ["Call History", "phone", true, () => router.push("/call-history")],
   ["My Horoscope", "zodiac-aries", true, () => router.push("/astrologer/my-horoscope")],
   ["Numerology", "numeric", true, () => router.push("/astrologer/numerology")],
   ["Tarot Reading", "cards", false, () => {}],
@@ -24,7 +26,8 @@ const drawerItems: DrawerItem[] = [
   ["Consultation with Palmist", "hand-front-right", false, () => {}],
   ["Consultation with Graphologist", "pencil", false, () => {}],
   ["Gift Card", "gift", false, () => {}],
-  ["Wallet transaction History", "wallet-outline", false, () => {}],
+  ["Subscription", "crown-outline", true, () => router.push("/subscription-plan")],
+  ["Wallet", "wallet-outline", true, () => router.push("/wallet")],
   ["Order History", "clipboard-list", false, () => {}],
   ["Remedy", "flower", false, () => {}],
   ["Store", "shopping", false, () => {}],
@@ -42,6 +45,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
   const user = useAuthStore((state) => state.user);
   const roles = useAuthStore((state) => state.roles);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const walletAccess = useWalletAccess();
   const signOut = useAuthStore((state) => state.signOut);
   const { t } = useTranslation();
   const mobile = useMemo(() => {
@@ -98,7 +102,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
             </Pressable>
           ) : null}
 
-          <DrawerGroup title="Explore" items={drawerItems} onClose={onClose} />
+          <DrawerGroup title="Explore" items={walletAccess ? drawerItems : drawerItems.filter(([label]) => label !== "Wallet")} onClose={onClose} />
           <DrawerGroup title="Support & Settings" items={drawerSupportItems} onClose={onClose} />
         </ScrollView>
 
@@ -163,7 +167,7 @@ export function AstrologerBottomNav({ active = "home", respectSafeArea = false, 
   const items = (
     <>
       <NavItem homeDesign={homeDesign} icon="home" label={t("Home")} active={active === "home"} onPress={() => router.replace("/astrologer")} />
-      <NavItem homeDesign={homeDesign} icon={homeDesign ? "chat-outline" : "chat"} label={t("Chat")} active={active === "chat"} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "chat-outline" : "chat"} label={t("Chat")} active={active === "chat"} onPress={roles.includes("ROLE_ASTROLOGER") ? undefined : () => router.navigate("/astrologers")} />
       <NavItem homeDesign={homeDesign} icon={homeDesign ? "phone-outline" : "phone"} label={t("Call")} active={active === "call"} onPress={() => router.push("/voice-history")} />
       <NavItem homeDesign={homeDesign} icon={homeDesign ? "flower-outline" : "flower"} label={t("Remedy")} active={active === "remedy"} />
       <NavItem homeDesign={homeDesign} icon={homeDesign ? "account-outline" : "account"} label={t("Profile")} active={active === "profile"} onPress={active === "profile" ? undefined : () => router.navigate(profileRoute)} />

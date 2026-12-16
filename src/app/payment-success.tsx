@@ -35,11 +35,11 @@ export default function PaymentSuccessScreen() {
           <View style={styles.summary}>
             <InfoRow label="Plan Name" value={subscription.planName} />
             <InfoRow label="Plan ID" value={subscription.planId} />
-            <InfoRow label="Amount" value={`₹${subscription.amount.toLocaleString("en-IN")}`} />
             <InfoRow label="Subscription Tenure" value={subscription.tenure} />
             <InfoRow label="Start Date" value={formatDate(subscription.startDate)} />
             <InfoRow label="Expiry Date" value={subscription.expiryDate ? formatDate(subscription.expiryDate) : "Not available"} />
             <InfoRow label="Current Status" value={subscription.status} />
+            <PaymentBreakdown amount={subscription.amount} />
           </View>
         ) : (
           <Text style={styles.muted}>Your subscription details will appear here after refresh.</Text>
@@ -53,6 +53,26 @@ export default function PaymentSuccessScreen() {
         </Button>
       </View>
     </Screen>
+  );
+}
+
+function formatPaise(paise: number) {
+  return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function PaymentBreakdown({ amount }: { amount: number }) {
+  const basePaise = Math.round(amount * 100);
+  const gstPaise = Math.round(basePaise * 18 / 100);
+
+  return (
+    <View style={styles.breakdown}>
+      <InfoRow label="Plan amount" value={formatPaise(basePaise)} />
+      <InfoRow label="GST (18%)" value={formatPaise(gstPaise)} />
+      <View style={[styles.row, styles.totalRow]}>
+        <Text style={styles.total}>Total incl. GST</Text>
+        <Text style={styles.total}>{formatPaise(basePaise + gstPaise)}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -128,6 +148,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm
   },
+  breakdown: { borderTopWidth: 1, borderColor: "#e8dff7", paddingTop: spacing.md, marginTop: spacing.xs, gap: spacing.sm },
+  totalRow: { backgroundColor: "#eaf7f3", borderRadius: 8, padding: spacing.sm, flexWrap: "wrap" },
+  total: { color: "#103b46", fontSize: 16, fontWeight: "800" },
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md },
   label: { flex: 1, color: colors.cocoa },
   value: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "right" }

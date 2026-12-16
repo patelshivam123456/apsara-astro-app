@@ -13,24 +13,27 @@ import { useTranslation } from "@/context/LanguageContext";
 import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments";
 import { loadAgora } from "@/services/agora";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { getVoiceCredentials, updateVoiceInvitation } from "@/services/voice.service";
+import { endVoiceAppointment, getVoiceCredentials, updateVoiceInvitation } from "@/services/voice.service";
 
 type CallState = "connecting" | "waiting" | "connected" | "reconnecting" | "ended" | "failed";
 
 export function VoiceCallScreen() {
-  const { room, name, image, invite } = useLocalSearchParams<{ room?: string; name?: string; image?: string; invite?: string }>();
+  const { room, name, image, invite, appointmentId, direct } = useLocalSearchParams<{ room?: string; name?: string; image?: string; invite?: string; appointmentId?: string; direct?: string }>();
   const { personId, isAstrologer } = useVoiceIdentity();
-  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} image={image} invite={invite} role={isAstrologer ? "astrologer" : "client"} />;
+  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} image={image} invite={invite} appointmentId={appointmentId || invite} direct={direct === "1"} role={isAstrologer ? "astrologer" : "client"} />;
 }
 
-function VoiceRoom({ personId, room, name, image, invite, role }: {
-  personId: string; room?: string; name?: string; image?: string; invite?: string; role: "client" | "astrologer";
+function VoiceRoom({ personId, room, name, image, invite, appointmentId, direct, role }: {
+  personId: string; room?: string; name?: string; image?: string; invite?: string; appointmentId?: string; direct: boolean; role: "client" | "astrologer";
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const engineRef = useRef<IRtcEngine | null>(null);
   const [state, setState] = useState<CallState>("connecting");
   const [error, setError] = useState("");
+  const ending = useRef(false);
+  const [isEnding, setIsEnding] = useState(false);
+  const [endError, setEndError] = useState("");
   const [inviteError, setInviteError] = useState(false);
   const [muted, setMuted] = useState(false);
   const [peerMuted, setPeerMuted] = useState(false);
@@ -128,6 +131,8 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
         return;
       }
       try {
+        const directCredentials = direct ? await getVoiceCredentials(personId, room, controller.signal, true) : undefined;
+        if (stopped) return;
         const { createAgoraRtcEngine, ChannelProfileType, ClientRoleType, ConnectionStateType, RemoteAudioStateReason } = await loadAgora();
         if (stopped) return;
         const { requestRecordingPermissionsAsync } = await import("expo-audio");
@@ -137,7 +142,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
           fail("Allow microphone access to join the voice call.");
           return;
         }
-        const credentials = await getVoiceCredentials(personId, room, controller.signal);
+        const credentials = directCredentials ?? await getVoiceCredentials(personId, room, controller.signal);
         if (stopped) return;
         const rtc = createAgoraRtcEngine();
         engine = rtc;
@@ -152,7 +157,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
           if (refreshing || stopped) return;
           refreshing = true;
           try {
-            const next = await getVoiceCredentials(personId, room, controller.signal);
+            const next = await getVoiceCredentials(personId, room, controller.signal, direct);
             if (!stopped && rtc.renewToken(next.token) !== 0) fail("Unable to renew the voice call.");
           } catch {
             fail("Unable to renew the voice call.");
@@ -239,7 +244,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
 
     void connect();
     return stop;
-  }, [invite, personId, queryClient, role, room]);
+  }, [direct, invite, personId, queryClient, role, room]);
 
   useEffect(() => {
     if (startedAt === null || (state !== "connected" && state !== "reconnecting")) return;
@@ -259,6 +264,34 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
   const finished = state === "failed" || state === "ended";
   const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
 
+  async function leaveCall() {
+    if (ending.current) return;
+
+    if (!finished) {
+      if (!personId || !appointmentId) {
+        setEndError("The voice appointment ID or your public profile ID is unavailable.");
+        return;
+      }
+
+      ending.current = true;
+      setIsEnding(true);
+      setEndError("");
+      try {
+        await endVoiceAppointment(personId, appointmentId);
+        void queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) });
+      } catch (cause) {
+        setEndError(getApiErrorMessage(cause, "Unable to end the call."));
+        return;
+      } finally {
+        ending.current = false;
+        setIsEnding(false);
+      }
+    }
+
+    if (router.canGoBack()) router.back();
+    else router.replace("/voice-history");
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
@@ -273,6 +306,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
         ) : null}
         {speakerError && controlsEnabled ? <Text style={styles.error}>{t("Unable to switch audio output.")}</Text> : null}
         {error ? <Text style={styles.error}>{t(error)}</Text> : null}
+        {endError ? <Text style={styles.error}>{t(endError)}</Text> : null}
         {state === "waiting" && inviteError ? (
           <Text style={styles.error}>{t("Could not send the call notification. The other person can still join from their appointments.")}</Text>
         ) : null}
@@ -298,10 +332,7 @@ function VoiceRoom({ personId, room, name, image, invite, role }: {
               {t(speakerOn ? "Speaker On" : "Speaker")}
             </Button>
           </> : null}
-          <Button mode="contained" icon={finished ? "arrow-left" : "phone-hangup"} onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace("/voice-history");
-          }}>
+          <Button mode="contained" icon={finished ? "arrow-left" : "phone-hangup"} loading={isEnding} disabled={isEnding} onPress={leaveCall}>
             {t(finished ? "Back" : "End Call")}
           </Button>
         </View>

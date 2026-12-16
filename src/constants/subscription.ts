@@ -1,18 +1,19 @@
+// Full-term prices in INR, excluding GST.
 export const subscriptionPlans = {
   "AST-BASIC-A51": {
-    amount: 399,
+    amount: 299,
     tenure: "1 Month"
   },
   "AST-POPULAR-B68": {
-    amount: 1099,
+    amount: 279 * 3,
     tenure: "3 Months"
   },
   "AST-VALUE-C73": {
-    amount: 1999,
+    amount: 249 * 6,
     tenure: "6 Months"
   },
   "AST-PREMIUM-D84": {
-    amount: 3699,
+    amount: 199 * 12,
     tenure: "12 Months"
   }
 } as const;

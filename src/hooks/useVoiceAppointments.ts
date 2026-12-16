@@ -12,7 +12,7 @@ export function useVoiceIdentity() {
   const claims = decodeAccessToken(token);
   return {
     signedIn,
-    personId: signedIn ? user?.publicId || claims?.publicId || claims?.userPublicId || "" : "",
+    personId: signedIn ? user?.publicId || claims?.publicId || claims?.userPublicId || claims?.uid || "" : "",
     isAstrologer: roles.includes("ROLE_ASTROLOGER")
   };
 }

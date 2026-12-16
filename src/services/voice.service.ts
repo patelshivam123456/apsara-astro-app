@@ -13,6 +13,7 @@ export type VoiceAppointment = {
   astrologerName?: string;
   clientName?: string;
   callerName?: string;
+  chatOnly?: boolean;
   astrologerProfileImageUrl?: string;
   clientProfileImageUrl?: string;
   astrologer?: Partial<Astrologer>;
@@ -22,6 +23,7 @@ export type VoiceAppointment = {
   createdDate?: string;
   lastModifiedDate?: string;
   status: string;
+  callType?: string | null;
 };
 
 type TokenPayload = {
@@ -55,23 +57,57 @@ export function parseVoiceTimestamp(value?: string) {
   return Date.parse((value || "").replace(/(\.\d{3})\d+/g, "$1"));
 }
 
-export async function bookVoiceAppointment(astrologerId: string, clientId: string) {
-  const response = await api.post<ApiResponse<VoiceAppointment>, ApiResponse<VoiceAppointment>>(
-    `${VOICE_PROXY_URL}/appointment`,
-    null,
-    { params: { astrologerId, clientId }, headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+const voicePath = "/communication/voice/v1";
+
+export type VoiceBookingSlot = {
+  appointmentDate: string;
+  startHour: number;
+  startMinute: number;
+  endHour: number;
+  endMinute: number;
+};
+
+export async function bookVoiceAppointment(astrologerId: string, clientId: string, slot: VoiceBookingSlot) {
+  const response = await api.post<unknown, ApiResponse<VoiceAppointment> | VoiceAppointment>(
+    `${voicePath}/appointment`,
+    { astrologerPublicUuid: astrologerId, clientPublicUuid: clientId, ...slot },
+    { headers: { "Content-Type": "application/json" } }
   );
-  const appointment = unwrap(response);
+  return readVoiceAppointment(response, astrologerId, clientId);
+}
+
+function readVoiceAppointment(response: ApiResponse<VoiceAppointment> | VoiceAppointment, astrologerId: string, clientId: string) {
+  const appointment = unwrap<VoiceAppointment>(response);
   if (!isVoiceAppointment(appointment) || !appointment.roomName || appointment.clientPublicUuid !== clientId || appointment.astrologerPublicUuid !== astrologerId) {
     throw new Error("The voice service returned an invalid appointment.");
   }
   return appointment;
 }
 
+export async function startDirectVoiceCall(astrologerId: string, clientId: string) {
+  const response = await api.post<unknown, ApiResponse<VoiceAppointment> | VoiceAppointment>(
+    `${voicePath}/direct-call`,
+    "",
+    { params: { astrologerId, clientId } }
+  );
+  return readVoiceAppointment(response, astrologerId, clientId);
+}
+
+export async function endVoiceAppointment(personId: string, appointmentId: string) {
+  const response = await api.post<unknown, ApiResponse<unknown>>(
+    `${voicePath}/call-over`,
+    "",
+    { params: { personId, appointmentId } }
+  );
+  if (response?.success === false) {
+    throw new Error(response.errorDescription || response.message || "Unable to end the call.");
+  }
+}
+
 export async function getVoiceAppointments(personId: string, signal?: AbortSignal) {
   type History = VoiceAppointment[] | { content?: VoiceAppointment[]; appointments?: VoiceAppointment[] };
   const response = await api.get<ApiResponse<History>, ApiResponse<History>>(
-    `${VOICE_PROXY_URL}/appointments`, { params: { personId }, signal }
+    `${voicePath}/appointments`, { params: { personId }, signal }
   );
   const data = unwrap(response);
   const rows = Array.isArray(data) ? data : data?.content ?? data?.appointments;
@@ -80,9 +116,36 @@ export async function getVoiceAppointments(personId: string, signal?: AbortSigna
     .sort((a, b) => (b.createdDate ?? b.startTime ?? "").localeCompare(a.createdDate ?? a.startTime ?? ""));
 }
 
-export async function getVoiceCredentials(personId: string, roomName: string, signal?: AbortSignal) {
+type VoiceCallHistoryRecord = VoiceAppointment & {
+  astrologerUsername?: string | null;
+  astrologerJoinTime?: string | null;
+  astrologerLeaveTime?: string | null;
+  clientJoinTime?: string | null;
+  clientLeaveTime?: string | null;
+};
+
+export async function getVoiceCallHistory(role: "astrologer" | "client", personId: string, signal?: AbortSignal) {
+  const personField = role === "astrologer" ? "astrologerPublicUuid" : "clientPublicUuid";
+  const response = await api.get<unknown, ApiResponse<VoiceCallHistoryRecord[]>>(
+    `${voicePath}/call-history/${role}`,
+    { params: { [`${role}Id`]: personId }, signal }
+  );
+  const rows = unwrap<VoiceCallHistoryRecord[]>(response);
+  if (!Array.isArray(rows)) throw new Error("The voice service returned an invalid call history list.");
+
+  return rows.filter((row): boolean => isVoiceAppointment(row) && row[personField] === personId).map((row) => ({
+    ...row,
+    astrologerName: row.astrologerName || row.astrologerUsername || undefined,
+    startTime: (role === "astrologer" ? row.astrologerJoinTime : row.clientJoinTime) ?? undefined,
+    endTime: role === "astrologer" ? row.astrologerLeaveTime : row.clientLeaveTime,
+    createdDate: row.astrologerJoinTime ?? row.clientJoinTime ?? row.astrologerLeaveTime ?? row.clientLeaveTime ?? undefined
+  }));
+}
+
+export async function getVoiceCredentials(personId: string, roomName: string, signal?: AbortSignal, direct = false) {
+  const endpoint = direct ? voicePath : VOICE_PROXY_URL;
   const response = await api.get<ApiResponse<TokenPayload | string>, ApiResponse<TokenPayload | string>>(
-    `${VOICE_PROXY_URL}/agora-token`, { params: { personId, roomName }, signal }
+    `${endpoint}/agora-token`, { params: { personId, roomName }, signal }
   );
   const data = unwrap(response);
   const credentials = typeof data === "string" ? { token: data } : data;
@@ -97,12 +160,22 @@ export async function getVoiceCredentials(personId: string, roomName: string, si
   return { token, appId, account: credentials?.userAccount || (uid === undefined ? personId : undefined), uid: uid ?? 0 };
 }
 
-export async function updateVoiceInvitation(method: "POST" | "DELETE", appointmentId: string, role: "client" | "astrologer") {
+export const chatStartKey = (id: string) => ["chat-start", id] as const;
+
+export async function acceptChat(appointmentId: string) {
+  const result = await api.patch<unknown, { startedAt: number }>(VOICE_INVITES_URL, { appointmentId }, {
+    params: { role: "astrologer" }, timeout: 12_000
+  });
+  if (!Number.isSafeInteger(result?.startedAt) || result.startedAt <= 0) throw new Error("Unable to accept chat.");
+  return result.startedAt;
+}
+
+export async function updateVoiceInvitation(method: "POST" | "DELETE", appointmentId: string, role: "client" | "astrologer", chatOnly = false) {
   await api.request({
     url: VOICE_INVITES_URL,
     method,
     params: { role },
-    data: { appointmentId },
+    data: chatOnly ? { appointmentId, chatOnly } : { appointmentId },
     timeout: 12_000
   });
 }
@@ -110,7 +183,8 @@ export async function updateVoiceInvitation(method: "POST" | "DELETE", appointme
 export async function listenForVoiceInvitations(
   role: "client" | "astrologer",
   signal: AbortSignal,
-  onInvitations: (invitations: VoiceAppointment[]) => void
+  onInvitations: (invitations: VoiceAppointment[]) => void,
+  onChatAccepted?: (id: string, startedAt: number) => void
 ) {
   // Keep the shared authentication and token refresh while using a streaming transport.
   const stream = await api.get<unknown, ReadableStream<Uint8Array>>(
@@ -153,6 +227,14 @@ export async function listenForVoiceInvitations(
       buffer = frames.pop() ?? "";
 
       for (const frame of frames) {
+        const accepted = frame.match(/^event: chat-accepted\r?\ndata: (.+)$/);
+        if (accepted) {
+          const { appointmentId, startedAt } = JSON.parse(accepted[1]);
+          if (typeof appointmentId === "string" && Number.isSafeInteger(startedAt) && startedAt > 0) {
+            onChatAccepted?.(appointmentId, startedAt);
+          }
+          continue;
+        }
         if (!frame.startsWith("data: ")) continue;
         const snapshot: unknown = JSON.parse(frame.slice(6));
         if (Array.isArray(snapshot)) onInvitations(snapshot.filter(isVoiceAppointment));

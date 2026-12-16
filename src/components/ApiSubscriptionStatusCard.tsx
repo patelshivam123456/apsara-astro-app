@@ -29,7 +29,7 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
       ) : data?.kind === "active" ? (
         <>
           <View style={styles.topRow}>
-            <Text style={styles.eyebrow}>Your membership</Text>
+            <Text accessibilityRole="header" style={styles.eyebrow}>Your membership</Text>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />
               <Text style={styles.statusText}>ACTIVE</Text>
@@ -37,7 +37,7 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
           </View>
           <View style={styles.planHeader}>
             <View style={styles.crown}>
-              <MaterialCommunityIcons name="crown" size={25} color="#936315" />
+              <MaterialCommunityIcons name="crown" size={26} color="#ffda89" />
             </View>
             <View style={styles.planCopy}>
               <Text style={styles.planTitle}>{getActivePlanName(data.plan)}</Text>
@@ -51,18 +51,35 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
           </View>
           <View style={styles.dateRange}>
             <View style={styles.dateColumn}>
-              <Text style={styles.dateLabel}>From</Text>
+              <Text style={styles.dateLabel}>Start date</Text>
               <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionStartDate ?? data.plan?.startDate)}</Text>
             </View>
-            <MaterialCommunityIcons name="arrow-right" size={18} color="#a38d65" />
+            <MaterialCommunityIcons name="arrow-right" size={18} color="#57807d" />
             <View style={[styles.dateColumn, styles.dateEnd]}>
-              <Text style={styles.dateLabel}>To</Text>
+              <Text style={styles.dateLabel}>Expiry date</Text>
               <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionEndDate ?? data.plan?.expiresAt ?? data.plan?.expiryDate)}</Text>
             </View>
           </View>
           <View style={styles.actions}>
-            <Button compact mode="contained" buttonColor="#76551d" textColor="#fff" style={styles.action} labelStyle={styles.actionLabel} onPress={() => router.push("/subscription-details")}>View Plan Details</Button>
-            <Button compact textColor="#76551d" style={styles.action} labelStyle={styles.actionLabel} onPress={() => router.push("/subscription-plan")}>Subscription Plan</Button>
+            <Button
+              mode="contained"
+              buttonColor="#103b46"
+              textColor="#fff"
+              style={styles.action}
+              contentStyle={styles.actionContent}
+              onPress={() => router.push("/subscription-details")}
+            >
+              View details
+            </Button>
+            <Button
+              mode="outlined"
+              textColor="#11665f"
+              style={[styles.action, styles.outline]}
+              contentStyle={styles.actionContent}
+              onPress={upgrade}
+            >
+              View plans
+            </Button>
           </View>
         </>
       ) : (
@@ -95,24 +112,45 @@ const styles = StyleSheet.create({
   card: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
   title: { color: colors.ink, fontSize: 17, fontWeight: "900" },
   text: { color: colors.cocoa, lineHeight: 20 },
-  activeCard: { borderRadius: 16, borderColor: "#e5cf9c", backgroundColor: "#fffbf1", gap: spacing.md },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
-  crown: { width: 46, height: 46, borderRadius: 14, backgroundColor: "#f7e8c5", alignItems: "center", justifyContent: "center" },
-  planCopy: { flex: 1, minWidth: 110, gap: 3 },
-  planTitle: { color: colors.ink, fontSize: 19, fontWeight: "800" },
-  tenure: { color: colors.cocoa, fontSize: 12 },
-  price: { color: "#76551d", fontSize: 22, fontWeight: "800" },
-  eyebrow: { color: "#936315", fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
-  statusBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: "#eaf5e9" },
-  statusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.success },
-  statusText: { color: colors.success, fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
-  dateRange: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "#eee2c8", paddingVertical: 12 },
-  dateColumn: { flex: 1, minWidth: 90, gap: 4 },
+  activeCard: {
+    borderRadius: 20,
+    borderColor: "#c9ded9",
+    backgroundColor: "#ffffff",
+    gap: spacing.lg
+  },
+  topRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  eyebrow: { color: "#426367", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: "#dff6e9"
+  },
+  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#178152" },
+  statusText: { color: "#116342", fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
+  planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md },
+  crown: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#103b46", alignItems: "center", justifyContent: "center" },
+  planCopy: { flexGrow: 1, flexBasis: 118, gap: 3 },
+  planTitle: { color: "#103b46", fontSize: 21, lineHeight: 26, fontWeight: "800" },
+  tenure: { color: "#526b6e", fontSize: 14 },
+  price: { color: "#11665f", fontSize: 23, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  dateRange: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderRadius: 12,
+    backgroundColor: "#edf7f4",
+    padding: spacing.md
+  },
+  dateColumn: { flex: 1, gap: 4 },
   dateEnd: { alignItems: "flex-end" },
-  dateLabel: { color: "#947f5a", fontSize: 11, fontWeight: "600" },
-  dateValue: { color: colors.ink, fontSize: 13, fontWeight: "700" },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  action: { borderRadius: 10, flexGrow: 1 },
-  actionLabel: { fontSize: 12 }
+  dateLabel: { color: "#456963", fontSize: 12, fontWeight: "500" },
+  dateValue: { color: "#103b46", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  action: { borderRadius: 12, flexBasis: 128, flexGrow: 1 },
+  outline: { borderColor: "#91bcb5" },
+  actionContent: { minHeight: 46 }
 });
