@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, IconButton, Text } from "react-native-paper";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
-import { useDirectChat } from "@/hooks/useDirectChat";
+import { type Message, useDirectChat } from "@/hooks/useDirectChat";
 import { useVoiceIdentity } from "@/hooks/useVoiceAppointments";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -46,18 +47,67 @@ function ChatWindow({ room, appointmentId, name, image }: {
   room: string; appointmentId: string; name: string; image?: string;
 }) {
   const { t } = useTranslation();
-  const { phase, messages, startedAt, error, send, cancel } = useDirectChat(appointmentId, room);
+  const { phase, messages, startedAt, error, send, cancel, changeMessage, deleteForMe, peerTyping, notifyTyping, stopTyping, markSeen } = useDirectChat(appointmentId, room);
   const [draft, setDraft] = useState("");
+  const [selection, setSelection] = useState<{ id: string; mine: boolean; mode: "menu" | "edit" | "delete"; text: string }>();
+  const editing = selection?.mode === "edit";
+  const input = editing ? selection.text : draft;
   const [sending, setSending] = useState(false);
   const list = useRef<FlatList>(null);
   const connected = phase === "connected";
   const ended = phase === "ended";
 
+  const focused = useIsFocused();
+  const [active, setActive] = useState(false);
+  const [visible, setVisible] = useState<string[]>([]);
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: Message }[] }) => {
+    setVisible(viewableItems.filter(({ item }) => !item.mine).map(({ item }) => item.id));
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setActive(AppState.currentState === "active" &&
+      (Platform.OS !== "web" || document.hasFocus()));
+    const subscription = AppState.addEventListener("change", sync);
+    if (Platform.OS === "web") {
+      window.addEventListener("focus", sync);
+      window.addEventListener("blur", sync);
+    }
+    sync();
+    return () => {
+      subscription.remove();
+      if (Platform.OS === "web") {
+        window.removeEventListener("focus", sync);
+        window.removeEventListener("blur", sync);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!connected || !focused || !active) return stopTyping();
+    visible.forEach(markSeen);
+  }, [connected, focused, active, visible, markSeen, stopTyping]);
+
+  const original = selection && messages.find((item) => item.mine === selection.mine && item.id === selection.id);
+  const canSubmit = connected && !sending && !!input.trim() &&
+    (!selection || (editing && input.trim() !== original?.text));
+
   async function submit() {
-    if (!connected || sending || !draft.trim()) return;
+    if (!canSubmit) return;
     setSending(true);
     try {
-      if (await send(draft.trim())) setDraft((current) => current === draft ? "" : current);
+      if (editing) {
+        if (await changeMessage(selection.id, input)) setSelection(undefined);
+      } else if (await send(draft.trim())) setDraft((current) => current === draft ? "" : current);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!selection || sending) return;
+    setSending(true);
+    try {
+      if (await changeMessage(selection.id, null)) setSelection(undefined);
     } finally {
       setSending(false);
     }
@@ -70,7 +120,7 @@ function ChatWindow({ room, appointmentId, name, image }: {
           <VoiceProfileAvatar name={name} image={image} size={42} />
           <View style={styles.flex}>
             <Text numberOfLines={1} style={styles.name}>{name}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.status}>{t(labels[phase])}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.status}>{t(connected && peerTyping ? "Typing…" : labels[phase])}</Text>
           </View>
           <ChatTimer key={startedAt} start={startedAt} ended={ended} />
         </View>
@@ -79,28 +129,93 @@ function ChatWindow({ room, appointmentId, name, image }: {
           style={styles.flex}
           contentContainerStyle={styles.messages}
           data={messages}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
           keyExtractor={(item) => (item.mine ? "me:" : "peer:") + item.id}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListEmptyComponent={<Text style={styles.empty}>{t(connected ? "Send a message to start the conversation." : labels[phase])}</Text>}
           renderItem={({ item }) => (
-            <View style={[styles.bubble, item.mine && styles.mine]}>
-              <Text selectable style={[styles.text, item.mine && styles.light]}>{item.text}</Text>
-              <Text style={[styles.time, item.mine && styles.light]}>
-                {new Date(item.sentAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+            <View style={[styles.bubble, item.mine && styles.mine, item.deleted && !item.mine && styles.deletedReceived]}>
+              <Text selectable={!item.deleted} style={[styles.text, item.mine && styles.light, item.deleted && styles.deleted]}>
+                {item.deleted ? t("This message was deleted") : item.text}
               </Text>
+              <View style={styles.meta}>
+                {item.edited && <Text style={[styles.time, (item.mine || item.deleted) && styles.light]}>{t("Edited")}</Text>}
+                <Text style={[styles.time, (item.mine || item.deleted) && styles.light]}>
+                  {new Date(item.sentAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                </Text>
+                {item.mine && !item.deleted && item.receipt && (
+                  <MaterialCommunityIcons name="check-all" size={18}
+                    accessibilityLabel={t(item.receipt === "seen" ? "Seen" : "Delivered")}
+                    color={item.receipt === "seen" ? "#66ccff" : "#c3cdcd"} />
+                )}
+                {connected && !item.deleted && (
+                  <IconButton icon="dots-horizontal" size={18} iconColor={item.mine ? "white" : "#456663"} style={styles.more}
+                    accessibilityLabel={t("Message options")} disabled={sending || !!selection}
+                    onPress={() => {
+                      stopTyping();
+                      setSelection({ id: item.id, mine: item.mine, text: item.text, mode: item.mine ? "menu" : "delete" });
+                    }} />
+                )}
+              </View>
             </View>
           )}
         />
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text>}
-        {connected && (
+        {connected && original && (
+          <Text style={styles.preview} numberOfLines={1}>{original.text}</Text>
+        )}
+        {connected && selection && (
+          <View style={[styles.actions, selection.mode === "delete" && styles.deleteActions]}>
+            {selection.mode === "menu" ? (
+              <>
+                <Button disabled={sending} onPress={() => setSelection({ ...selection, mode: "edit" })}>{t("Edit")}</Button>
+                <Button textColor="#ac3131" onPress={() => setSelection({ ...selection, mode: "delete" })}>{t("Delete")}</Button>
+              </>
+            ) : selection.mode === "edit" ? (
+              <Text style={styles.flex}>{t("Editing message")}</Text>
+            ) : (
+              <>
+                {selection.mine && (
+                  <Button textColor="#ac3131" loading={sending} disabled={sending} onPress={confirmDelete}>
+                    {t("Delete for everyone")}
+                  </Button>
+                )}
+                <Button disabled={sending} onPress={() => {
+                  deleteForMe(selection.id, selection.mine);
+                  setSelection(undefined);
+                }}>{t("Delete for me")}</Button>
+              </>
+            )}
+            <Button disabled={sending} onPress={() => setSelection(undefined)}>{t("Cancel")}</Button>
+          </View>
+        )}
+        {connected && (!selection || editing) && (
           <View style={styles.composer}>
             <TextInput
-              style={styles.input} value={draft} onChangeText={setDraft} multiline
+              key={editing ? "edit" : "draft"} autoFocus={editing} editable={!editing || !sending}
+              style={styles.input} value={input} multiline
+              onChangeText={(text) => {
+                if (editing) setSelection({ ...selection, text });
+                else { setDraft(text); notifyTyping(text); }
+              }}
+              onFocus={() => { if (!editing) notifyTyping(draft); }}
+              onBlur={stopTyping}
+              returnKeyType="send"
+              submitBehavior="submit"
+              onSubmitEditing={submit}
+              onKeyPress={Platform.OS === "web" ? (event) => {
+                // React Native Web uses keydown for multiline inputs.
+                const key = event.nativeEvent as Partial<KeyboardEvent>;
+                if (key.key !== "Enter" || key.shiftKey || key.isComposing || key.keyCode === 229) return;
+                event.preventDefault();
+                if (!key.repeat) void submit();
+              } : undefined}
               placeholder={t("Type a message")} placeholderTextColor="#55706e"
               accessibilityLabel={t("Message")}
             />
-            <IconButton icon="send" mode="contained" iconColor="white" containerColor="#11665f"
-              accessibilityLabel={t("Send")} disabled={sending || !draft.trim()} onPress={submit} />
+            <IconButton icon={editing ? "check" : "send"} mode="contained" iconColor="white" containerColor="#11665f"
+              accessibilityLabel={t(editing ? "Save" : "Send")} disabled={!canSubmit} onPress={submit} />
           </View>
         )}
         <Button textColor={ended ? "#103b46" : "#ac3131"} onPress={ended ? leave : cancel}>
@@ -110,6 +225,8 @@ function ChatWindow({ room, appointmentId, name, image }: {
     </SafeAreaView>
   );
 }
+
+const viewabilityConfig = { itemVisiblePercentThreshold: 50, minimumViewTime: 300 };
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#fffaf0" },
@@ -125,7 +242,14 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", backgroundColor: "#11665f", borderBottomLeftRadius: 16, borderBottomRightRadius: 3 },
   text: { color: "#103b46", fontSize: 16, lineHeight: 22 },
   light: { color: "#fff" },
-  time: { color: "#456663", alignSelf: "flex-end", fontSize: 10, marginTop: 4 },
+  deletedReceived: { backgroundColor: "#47545a" },
+  deleted: { fontStyle: "italic", color: "#d1d5db" },
+  deleteActions: { flexDirection: "column", paddingVertical: 8 },
+  more: { margin: 0, width: 32, height: 30 },
+  preview: { marginHorizontal: 16, padding: 8, borderLeftWidth: 3, borderColor: "#11665f", backgroundColor: "#e5efeb", color: "#103b46" },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 12 },
+  meta: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 4, marginTop: 4 },
+  time: { color: "#456663", fontSize: 10 },
   error: { textAlign: "center", color: "#ac3131", padding: 12 },
   composer: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, borderRadius: 24, backgroundColor: "#fff", borderColor: "#b3ceca", borderWidth: 1 },
   input: { flex: 1, color: "#103b46", paddingHorizontal: 16, paddingVertical: 10, maxHeight: 120, fontSize: 16 }

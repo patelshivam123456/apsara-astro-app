@@ -39,6 +39,7 @@ export const ENDPOINTS = {
     ? "/authorization/client/update-profile-data"
     : "https://staging.apsraastro.in/api/proxy/authorization/client/update-profile-data",
   deleteClientProfile: "/authorization/client/delete-profile-data",
+  updateOnlineStatus: "/authorization/astrologer/update-online-status",
   astrologerProfile: "/authorization/astrologer/profile-me",
   updateAstrologerProfile: "https://staging.apsraastro.in/api/proxy/authorization/astrologer/update-profile-data",
   astrologerClients: "/authorization/astrologer/clients",

@@ -113,6 +113,7 @@ function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrolo
   const skills = getSkills(astrologer);
   const years = astrologer.yearsOfExperience || "5";
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const online = astrologer.online ?? astrologer.isOnline;
   const profileImage = getAstrologerProfileImage(astrologer);
   const routeId = getAstrologerRouteId(astrologer);
   const openDetails = () => {
@@ -129,15 +130,16 @@ function AstrologerResultCard({ astrologer, appointment }: { astrologer: Astrolo
           ) : (
             <Avatar.Text size={72} label={initials || "AA"} style={styles.avatar} labelStyle={styles.avatarLabel} />
           )}
-          <View style={[styles.onlineDot, { backgroundColor: astrologer.isOnline === false ? "#9a9a9a" : colors.success }]} />
+          {online === true && <View style={styles.avatarBorder} />}
+          <View style={[styles.onlineDot, { backgroundColor: online === false ? "#9a9a9a" : colors.success }]} />
         </View>
         <View style={styles.cardInfo}>
           <Text variant="titleLarge" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.76} style={styles.cardName}>{name}</Text>
           <Text style={styles.cardMeta} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.72}>{years}+ {t("years")} • {t(skills)}</Text>
           <View style={styles.cardBadges}>
             <Chip compact icon="currency-inr" style={styles.priceChip} textStyle={styles.priceText}>₹{astrologer.pricePerMinute || 25}/min</Chip>
-            <Chip compact icon={astrologer.isOnline === false ? "clock-outline" : "check-circle"} style={styles.statusChip} textStyle={styles.statusText}>
-              {t(astrologer.isOnline === false ? "Offline" : "Online")}
+            <Chip compact icon={online === false ? "clock-outline" : "check-circle"} style={styles.statusChip} textStyle={styles.statusText}>
+              {t(online === false ? "Offline" : "Online")}
             </Chip>
           </View>
         </View>
@@ -183,7 +185,8 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: colors.ink },
   avatarImage: { backgroundColor: colors.surface },
   avatarLabel: { color: colors.lime, fontSize: 24, fontWeight: "900" },
-  onlineDot: { width: 15, height: 15, borderRadius: 8, marginTop: spacing.sm, borderWidth: 2, borderColor: colors.surface },
+  avatarBorder: { position: "absolute", width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: colors.success },
+  onlineDot: { position: "absolute", bottom: 3, right: 11, width: 15, height: 15, borderRadius: 8, borderWidth: 2, borderColor: colors.surface },
   cardInfo: { flex: 1, minWidth: 0, gap: spacing.sm },
   cardName: { color: colors.ink, fontWeight: "900", lineHeight: 30 },
   cardMeta: { color: colors.cocoa, fontSize: 14, lineHeight: 20, fontWeight: "700" },

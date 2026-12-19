@@ -19,6 +19,7 @@ import {
   updateAstrologerProfile
 } from "@/services/astrologer.service";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { selectOnline, useAuthStore } from "@/store/auth.store";
 import { Astrologer } from "@/types/api";
 
 type DocumentTab = "aadhaar" | "certificate" | "education" | "experience";
@@ -131,6 +132,7 @@ export function AstrologerProfileScreen() {
   });
 
   const data = form;
+  const online = useAuthStore(selectOnline) ?? data.online ?? data.isOnline ?? false;
   const name = getProfileName(data);
   const completion = Math.max(0, Math.min(100, Number(data.profileCompletionPercentage || 0)));
   const status = data.profileStatus || "APPROVED";
@@ -243,9 +245,9 @@ export function AstrologerProfileScreen() {
             <View style={styles.availabilityCard}>
               <View>
                 <Text style={styles.smallLabel}>{t("Availability")}</Text>
-                <Text style={styles.statusText}>{data.isOnline === false ? t("Offline") : t("Online")}</Text>
+                <Text style={styles.statusText}>{online ? t("Online") : t("Offline")}</Text>
               </View>
-              <Switch value={data.isOnline !== false} disabled />
+              <Switch value={online} disabled />
             </View>
 
             <View style={styles.statsGrid}>

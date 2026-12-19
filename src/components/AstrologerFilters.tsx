@@ -49,7 +49,7 @@ export function getActiveAstrologerFilterCount(filters: AstrologerFilterState) {
 
 export function getAstrologerFilterOptions(data: Astrologer[]) {
   return {
-    categories: unique(data.flatMap((item) => [item.specialization || "", ...splitAstrologerValues(item.expertise)])),
+    categories: unique(data.flatMap((item) => splitAstrologerValues(item.expertise))),
     languages: unique(data.flatMap(getAstrologerLanguages)),
     locations: unique(data.map((item) => item.city || item.state || "").filter(Boolean))
   };
@@ -57,12 +57,12 @@ export function getAstrologerFilterOptions(data: Astrologer[]) {
 
 export function filterAstrologers(data: Astrologer[], filters: AstrologerFilterState) {
   return data.filter((item) => {
-    const skillText = [item.specialization || "", ...splitAstrologerValues(item.expertise)].join(" ").toLowerCase();
+    const expertise = splitAstrologerValues(item.expertise);
     const languageText = getAstrologerLanguages(item).join(" ").toLowerCase();
     const locationText = [item.city, item.state].filter(Boolean).join(" ").toLowerCase();
 
     return (
-      (filters.category === "All" || skillText.includes(filters.category.toLowerCase())) &&
+      (filters.category === "All" || expertise.some((skill) => skill.toLowerCase() === filters.category.toLowerCase())) &&
       (filters.language === "All" || languageText.includes(filters.language.toLowerCase())) &&
       (filters.location === "All" || locationText.includes(filters.location.toLowerCase())) &&
       matchesExperience(item, filters.experience)
@@ -100,7 +100,7 @@ export function AstrologerFilterModal({
             <Button mode="text" compact onPress={onClose}>{t("Done")}</Button>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
-            <FilterGroup title="Category" options={["All", ...options.categories.slice(0, 8)]} selected={filters.category} onSelect={(category) => update({ category })} />
+            <FilterGroup title="Expertise" options={["All", ...options.categories]} selected={filters.category} onSelect={(category) => update({ category })} />
             <FilterGroup title="Language" options={["All", ...options.languages.slice(0, 8)]} selected={filters.language} onSelect={(language) => update({ language })} />
             <FilterGroup title="Location" options={["All", ...options.locations.slice(0, 8)]} selected={filters.location} onSelect={(location) => update({ location })} />
             <FilterGroup title="Experience" options={experienceFilters} selected={filters.experience} onSelect={(experience) => update({ experience: experience as ExperienceFilter })} />

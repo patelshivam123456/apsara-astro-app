@@ -348,6 +348,7 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
                 const languages = splitAstrologerValues(astrologer.language || astrologer.languagesKnown)
                   .map((language) => ({ hindi: "Hin", english: "Eng" })[language.toLowerCase()] ?? language);
                 const skills = [astrologer.specialization, ...splitAstrologerValues(astrologer.expertise)].filter(Boolean);
+                const online = astrologer.online ?? astrologer.isOnline;
                 const rating = astrologer.averageRating ?? astrologer.rating;
                 const showRating = typeof rating === "number" && rating > 0 && rating <= 5;
                 return (
@@ -358,14 +359,14 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
                       style={({ pressed }) => [styles.expertProfile, pressed && styles.pressed]}
                       onPress={() => router.push(routeId ? `/astrologers/${routeId}` : "/astrologers")}
                     >
-                      <View style={styles.expertPhoto}>
+                      <View style={[styles.expertPhoto, online === true && styles.onlineBorder]}>
                         {profileImage ? (
                           <Image source={{ uri: profileImage }} resizeMode="cover" style={styles.expertAvatarImage} />
                         ) : (
                           <Text style={styles.expertInitial}>{name.trim().charAt(0).toUpperCase() || "A"}</Text>
                         )}
-                        {typeof astrologer.isOnline === "boolean" ? (
-                          <View style={[styles.onlineDot, !astrologer.isOnline && styles.offlineDot]} />
+                        {typeof online === "boolean" ? (
+                          <View style={[styles.onlineDot, !online && styles.offlineDot]} />
                         ) : null}
                         {showRating ? (
                           <View style={styles.ratingBadge}>
@@ -496,11 +497,12 @@ const styles = StyleSheet.create({
   expertCard: { width: 132, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: 12, gap: 6, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
   expertProfile: { flexGrow: 1, gap: 4 },
   expertPhoto: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, marginBottom: 4, backgroundColor: "#F5E4AC", alignItems: "center", justifyContent: "center" },
+  onlineBorder: { borderWidth: 2, borderColor: palette.green },
   expertAvatarImage: { width: "100%", height: "100%", borderRadius: 36 },
   expertInitial: { color: "#621D16", fontSize: 24, fontWeight: "600" },
-  onlineDot: { position: "absolute", top: 0, right: 6, width: 16, height: 16, borderRadius: 8, backgroundColor: palette.green, borderWidth: 1, borderColor: palette.card },
+  onlineDot: { position: "absolute", bottom: 1, right: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: palette.green, borderWidth: 1, borderColor: palette.card },
   offlineDot: { backgroundColor: "#888888" },
-  ratingBadge: { position: "absolute", right: -12, bottom: 0, borderRadius: 9, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FBF1D8" },
+  ratingBadge: { position: "absolute", right: -12, top: 0, borderRadius: 9, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FBF1D8" },
   ratingText: { fontSize: 10, color: palette.ink },
   expertName: { textAlign: "center", fontSize: 14, lineHeight: 18, color: palette.ink, fontWeight: "600" },
   expertRole: { textAlign: "center", fontSize: 12, lineHeight: 16, color: "#621D16", fontWeight: "400" },

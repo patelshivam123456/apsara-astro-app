@@ -142,7 +142,7 @@ export async function generateOtp(username: string, channel: "email" | "mobileNo
   return api.post<ApiResponse>("/authorization/auth/generate-otp", { username: username.trim(), channel });
 }
 
-function buildClientRegisterBody(payload: ClientRegisterPayload) {
+function buildClientRegisterBody(payload: ClientRegisterPayload, phoneKey: "phone" | "mobileNo" = "phone") {
   return {
     username: payload.username.trim(),
     ...(payload.channel === "email" ? { password: payload.password || "" } : {}),
@@ -155,7 +155,7 @@ function buildClientRegisterBody(payload: ClientRegisterPayload) {
       middleName: payload.middleName?.trim() || "",
       lastName: payload.lastName?.trim() || "",
       email: payload.channel === "email" ? payload.username.trim() : "",
-      phone: payload.phone.trim(),
+      [phoneKey]: payload.phone.trim(),
       otp: payload.otp.trim(),
       gender: payload.gender.trim(),
       dateOfBirth: payload.dateOfBirth.trim(),
@@ -186,7 +186,8 @@ function buildClientRegisterBody(payload: ClientRegisterPayload) {
 }
 
 export async function initiateClientSignup(payload: Omit<ClientRegisterPayload, "otp">) {
-  return api.post<ApiResponse>(ENDPOINTS.signUp, buildClientRegisterBody({ ...payload, otp: "" }));
+  const phoneKey = payload.channel === "mobileNo" ? "mobileNo" : "phone";
+  return api.post<ApiResponse>(ENDPOINTS.signUp, buildClientRegisterBody({ ...payload, otp: "" }, phoneKey));
 }
 
 export async function registerClient(payload: ClientRegisterPayload) {

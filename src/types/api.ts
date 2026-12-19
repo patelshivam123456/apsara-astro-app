@@ -115,6 +115,7 @@ export type Astrologer = {
   pricePerMinute?: number;
   rating?: number;
   averageRating?: number;
+  online?: boolean | null;
   isOnline?: boolean;
   roles?: string[] | string;
   authorities?: string[] | string;

@@ -9,8 +9,17 @@ import {
   acceptChat, chatStartKey, endVoiceAppointment, getVoiceCredentials, updateVoiceInvitation
 } from "@/services/voice.service";
 
-type Message = { id: string; text: string; mine: boolean; sentAt: number };
+export type Message = { edited?: boolean; deleted?: boolean; receipt?: "delivered" | "seen"; id: string; text: string; mine: boolean; sentAt: number };
 type Phase = "connecting" | "waiting" | "connected" | "reconnecting" | "ended";
+
+function revise(items: Message[], id: string, mine: boolean, text: string | null) {
+  return items.map((item) => {
+    if (item.mine !== mine || item.id !== id || item.deleted) return item;
+    return text === null
+      ? { ...item, text: "", deleted: true, edited: false }
+      : { ...item, text, edited: true };
+  });
+}
 
 function encode(packet: object) {
   return new TextEncoder().encode(JSON.stringify(packet));
@@ -26,7 +35,36 @@ export function useDirectChat(appointmentId: string, room: string) {
   const [startedAt, setStartedAt] = useState<number>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState("");
+  const [peerTyping, setPeerTyping] = useState(false);
+  const seen = useRef(new Set<string>());
   const sender = useRef<ChatSender | undefined>(undefined);
+  const typing = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const stopTyping = useCallback(() => {
+    if (typing.current === undefined) return;
+    clearInterval(typing.current);
+    typing.current = undefined;
+    void sender.current?.(encode({ type: "consultation-chat-typing", active: false })).catch(() => {});
+  }, []);
+  const notifyTyping = (text: string) => {
+    if (!text.trim() || phase !== "connected") return stopTyping();
+    if (typing.current !== undefined) return;
+    // Refresh before the peer's 3.5 second expiry, even during pauses.
+    const refresh = () => {
+      void sender.current?.(encode({ type: "consultation-chat-typing", active: true })).catch(() => {});
+    };
+    refresh();
+    typing.current = setInterval(refresh, 1500);
+  };
+  function deleteForMe(id: string, mine: boolean) {
+    setMessages((items) => items.filter((item) => item.id !== id || item.mine !== mine));
+  }
+  const markSeen = useCallback((id: string) => {
+    if (!sender.current || seen.current.has(id)) return;
+    const sent = seen.current;
+    sent.add(id);
+    void sender.current(encode({ type: "consultation-chat-receipt", id, status: "seen" }))
+      .catch(() => sent.delete(id));
+  }, []);
   const session = useRef<{ cancel: () => void; remoteEnd: () => void; accepted: (at: number) => void } | null>(null);
 
   useEffect(() => {
@@ -39,12 +77,20 @@ export function useDirectChat(appointmentId: string, room: string) {
     let accepting = false;
     let start: number | undefined;
     let invite: Promise<void> | undefined;
+    let typingExpiry: ReturnType<typeof setTimeout> | undefined;
+    function clearTyping() {
+      clearTimeout(typingExpiry);
+      setPeerTyping(false);
+    }
     const received = new Set<string>();
+    const deleted = new Set<string>();
     const timeout = setTimeout(() => finish(true, "No response. The chat request expired."), 120_000);
 
     function finish(notify: boolean, reason = "") {
       if (signal.aborted) return;
       clearTimeout(timeout);
+      stopTyping();
+      clearTimeout(typingExpiry);
       sender.current = undefined;
       controller.abort();
       setPhase("ended");
@@ -72,6 +118,8 @@ export function useDirectChat(appointmentId: string, room: string) {
     function update() {
       if (signal.aborted) return;
       if (!joined || !peer) {
+        clearTyping();
+        stopTyping();
         setPhase(start ? "reconnecting" : joined ? "waiting" : "connecting");
         return;
       }
@@ -128,8 +176,39 @@ export function useDirectChat(appointmentId: string, room: string) {
           try {
             const packet = JSON.parse(new TextDecoder().decode(bytes));
             if (packet?.type === "consultation-chat-start") return accepted(packet.startedAt);
+            if (packet?.type === "consultation-chat-typing") {
+              clearTimeout(typingExpiry);
+              const active = joined && peer && packet.active === true;
+              setPeerTyping(active);
+              if (active) typingExpiry = setTimeout(clearTyping, 3500);
+              return;
+            }
+            if (packet?.type === "consultation-chat-change") {
+              const { id, key, action } = packet;
+              // Older mobile clients send a key and use null text for deletion.
+              const keyed = typeof key === "string" && key.length <= 64;
+              if (!received.has(id) || !(action === "delete" || action === "edit" ||
+                  (action === undefined && keyed))) return;
+              const text = action === "delete" ? null : packet.text;
+              if (text === null) {
+                if (action === "edit") return;
+                deleted.add(id);
+              } else if (deleted.has(id) || typeof text !== "string" || !text.trim()) return;
+              setMessages((items) => revise(items, id, false, text));
+              if (keyed) void sender.current?.(encode({ type: "consultation-chat-change-ack", key })).catch(() => {});
+              return;
+            }
+            if (packet?.type === "consultation-chat-receipt") {
+              const { id, status } = packet;
+              if (typeof id !== "string" || (status !== "delivered" && status !== "seen")) return;
+              setMessages((items) => items.map((item) =>
+                item.mine && item.id === id && item.receipt !== "seen" ? { ...item, receipt: status } : item
+              ));
+              return;
+            }
             if (packet?.type !== "consultation-chat-message" || typeof packet.id !== "string" ||
                 typeof packet.text !== "string" || !packet.text.trim() || received.has(packet.id)) return;
+            clearTyping();
             received.add(packet.id);
             const message = { id: packet.id, text: packet.text, sentAt: Date.now(), mine: false };
             setMessages((items) => [...items, message]);
@@ -152,7 +231,7 @@ export function useDirectChat(appointmentId: string, room: string) {
         else controller.abort();
       }
     };
-  }, [appointmentId, room, personId, isAstrologer, queryClient]);
+  }, [appointmentId, room, personId, isAstrologer, queryClient, stopTyping]);
 
   useEffect(() => {
     if (acceptedAt) session.current?.accepted(acceptedAt);
@@ -176,14 +255,42 @@ export function useDirectChat(appointmentId: string, room: string) {
       return false;
     }
     try {
-      await sender.current(bytes);
+      stopTyping();
+      // A peer can acknowledge the message before the local send resolves.
       setMessages((items) => [...items, { id, text, sentAt, mine: true }]);
+      await sender.current(bytes);
       setError("");
       return true;
     } catch {
+      setMessages((items) => items.filter((item) => !item.mine || item.id !== id));
       setError("Message not sent. Please try again.");
       return false;
     }
   };
-  return { phase, startedAt, messages, error, cancel, send };
+  async function changeMessage(id: string, replacement: string | null) {
+    const transmit = sender.current;
+    if (phase !== "connected" || !transmit ||
+        !messages.some((item) => item.mine && item.id === id && !item.deleted)) return false;
+    const text = replacement === null ? null : replacement.trim();
+    if (text === "") return false;
+    const key = Date.now() + "-" + Math.random().toString(36).slice(2);
+    const action = text === null ? "delete" : "edit";
+    const bytes = encode({ type: "consultation-chat-change", id, key, action, text });
+    if (bytes.length > 1024) {
+      setError("Message too long. Send it in smaller parts.");
+      return false;
+    }
+    // Web clients apply the change without sending an acknowledgement.
+    try {
+      await transmit(bytes);
+      setMessages((items) => revise(items, id, true, text));
+      setError("");
+      return true;
+    } catch {
+      setError("Could not send the change. Please try again.");
+      return false;
+    }
+  }
+
+  return { phase, startedAt, messages, error, cancel, send, changeMessage, deleteForMe, peerTyping, notifyTyping, stopTyping, markSeen };
 }

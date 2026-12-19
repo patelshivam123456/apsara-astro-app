@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useWalletAccess } from "@/hooks/useWalletBalance";
-import { useAuthStore } from "@/store/auth.store";
+import { selectOnline, useAuthStore } from "@/store/auth.store";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -46,6 +46,9 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
   const roles = useAuthStore((state) => state.roles);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const walletAccess = useWalletAccess();
+  const online = useAuthStore(selectOnline);
+  const statusPending = useAuthStore((state) => state.statusPending);
+  const setOnline = useAuthStore((state) => state.setOnline);
   const signOut = useAuthStore((state) => state.signOut);
   const { t } = useTranslation();
   const mobile = useMemo(() => {
@@ -100,6 +103,24 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
               </View>
               <MaterialCommunityIcons name="pencil-outline" size={18} color={palette.green} />
             </Pressable>
+          ) : null}
+
+          {isLoggedIn && roles.includes("ROLE_ASTROLOGER") ? (
+            <View style={styles.drawerHead}>
+              <MaterialCommunityIcons name="circle" size={14} color={online ? palette.green : "#888888"} />
+              <View style={styles.drawerTitle}>
+                <Text style={styles.drawerName}>{t(online ? "Online" : "Offline")}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={t("Availability")}
+                value={online === true}
+                disabled={statusPending}
+                trackColor={{ true: palette.green }}
+                onValueChange={(status) => setOnline(status).catch(() => {
+                  Alert.alert(t("Availability"), t("Could not update availability. Please try again."));
+                })}
+              />
+            </View>
           ) : null}
 
           <DrawerGroup title="Explore" items={walletAccess ? drawerItems : drawerItems.filter(([label]) => label !== "Wallet")} onClose={onClose} />

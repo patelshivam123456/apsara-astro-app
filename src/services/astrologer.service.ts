@@ -5,13 +5,25 @@ import { ApiResponse, Astrologer, ClientProfile } from "@/types/api";
 
 export async function getAstrologers() {
   const response = await api.get<ApiResponse<Astrologer[]>>(ENDPOINTS.astrologers);
-  return (response as unknown as ApiResponse<Astrologer[]>).data || [];
+  const astrologers = (response as unknown as ApiResponse<Astrologer[]>).data || [];
+  return astrologers.map((item) =>
+    item.online === null ? { ...item, online: false, isOnline: false } : item
+  );
 }
 
 export async function getAstrologerById(publicId: string) {
   const astrologers = await getAstrologers();
   const decodedId = decodeURIComponent(publicId);
   return astrologers.find((item) => item.publicId === decodedId || item.userId === decodedId || item.email === decodedId);
+}
+
+export async function updateOnlineStatus(astrologerId: string, status: boolean) {
+  if (!astrologerId) throw new Error("Missing astrologer ID");
+  const result = await api.patch<ApiResponse, ApiResponse>(ENDPOINTS.updateOnlineStatus, null, {
+    params: { astrologerId, status },
+    timeout: 5000
+  });
+  if (result?.success === false) throw new Error(result.message || "Could not update availability");
 }
 
 export async function getAstrologerProfile() {

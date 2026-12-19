@@ -1,6 +1,8 @@
 import { create } from "zustand";
 
-import { loadSessionProfile, login as loginRequest, logout as logoutRequest } from "@/services/auth.service";
+import { updateOnlineStatus } from "@/services/astrologer.service";
+import { getUserPublicId } from "@/utils/user";
+import { ASTROLOGER_ROLE, loadSessionProfile, login as loginRequest, logout as logoutRequest } from "@/services/auth.service";
 import { clearSecureTokens, getAccessToken, getStoredClaims, setStoredClaims } from "@/services/storage";
 import { ClientProfile, Astrologer, TokenClaims } from "@/types/api";
 import { decodeAccessToken, normalizeRoles } from "@/utils/jwt";
@@ -13,6 +15,8 @@ type AuthState = {
   accessToken: string | null;
   user: AuthUser;
   roles: string[];
+  statusPending: boolean;
+  setOnline: (status: boolean) => Promise<void>;
   signIn: (username: string, password: string, channel?: "email" | "mobileNo", otp?: string) => Promise<void>;
   acceptSignupSession: (accessToken: string, claims: TokenClaims | null, signupProfile?: ClientProfile) => Promise<void>;
   restoreSession: () => Promise<void>;
@@ -35,7 +39,40 @@ function profileFromClaims(claims: TokenClaims | null, username = ""): ClientPro
   };
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export function selectOnline(state: AuthState) {
+  const profile = state.user as Astrologer | null;
+  return profile?.online ?? profile?.isOnline;
+}
+
+let signingOut = false;
+let pendingStatus: Promise<void> | undefined;
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  statusPending: false,
+  async setOnline(status) {
+    const { roles, user, accessToken } = get();
+    if (!roles.includes(ASTROLOGER_ROLE) || signingOut) return;
+    const id = user?.publicId || getUserPublicId(user, accessToken);
+    // Serialize transitions so a slow background request cannot overwrite a resume.
+    const send = async () => {
+      if (signingOut || get().accessToken !== accessToken) return;
+      await updateOnlineStatus(id, status);
+      if (get().accessToken === accessToken) {
+        set({ user: { ...get().user, online: status, isOnline: status } });
+      }
+    };
+    const request = pendingStatus ? pendingStatus.then(send, send) : send();
+    pendingStatus = request;
+    set({ statusPending: true });
+    try {
+      await request;
+    } finally {
+      if (pendingStatus === request) {
+        pendingStatus = undefined;
+        set({ statusPending: false });
+      }
+    }
+  },
   isLoggedIn: false,
   isAuthLoaded: false,
   accessToken: null,
@@ -102,10 +139,21 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
   async signOut() {
+    signingOut = true;
     try {
+      const { roles, user, accessToken } = get();
+      if (roles.includes(ASTROLOGER_ROLE)) {
+        await pendingStatus?.catch(() => undefined);
+        set({ statusPending: true });
+        const id = user?.publicId || getUserPublicId(user, accessToken);
+        await updateOnlineStatus(id, false).catch(() => {
+          console.warn("Could not set astrologer offline before logout");
+        });
+      }
       await logoutRequest();
     } finally {
-      set({ isLoggedIn: false, isAuthLoaded: true, accessToken: null, user: null, roles: [] });
+      signingOut = false;
+      set({ statusPending: false, isLoggedIn: false, isAuthLoaded: true, accessToken: null, user: null, roles: [] });
     }
   },
   setUser(user) {
@@ -116,5 +164,5 @@ export const useAuthStore = create<AuthState>((set) => ({
 function hasProfileIdentity(user: AuthUser): user is Exclude<AuthUser, null> {
   if (!user) return false;
   const value = user as ClientProfile & Astrologer;
-  return !!(value.firstName || value.fullName || value.displayName || value.email || value.mobileNo || value.phone);
+  return !!(value.publicId || value.firstName || value.fullName || value.displayName || value.email || value.mobileNo || value.phone);
 }

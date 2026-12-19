@@ -158,7 +158,10 @@ export function createPaymentInitiatePayload(
 }
 
 export async function initiateSubscriptionPayment(payload: PaymentInitiatePayload) {
-  const response = await transactionApi.post<unknown, unknown>(ENDPOINTS.paymentInitiate, payload);
+  const response = await transactionApi.post<unknown, unknown>(ENDPOINTS.paymentInitiate, {
+    ...payload,
+    ...(Platform.OS === "android" || Platform.OS === "ios" ? { sourcePlatform: Platform.OS } : {})
+  });
   assertSuccessfulPaymentResponse(response, "Payment initiation failed.");
 
   const transactionId = getFirstString(response, [
