@@ -1,5 +1,6 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useState } from "react";
-import { ImageBackground, StyleSheet, View } from "react-native";
+import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Button, Text } from "react-native-paper";
 
@@ -26,6 +27,7 @@ const slides = [
 ];
 
 export function OnboardingScreen() {
+  const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
   const slide = slides[index];
@@ -45,7 +47,7 @@ export function OnboardingScreen() {
   return (
     <ImageBackground source={require("@/assets/Astro_Banner.jpg")} resizeMode="cover" style={styles.bg}>
       <View style={styles.overlay} />
-      <View style={styles.content}>
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.content}>
         <View style={styles.brand}>
           <Text variant="labelLarge" style={styles.brandText}>ApsraAstro</Text>
           <Text variant="bodySmall" style={styles.progress}>{progress}</Text>
@@ -63,7 +65,7 @@ export function OnboardingScreen() {
           {!isLast ? <Button mode="text" textColor={colors.surface} onPress={complete}>{t("Skip")}</Button> : <View />}
           <Button mode="contained" buttonColor={colors.lime} textColor={colors.ink} onPress={next}>{t(slide.button)}</Button>
         </View>
-      </View>
+      </ScrollView>
     </ImageBackground>
   );
 }
@@ -71,7 +73,7 @@ export function OnboardingScreen() {
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(33, 23, 4, 0.56)" },
-  content: { flex: 1, padding: spacing.xl, justifyContent: "space-between" },
+  content: { flexGrow: 1, padding: spacing.xl, justifyContent: "space-between" },
   brand: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   brandText: { color: colors.lime, fontWeight: "800" },
   progress: { color: colors.surface },

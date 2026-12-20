@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePathname } from "expo-router";
 import { Button, Text } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments";
+import { useVoiceCallStore, type VoiceCallParams, type VoiceCallSession } from "@/store/voiceCall.store";
 import { loadAgora } from "@/services/agora";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { endVoiceAppointment, getVoiceCredentials, updateVoiceInvitation } from "@/services/voice.service";
@@ -18,14 +20,42 @@ import { endVoiceAppointment, getVoiceCredentials, updateVoiceInvitation } from 
 type CallState = "connecting" | "waiting" | "connected" | "reconnecting" | "ended" | "failed";
 
 export function VoiceCallScreen() {
-  const { room, name, image, invite, appointmentId, direct } = useLocalSearchParams<{ room?: string; name?: string; image?: string; invite?: string; appointmentId?: string; direct?: string }>();
-  const { personId, isAstrologer } = useVoiceIdentity();
-  return <VoiceRoom key={JSON.stringify([personId, room])} personId={personId} room={room} name={name} image={image} invite={invite} appointmentId={appointmentId || invite} direct={direct === "1"} role={isAstrologer ? "astrologer" : "client"} />;
+  const { room, name, image, invite, appointmentId, direct } = useLocalSearchParams<VoiceCallParams>();
+  const { personId } = useVoiceIdentity();
+  useLayoutEffect(() => {
+    useVoiceCallStore.getState().open({ personId, params: { room, name, image, invite, appointmentId, direct } });
+  }, [personId, room, name, image, invite, appointmentId, direct]);
+  return <View style={styles.safe} />;
 }
 
-function VoiceRoom({ personId, room, name, image, invite, appointmentId, direct, role }: {
-  personId: string; room?: string; name?: string; image?: string; invite?: string; appointmentId?: string; direct: boolean; role: "client" | "astrologer";
+// Keep the RTC engine mounted independently of the navigation stack.
+export function VoiceCallHost() {
+  const session = useVoiceCallStore(state => state.session);
+  const { personId, isAstrologer } = useVoiceIdentity();
+  const visible = usePathname() === "/voice-call";
+
+  useEffect(() => {
+    if (session && session.personId !== personId) useVoiceCallStore.getState().close(session);
+  }, [session, personId]);
+
+  if (!session || session.personId !== personId) return null;
+  return <VoiceRoom session={session} visible={visible} role={isAstrologer ? "astrologer" : "client"} />;
+}
+
+function VoiceRoom({ session, visible, role }: {
+  session: VoiceCallSession;
+  visible: boolean;
+  role: "client" | "astrologer";
 }) {
+  const { personId, params } = session;
+  const { room, name, image, invite } = params;
+  const appointmentId = params.appointmentId || invite;
+  const direct = params.direct === "1";
+  const insets = useSafeAreaInsets();
+  const close = useVoiceCallStore(state => state.close);
+  const visibleRef = useRef(visible);
+  useLayoutEffect(() => { visibleRef.current = visible; }, [visible]);
+  const pageRefresh = usePageRefresh({ queries: ["voice-appointments"] });
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const engineRef = useRef<IRtcEngine | null>(null);
@@ -264,6 +294,15 @@ function VoiceRoom({ personId, room, name, image, invite, appointmentId, direct,
   const finished = state === "failed" || state === "ended";
   const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
 
+  useEffect(() => {
+    if (!visible && (finished || startedAt === null)) close(session);
+  }, [visible, finished, startedAt, close, session]);
+
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/voice-history");
+  }
+
   async function leaveCall() {
     if (ending.current) return;
 
@@ -288,13 +327,28 @@ function VoiceRoom({ personId, room, name, image, invite, appointmentId, direct,
       }
     }
 
-    if (router.canGoBack()) router.back();
-    else router.replace("/voice-history");
+    if (useVoiceCallStore.getState().session !== session) return;
+    close(session);
+    if (visibleRef.current) goBack();
+  }
+
+  if (!visible) {
+    if (finished || startedAt === null) return null;
+    return (
+      <Button mode="contained" icon="phone" buttonColor={colors.success}
+        style={[styles.banner, { bottom: insets.bottom + 80 }]}
+        onPress={() => router.navigate({ pathname: "/voice-call", params })}>
+        {t("Return to call")} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+      </Button>
+    );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
+    <SafeAreaView style={[styles.safe, StyleSheet.absoluteFill]}>
+      {startedAt !== null && !finished && (
+        <Button style={styles.minimize} icon="arrow-left" onPress={goBack}>{t("Back")}</Button>
+      )}
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.content}>
         <VoiceProfileAvatar name={name || t("Voice Call")} image={image} size={86} />
         <Text variant="headlineSmall">{name || t("Voice Call")}</Text>
         <Text accessibilityLiveRegion="polite">{t(status[state])}</Text>
@@ -336,14 +390,16 @@ function VoiceRoom({ personId, room, name, image, invite, appointmentId, direct,
             {t(finished ? "Back" : "End Call")}
           </Button>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  banner: { position: "absolute", right: spacing.lg, elevation: 6 },
+  minimize: { alignSelf: "flex-start", margin: spacing.sm },
   safe: { flex: 1, backgroundColor: colors.cream },
-  content: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, gap: spacing.md },
+  content: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, gap: spacing.md },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.md },
   muteNotice: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
   error: { color: colors.danger, textAlign: "center" }

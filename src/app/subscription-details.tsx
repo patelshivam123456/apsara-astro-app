@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -15,6 +16,7 @@ export default function SubscriptionDetailsScreen() {
   const token = useAuthStore((state) => state.accessToken);
   const userPublicId = getUserPublicId(user, token);
   const { data, isPending, isError, refetch } = useSubscriptionAccess(userPublicId);
+  const pageRefresh = usePageRefresh({ onRefresh: () => refetch(), disabled: !userPublicId });
   const plan = data?.plan;
 
 
@@ -24,7 +26,7 @@ export default function SubscriptionDetailsScreen() {
         <Button icon="arrow-left" onPress={() => router.canGoBack() ? router.back() : router.replace("/subscription-plan")}>Back</Button>
         <Text variant="titleLarge">Plan Details</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.content}>
         {isPending ? <Text>Loading plan details…</Text> : isError ? (
           <><Text>Unable to load plan details.</Text><Button onPress={() => void refetch()}>Retry</Button></>
         ) : <>

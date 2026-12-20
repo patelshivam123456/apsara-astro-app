@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -45,6 +46,9 @@ export function MobileNumerologyScreen() {
     [dob, fullName, mobileNumber]
   );
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     let mounted = true;
 
@@ -83,10 +87,14 @@ export function MobileNumerologyScreen() {
     return () => {
       mounted = false;
     };
-  }, [dob, fullName, gender, hasMobileNumber, language, mobileNumber, payload, personBDob, personBFullName, personBGender]);
+  }, [refreshVersion, dob, fullName, gender, hasMobileNumber, language, mobileNumber, payload, personBDob, personBFullName, personBGender]);
 
   if (loading) return <LoadingState label="Loading mobile numerology" />;
-  if (error && !report) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !report) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
   const tx = t;
 
 
@@ -97,7 +105,7 @@ export function MobileNumerologyScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
         <NumerologyCalculationTabs
           active="mobile-numerology"
           fullName={fullName}

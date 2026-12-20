@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -76,8 +77,11 @@ export function MatchMakingPdfScreen() {
   const errors = useMemo(() => validate(form, selectedPlaces), [form, selectedPlaces]);
   const canSubmit = Object.keys(errors).length === 0 && !submitting;
 
-  useEffect(() => loadPlaceSuggestions("p1", form.p1.place, selectedPlaces.p1), [form.p1.place, selectedPlaces.p1]);
-  useEffect(() => loadPlaceSuggestions("p2", form.p2.place, selectedPlaces.p2), [form.p2.place, selectedPlaces.p2]);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ onRefresh: () => setRefreshVersion(value => value + 1) });
+
+  useEffect(() => loadPlaceSuggestions("p1", form.p1.place, selectedPlaces.p1), [form.p1.place, selectedPlaces.p1, refreshVersion]);
+  useEffect(() => loadPlaceSuggestions("p2", form.p2.place, selectedPlaces.p2), [form.p2.place, selectedPlaces.p2, refreshVersion]);
 
   const loadPlaceSuggestions = (personKey: PersonKey, placeValue: string, selectedPlace: GeoLocationPlace | null) => {
     const query = placeValue.trim();
@@ -195,7 +199,7 @@ export function MatchMakingPdfScreen() {
         <LanguageSelector />
       </View>
 
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={styles.formScroller}
         contentContainerStyle={styles.content}
         enableOnAndroid

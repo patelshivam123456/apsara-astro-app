@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -7,8 +8,8 @@ import { Button, Text, TextInput } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
-import { LanguageSelector } from "@/components/LanguageSelector";
-import { colors, spacing } from "@/constants/theme";
+import { KundaliBanner, KundaliHeader } from "@/components/KundaliHeader";
+import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import {
@@ -17,6 +18,7 @@ import {
   getGeolocationPlaces,
   KundaliBasicPayload
 } from "@/services/kundali.service";
+import { useAuthStore } from "@/store/auth.store";
 import { useKundaliStore } from "@/store/kundali.store";
 
 const genders = ["male", "female"] as const;
@@ -51,6 +53,7 @@ const initialForm: FormState = {
 export function KundaliPdfScreen() {
   const { language, t } = useTranslation();
   const setResult = useKundaliStore((state) => state.setResult);
+  const signedIn = useAuthStore(state => state.isLoggedIn);
   const [form, setForm] = useState<FormState>(initialForm);
   const [selectedPlace, setSelectedPlace] = useState<GeoLocationPlace | null>(null);
   const [places, setPlaces] = useState<GeoLocationPlace[]>([]);
@@ -65,6 +68,9 @@ export function KundaliPdfScreen() {
 
   const errors = useMemo(() => validate(form, selectedPlace), [form, selectedPlace]);
   const canSubmit = Object.keys(errors).length === 0 && !submitting;
+
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ onRefresh: () => setRefreshVersion(value => value + 1) });
 
   useEffect(() => {
     const query = form.place.trim();
@@ -85,7 +91,7 @@ export function KundaliPdfScreen() {
     }, 350);
 
     return () => clearTimeout(timeout);
-  }, [form.place, selectedPlace?.placeName]);
+  }, [form.place, selectedPlace?.placeName, refreshVersion]);
 
   const update = (key: keyof FormState, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -140,17 +146,9 @@ export function KundaliPdfScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <Button mode="text" icon="arrow-left" compact style={styles.headerAction} onPress={() => router.back()}>
-          {t("Back")}
-        </Button>
-        <Text variant="titleMedium" style={styles.headerTitle} numberOfLines={1}>
-          {t("Kundali")}
-        </Text>
-        <LanguageSelector />
-      </View>
+      <KundaliHeader />
 
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={styles.formScroller}
         contentContainerStyle={styles.content}
         enableOnAndroid
@@ -159,16 +157,14 @@ export function KundaliPdfScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text variant="headlineSmall" style={styles.heroTitle} numberOfLines={2}>
-            {t("Free Kundali Online By Date of Birth")}
-          </Text>
-          <Text style={styles.heroSubtitle}>{t("Get an instant & accurate Janam Kundli")}</Text>
-        </View>
+        <KundaliBanner
+          title={t("Free Janam Kundali")}
+          subtitle={t("Enter your birth details to create your chart.")}
+        />
 
         <View style={styles.kundliGrid}>
           <View style={styles.formCard}>
-            <Text style={styles.cardTitle}>{t("New Kundli")}</Text>
+            <Text style={styles.cardTitle}>{t("Birth details")}</Text>
 
             <View style={styles.twoColumnRow}>
               <View style={styles.column}>
@@ -189,9 +185,12 @@ export function KundaliPdfScreen() {
                     {genders.map((gender) => (
                       <Pressable
                         key={gender}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: form.gender === gender }}
                         style={[styles.genderButton, form.gender === gender && styles.genderButtonActive]}
                         onPress={() => update("gender", gender)}
                       >
+                        <MaterialCommunityIcons name={gender === "male" ? "gender-male" : "gender-female"} size={18} color={palette.ink} />
                         <Text style={[styles.genderText, form.gender === gender && styles.genderTextActive]}>{t(titleCase(gender))}</Text>
                       </Pressable>
                     ))}
@@ -219,7 +218,7 @@ export function KundaliPdfScreen() {
                   icon="clock-outline"
                   label="Birth Time"
                   value={formatDisplayTime(form)}
-                  placeholder="Select time, e.g. 10:30 AM"
+                  placeholder="Select time"
                   error={submitted && Boolean(errors.hour || errors.min || errors.sec)}
                   onPress={() => { Keyboard.dismiss(); setPickerValue(parseFormTime(form)); setShowDatePicker(false); setShowTimePicker(true); }}
                 />
@@ -278,19 +277,21 @@ export function KundaliPdfScreen() {
             ) : null}
 
             {submitError ? <Text style={styles.errorText}>{t(submitError)}</Text> : null}
-            <Button mode="contained" icon="arrow-right" loading={submitting} disabled={!canSubmit && submitted} onPress={submit} style={styles.submitButton} contentStyle={styles.submitContent}>
-              {t("Generate Kundli")}
+            <Button mode="contained" icon="arrow-right" buttonColor={palette.green} textColor="#FFFFFF" loading={submitting} disabled={!canSubmit && submitted} onPress={submit} style={styles.submitButton} contentStyle={styles.submitContent}>
+              {t("Generate Kundali")}
             </Button>
           </View>
 
-          <View style={styles.savedCard}>
-            <Text style={styles.cardTitle}>{t("Saved Kundli")}</Text>
-            <View style={styles.savedBox}>
-              <Text style={styles.savedIcon}>⌾</Text>
-              <Text style={styles.muted}>{t("Please log in to see your saved horoscopes")}</Text>
-              <Button mode="outlined" compact>{t("Login")}</Button>
+          {!signedIn && (
+            <View style={styles.savedCard}>
+              <MaterialCommunityIcons name="bookmark-multiple-outline" size={24} color={colors.amber} />
+              <View style={styles.savedCopy}>
+                <Text style={styles.savedTitle}>{t("Saved Kundali")}</Text>
+                <Text style={styles.muted}>{t("Please log in to see your saved horoscopes")}</Text>
+              </View>
+              <Button compact textColor={palette.green} onPress={() => router.push("/(auth)/login")}>{t("Login")}</Button>
             </View>
-          </View>
+          )}
         </View>
       </KeyboardAwareScrollView>
       {Platform.OS === "ios" ? (
@@ -360,6 +361,10 @@ function LabeledInput({
         onChangeText={onChangeText}
         mode="outlined"
         error={error}
+        left={<TextInput.Icon icon={label === "Name" ? "account-outline" : "map-marker-outline"} color={colors.amber} />}
+        textColor={palette.ink}
+        outlineColor={colors.border}
+        activeOutlineColor={palette.green}
         right={right}
         outlineStyle={styles.inputOutline}
         style={styles.input}
@@ -488,10 +493,7 @@ function inRange(value: string, min: number, max: number) {
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fbfbef" },
-  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 28, color: colors.ink, fontWeight: "800", textAlign: "center" },
+  root: { flex: 1, backgroundColor: palette.background[1] },
   pickerOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
   pickerSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%", paddingBottom: spacing.sm },
   pickerToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
@@ -499,39 +501,36 @@ const styles = StyleSheet.create({
   pickerBody: { padding: spacing.sm },
   iosPicker: { width: "100%" },
   formScroller: { flex: 1 },
-  content: { alignSelf: "center", width: "100%", maxWidth: 1160, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
-  hero: { alignItems: "center", gap: spacing.xs },
-  heroTitle: { color: colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
-  heroSubtitle: { color: colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  kundliGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, alignItems: "stretch" },
-  formCard: { flex: 1.05, minWidth: 310, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
-  savedCard: { flex: 1, minWidth: 310, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md },
-  savedBox: { flex: 1, minHeight: 230, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.lg },
-  savedIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#fffef5", color: colors.cocoa, fontSize: 28, lineHeight: 42, textAlign: "center" },
-  cardTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
+  content: { alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 48, gap: spacing.lg },
+  kundliGrid: { gap: spacing.lg },
+  formCard: { borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: spacing.lg, gap: spacing.md },
+  savedCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 20, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, padding: spacing.md },
+  savedCopy: { flex: 1, gap: 3 },
+  savedTitle: { color: palette.ink, fontSize: 15, fontWeight: "700" },
+  cardTitle: { color: "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
   twoColumnRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  column: { flex: 1, minWidth: 210, gap: spacing.xs },
+  column: { flexGrow: 1, flexBasis: 210, minWidth: 0, gap: spacing.xs },
   fieldBlock: { gap: spacing.xs },
-  fieldLabel: { color: colors.cocoa, fontSize: 12, lineHeight: 15, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
+  fieldLabel: { color: palette.ink, fontSize: 14, lineHeight: 20, fontWeight: "600" },
   required: { color: colors.danger },
   input: { backgroundColor: colors.surface },
-  inputOutline: { borderRadius: 8, borderColor: colors.border },
-  pickerField: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
+  inputOutline: { borderRadius: 14 },
+  pickerField: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
   pickerIcon: { width: 20, textAlign: "center" },
   pickerFieldError: { borderColor: colors.danger },
   pickerText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
   placeholderText: { color: colors.cocoa, fontSize: 12, fontWeight: "600" },
   genderRow: { flexDirection: "row", gap: spacing.sm },
-  genderButton: { flex: 1, minHeight: 43, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  genderButtonActive: { borderColor: colors.lime, backgroundColor: colors.lime },
-  genderText: { color: colors.ink, fontWeight: "800" },
-  genderTextActive: { color: colors.ink },
-  suggestions: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
+  genderButton: { flex: 1, minHeight: 48, flexDirection: "row", gap: 4, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  genderButtonActive: { borderColor: "#E87900", backgroundColor: "#FFE4A3" },
+  genderText: { color: palette.ink, fontWeight: "500" },
+  genderTextActive: { color: "#713508", fontWeight: "700" },
+  suggestions: { borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
   suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
   suggestionTitle: { color: colors.ink, fontWeight: "800" },
-  muted: { color: colors.cocoa },
+  muted: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   fieldError: { color: colors.danger, fontSize: 12, fontWeight: "700" },
   errorText: { color: colors.danger, fontWeight: "700" },
-  submitButton: { alignSelf: "center", minWidth: 190, borderRadius: 24, marginTop: spacing.sm },
+  submitButton: { borderRadius: 15, marginTop: spacing.sm },
   submitContent: { minHeight: 48, flexDirection: "row-reverse" }
 });

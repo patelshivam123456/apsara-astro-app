@@ -46,6 +46,8 @@ export function useNumerologyReport({
 
   const payload = useMemo(() => ({ dob, fullName, gender }), [dob, fullName, gender]);
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+
   useEffect(() => {
     let mounted = true;
     async function loadReport() {
@@ -93,7 +95,7 @@ export function useNumerologyReport({
       mounted = false;
       matrixRequestId.current += 1;
     };
-  }, [currentYear, dob, language, payload]);
+  }, [refreshVersion, currentYear, dob, language, payload]);
 
   const refreshMatrix = async () => {
     const from = Number(fromYear);
@@ -119,6 +121,7 @@ export function useNumerologyReport({
     currentSectorEffects,
     error,
     fromYear,
+    reload: () => setRefreshVersion(value => value + 1),
     loading,
     loShu,
     matrix,

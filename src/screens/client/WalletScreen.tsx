@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -40,7 +40,6 @@ function WalletRecharge() {
   const amountInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [amount, setAmount] = useState("100");
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
   const submitting = useRef(false);
   const paise = Math.round(Number(amount) * 100);
   const validAmount = amountPattern.test(amount) && Number.isSafeInteger(paise) && paise > 0;
@@ -53,7 +52,6 @@ function WalletRecharge() {
 
     submitting.current = true;
     setPending(true);
-    setNotice(undefined);
     try {
       ensureRazorpayCheckoutAvailable();
       const order = await initiateWalletRecharge(paise / 100);
@@ -64,18 +62,14 @@ function WalletRecharge() {
         user: { name, email: user?.email, contact: getUserContact(user) }
       });
 
-      try {
-        await acknowledgeWalletRecharge(order, payment);
-        setNotice({ message: t("Wallet recharge confirmed.") });
-      } catch {
-        setNotice({
-          message: t("Payment confirmation is pending. Check your wallet balance before retrying."),
-          error: true
-        });
-      }
+      const result = await acknowledgeWalletRecharge(order, payment).catch(() => "pending");
       void balance.refetch();
+      router.push({ pathname: "/wallet-result", params: { result, amount: String(order.amount), transactionId: order.transactionId } });
     } catch (error) {
-      setNotice({ message: getPaymentErrorMessage(error, t("Unable to complete wallet checkout.")), error: true });
+      router.push({
+        pathname: "/wallet-result",
+        params: { result: "failed", message: getPaymentErrorMessage(error, t("Unable to complete wallet checkout.")) }
+      });
     } finally {
       submitting.current = false;
       setPending(false);
@@ -116,10 +110,21 @@ function WalletRecharge() {
             <MaterialCommunityIcons name="chat-outline" size={22} color={palette.ink} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={{ flex: 1 }}
+          alwaysBounceVertical
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl refreshing={balance.isRefetching} onRefresh={() => void balance.refetch()} />
+          }
+        >
           {balance.isError && balance.data === undefined && (
             <Text style={styles.error}>{t("Unable to load wallet balance.")}</Text>
           )}
+          <Button icon="history" onPress={() => router.push("/wallet-history")}>
+            {t("Subscription & Wallet History")}
+          </Button>
           <Text style={styles.amountLabel}>{t("Enter Amount here")}</Text>
           <View style={styles.amountRow}>
             <TextInput
@@ -177,11 +182,6 @@ function WalletRecharge() {
           {!!amount && !validAmount && (
             <Text style={styles.error}>{t("Enter a positive amount with up to two decimal places.")}</Text>
           )}
-          {notice && (
-            <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.notice}>
-              {notice.message}
-            </Text>
-          )}
           <Button
             mode="contained"
             buttonColor="#F6E11C"
@@ -235,5 +235,4 @@ const styles = StyleSheet.create({
   proceedContent: { minHeight: 54 },
   proceedLabel: { fontSize: 18 },
   error: { color: colors.danger },
-  notice: { color: colors.success }
 });

@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,6 +27,7 @@ export function PersonalityDestinyScreen() {
     activeTab,
     language
   });
+  const pageRefresh = usePageRefresh({ busy: detailsLoading, onRefresh: retry });
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -49,7 +51,7 @@ export function PersonalityDestinyScreen() {
           ))}
         </View>
         </View>
-<ScrollView style={styles.scroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+<ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
         {detailsLoading ? <LoadingState label={`Loading ${activeTab.toLowerCase()} details`} /> : null}
         {error && !detailsLoading ? <ErrorState message={error} onRetry={retry} /> : null}
         {!detailsLoading && !error && currentDetails ? (

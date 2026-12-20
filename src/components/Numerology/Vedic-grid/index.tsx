@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -67,6 +68,9 @@ export function VedicGridScreen() {
   const [error, setError] = useState<string | null>(null);
   const currentVedicGrid = currentVedicData?.currentVedicGrid;
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     let mounted = true;
 
@@ -106,10 +110,14 @@ export function VedicGridScreen() {
     return () => {
       mounted = false;
     };
-  }, [language, payload]);
+  }, [refreshVersion, language, payload]);
 
   if (loading) return <LoadingState label="Loading vedic grid" />;
-  if (error && !vedicGrid) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !vedicGrid) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={[styles.safe, vedicStyles.screenBackground]}>
@@ -118,7 +126,7 @@ export function VedicGridScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView
+      <ScrollView {...pageRefresh}
         style={[styles.scroll, vedicStyles.screenBackground]}
         contentContainerStyle={[styles.resultContent, vedicStyles.contentBackground]}
         stickyHeaderIndices={[0]}

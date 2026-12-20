@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -99,6 +100,7 @@ export function AstrologerProfileScreen() {
   const profile = useQuery({ queryKey: ["astrologer-profile"], queryFn: getAstrologerProfile });
   const [editing, setEditing] = useState(false);
   const [activeDoc, setActiveDoc] = useState<DocumentTab>("aadhaar");
+  const pageRefresh = usePageRefresh({ onRefresh: () => profile.refetch(), disabled: editing });
   const [form, setForm] = useState<FormState>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -198,7 +200,7 @@ export function AstrologerProfileScreen() {
   if (profile.isLoading) return <LoadingState label="Loading profile" />;
   if (profile.isError) {
     return (
-      <Screen>
+      <Screen onRefresh={() => profile.refetch()}>
         <ErrorState message="Unable to load astrologer profile" onRetry={() => profile.refetch()} />
       </Screen>
     );
@@ -224,7 +226,7 @@ export function AstrologerProfileScreen() {
         </View>
       </SafeAreaView>
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: editing ? 132 + insets.bottom : 96 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <ScrollView {...pageRefresh} contentContainerStyle={[styles.scrollContent, { paddingBottom: editing ? 132 + insets.bottom : 96 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
             <View style={styles.heroCard}>
               <Avatar.Text size={76} label={initialsFromName(name) || "AA"} style={styles.avatar} labelStyle={styles.avatarLabel} />

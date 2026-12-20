@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { View } from "react-native";
 import { Text } from "react-native-paper";
 
@@ -8,6 +9,12 @@ import { HoroscopePredictionMap } from "@/services/horoscope.service";
 import { translateUniqueTexts } from "@/services/translation.service";
 import { toTitle } from "./helpers";
 import { horoscopeStyles as styles } from "./styles";
+
+const sectionIcons: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  personal: "account-outline", love: "heart-outline", relationship: "heart-outline",
+  health: "heart-pulse", career: "briefcase-outline", profession: "briefcase-outline",
+  emotions: "emoticon-outline", travel: "airplane", luck: "clover", finance: "wallet-outline"
+};
 
 type Props = {
   title: string;
@@ -33,12 +40,15 @@ export function PredictionPanel({ title, meta, prediction, colorCodes, percentag
 
       {entries.map(([key, value]) => (
         <View key={key} style={styles.readingCard}>
-          <Text variant="titleMedium" style={styles.cardTitle} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.72}>
-            {t(toTitle(key))}
-          </Text>
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionIcon}>
+              <MaterialCommunityIcons name={sectionIcons[key.toLowerCase()] ?? "star-four-points"} size={19} color="#A74B00" />
+            </View>
+            <Text accessibilityRole="header" style={styles.cardTitle}>{t(toTitle(key))}</Text>
+          </View>
           {Array.isArray(value) ? (
-            value.map((line) => (
-              <Text key={line} style={styles.bodyText}>
+            value.map((line, index) => (
+              <Text key={index} style={styles.bodyText}>
                 {line}
               </Text>
             ))
@@ -49,7 +59,7 @@ export function PredictionPanel({ title, meta, prediction, colorCodes, percentag
       ))}
 
       {colorCodes?.length ? (
-        <View style={styles.extraCard}>
+        <View style={styles.readingCard}>
           <Text variant="titleMedium" style={styles.cardTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t("Lucky colors")}</Text>
           <View style={styles.colorRow}>
             {colorCodes.map((colorCode) => (
@@ -63,7 +73,7 @@ export function PredictionPanel({ title, meta, prediction, colorCodes, percentag
       ) : null}
 
       {percentages ? (
-        <View style={styles.extraCard}>
+        <View style={styles.readingCard}>
           <Text variant="titleMedium" style={styles.cardTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t("Horoscope percentage")}</Text>
           {Object.entries(percentages).map(([key, value]) => (
             <View key={key} style={styles.percentRow}>

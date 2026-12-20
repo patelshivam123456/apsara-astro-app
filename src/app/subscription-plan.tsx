@@ -1,5 +1,7 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -8,7 +10,7 @@ import { Button, Text } from "react-native-paper";
 import { ApiSubscriptionStatusCard } from "@/components/ApiSubscriptionStatusCard";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { colors, spacing } from "@/constants/theme";
+import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import {
   orderedSubscriptionPlanIds,
   subscriptionPlanDetails,
@@ -63,6 +65,7 @@ export default function SubscriptionPlanScreen() {
   const setActiveSubscription = useSubscriptionStore((state) => state.setActiveSubscription);
   const setLastPayment = useSubscriptionStore((state) => state.setLastPayment);
   const [loadingPlanId, setLoadingPlanId] = useState<SubscriptionPlanId | null>(null);
+  const pageRefresh = usePageRefresh({ onRefresh: () => access.refetch(), disabled: !userPublicId || !!loadingPlanId });
   const [choice, setChoice] = useState<SubscriptionPlanId | null>(null);
   const selectPlan = (planId: SubscriptionPlanId) => {
     setChoice(planId);
@@ -151,31 +154,36 @@ export default function SubscriptionPlanScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
+      <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
       <View style={styles.fixedHeader}>
-        <Button mode="text" icon="arrow-left" compact onPress={() => router.replace(homeRoute)}>Back</Button>
-        <Text style={styles.headerTitle} numberOfLines={1}>Subscription Plan</Text>
-        <View style={styles.headerActions}>
-          <LanguageSelector />
-        </View>
+        <Pressable accessibilityLabel="Back" accessibilityRole="button" style={styles.back} onPress={() => router.replace(homeRoute)}>
+          <MaterialCommunityIcons name="arrow-left" size={26} color={palette.ink} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.headerTitle}>Subscription plans</Text>
+        <LanguageSelector compact />
       </View>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <View style={styles.orbit} pointerEvents="none">
-            <MaterialCommunityIcons name="weather-night" size={76} color="#ffda89" />
-          </View>
-          <Text style={styles.kicker}>APSRA ASTRO PREMIUM</Text>
-          <Text style={styles.heroTitle}>{active ? "My subscription" : "First 2 days free"}</Text>
-          <Text style={styles.heroText}>
-            {active ? "Renew or upgrade within 10 days of expiry." : "Introductory offer for new members. After your trial, you pay for the full plan duration plus GST."}
-          </Text>
-        </View>
+      <ScrollView {...pageRefresh} ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {!active && access.data?.kind !== "trial" && !access.isPending && !access.isError && (
+          <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={styles.hero}>
+            <Image source={require("@/assets/home-banner-zodiac.png")} accessible={false} resizeMode="contain" style={styles.zodiac} />
+            <View style={styles.kicker}>
+              <MaterialCommunityIcons name="crown" size={19} color="#713508" />
+              <Text style={styles.kickerText}>APSRA ASTRO PREMIUM</Text>
+            </View>
+            <Text style={styles.heroTitle}>First 2 days free</Text>
+            <Text style={styles.heroText}>New members get a 2-day trial. After that, you pay the full plan price plus GST.</Text>
+          </LinearGradient>
+        )}
 
         {userPublicId && (access.data?.kind !== "inactive" || access.data.expiredPlans.length > 0) ? (
           <ApiSubscriptionStatusCard userPublicId={userPublicId} onUpgrade={scrollToPlans} />
         ) : null}
 
         <View onLayout={(event) => { planGridY.current = event.nativeEvent.layout.y; }}>
-          <Text style={styles.heading}>Choose your plan</Text>
+          <Text accessibilityRole="header" style={styles.heading}>Choose your plan</Text>
+          <Text style={styles.renewal}>
+            {active ? "Renew or upgrade within 10 days of expiry." : "Monthly rates exclude GST. You pay for the full term at checkout."}
+          </Text>
           <View
             style={[styles.comparison, width >= 800 && styles.columns]}
             onLayout={(event) => { comparisonY.current = event.nativeEvent.layout.y; }}
@@ -194,23 +202,25 @@ export default function SubscriptionPlanScreen() {
                     onPress={() => selectPlan(planId)}
                     style={[styles.option, checked && styles.selected]}
                   >
-                    <MaterialCommunityIcons
-                      name={checked ? "radiobox-marked" : "radiobox-blank"}
-                      size={21}
-                      color={checked ? "#11665f" : "#89999a"}
-                    />
+                    <MaterialCommunityIcons name={checked ? "radiobox-marked" : "radiobox-blank"}
+                      size={22} color={checked ? palette.green : "#978352"} />
                     <View style={styles.duration}>
-                      <Text style={styles.tenure}>{plan.tenure}</Text>
-                      {current?.planId === planId || detail.badge ? (
-                        <Text style={styles.badge}>{current?.planId === planId ? "Current plan" : detail.badge}</Text>
-                      ) : null}
+                      <Text style={styles.tenure}>{detail.name}</Text>
+                      <View style={styles.terms}>
+                        <Text style={styles.term}>{plan.tenure}</Text>
+                        {current?.planId === planId || detail.badge ? (
+                          <Text style={[styles.badge, current?.planId === planId && styles.current]}>
+                            {current?.planId === planId ? "Current plan" : detail.badge}
+                          </Text>
+                        ) : null}
+                      </View>
                     </View>
                     <View style={styles.cost}>
                       <Text style={styles.price}>
                         {monthlyLabel(plan.amount, plan.tenure)}
-                        <Text style={styles.suffix}> / month + GST</Text>
+                        <Text style={styles.suffix}> / month</Text>
                       </Text>
-                      <Text style={styles.total}>Total ₹{plan.amount.toLocaleString("en-IN")} + GST</Text>
+                      <Text style={styles.total}>₹{plan.amount.toLocaleString("en-IN")} total + GST</Text>
                     </View>
                   </Pressable>
                 );
@@ -226,9 +236,10 @@ export default function SubscriptionPlanScreen() {
                   {subscriptionPlanDetails[selectedId].name} · {selected.tenure}
                 </Text>
               </View>
+              <Text style={styles.included}>Included in your plan</Text>
               {planFeatures[selectedId].map((feature) => (
                 <View key={feature} style={styles.featureRow}>
-                  <MaterialCommunityIcons name="check-circle-outline" size={18} color="#11665f" />
+                  <MaterialCommunityIcons name="check-circle" size={17} color={palette.green} />
                   <Text style={styles.featureText}>{feature}</Text>
                 </View>
               ))}
@@ -236,7 +247,8 @@ export default function SubscriptionPlanScreen() {
               {!action.allowed ? <Text style={styles.disabledReason}>{action.reason}</Text> : null}
               <Button
                 mode="contained"
-                buttonColor="#103b46"
+                icon="lock-outline"
+                buttonColor={palette.green}
                 textColor="#ffffff"
                 disabled={!userPublicId || !action.allowed || !!loadingPlanId}
                 loading={!!loadingPlanId}
@@ -276,49 +288,49 @@ function monthlyLabel(amount: number, tenure: string) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
-  fixedHeader: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: colors.cream, borderBottomWidth: 1, borderBottomColor: "#f0dfae", zIndex: 40 },
-  headerTitle: { flex: 1, minWidth: 0, color: "#103b46", fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
-  headerActions: { width: 72, flexDirection: "row", justifyContent: "flex-end", zIndex: 45 },
-  content: { width: "100%", maxWidth: 1000, alignSelf: "center", padding: 16, paddingBottom: 44, gap: 20 },
-  hero: { borderRadius: 20, backgroundColor: "#103b46", padding: 20, gap: 8, overflow: "hidden" },
-  orbit: {
-    position: "absolute", right: -36, top: -40, width: 168, height: 168, borderRadius: 84,
-    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#48646a", opacity: 0.22
-  },
-  kicker: { color: "#ffda89", fontSize: 11, fontWeight: "800", letterSpacing: 1.6 },
-  heroTitle: { color: "#fffaf0", fontFamily: "serif", fontSize: 30, lineHeight: 38, fontWeight: "700" },
-  heroText: { maxWidth: 520, color: "#e0eeec", lineHeight: 21 },
-  heading: { fontSize: 21, fontWeight: "800", color: "#103b46", marginBottom: 12 },
-  comparison: { gap: 16 },
+  root: { flex: 1, backgroundColor: palette.background[1] },
+  fixedHeader: { width: "100%", maxWidth: 1000, alignSelf: "center", minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, gap: spacing.sm, zIndex: 40 },
+  back: { width: 36, height: 44, justifyContent: "center", alignItems: "center" },
+  headerTitle: { flex: 1, color: palette.ink, fontSize: 21, fontWeight: "700" },
+  content: { width: "100%", maxWidth: 1000, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 48, gap: 20 },
+  hero: { borderRadius: 24, padding: 18, gap: 5, overflow: "hidden" },
+  zodiac: { position: "absolute", right: -68, top: -8, width: 260, height: 173, opacity: 0.46 },
+  kicker: { flexDirection: "row", alignItems: "center", gap: 6 },
+  kickerText: { color: "#713508", fontSize: 11, fontWeight: "700", letterSpacing: 1 },
+  heroTitle: { color: palette.ink, fontFamily: "serif", fontSize: 26, lineHeight: 34, fontWeight: "700" },
+  heroText: { width: "78%", maxWidth: 480, color: "#514617", fontSize: 13, lineHeight: 18 },
+  heading: { fontSize: 19, fontWeight: "700", color: palette.ink },
+  renewal: { color: palette.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },
+  comparison: { marginTop: spacing.md, gap: spacing.lg },
   columns: { flexDirection: "row", alignItems: "flex-start" },
   column: { flex: 1, minWidth: 0 },
   options: { gap: 10 },
   option: {
-    flexDirection: "row", alignItems: "center", gap: 8, padding: 12, minHeight: 80,
-    backgroundColor: "#fff", borderColor: "#e6ded1", borderWidth: 1.5, borderRadius: 14
+    flexDirection: "row", alignItems: "center", gap: 9, padding: 13, minHeight: 84,
+    backgroundColor: palette.card, borderColor: palette.cardBorder, borderWidth: 1, borderRadius: 20
   },
-  selected: { borderColor: "#11665f", backgroundColor: "#eaf7f3" },
+  selected: { borderColor: palette.green, borderWidth: 2, padding: 12, backgroundColor: "#F0F8E7" },
   duration: { flex: 1, gap: 4 },
-  tenure: { fontSize: 16, fontWeight: "800", color: "#103b46" },
-  badge: {
-    alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6,
-    color: "#79500e", backgroundColor: "#ffedc4", fontSize: 11, fontWeight: "700"
-  },
-  cost: { maxWidth: "54%", gap: 3 },
-  price: { color: "#103b46", fontSize: 22, fontWeight: "800", textAlign: "right" },
-  suffix: { color: "#435e61", fontSize: 12, fontWeight: "600" },
-  total: { color: "#526365", fontSize: 12, textAlign: "right" },
-  summary: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#e6ded1", padding: 18, gap: 11 },
-  summaryTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 5 },
-  planName: { flex: 1, color: "#103b46", fontSize: 18, fontWeight: "800" },
+  tenure: { fontSize: 16, lineHeight: 21, fontWeight: "700", color: palette.ink },
+  terms: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 5 },
+  term: { color: palette.muted, fontSize: 13 },
+  badge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, color: "#713508", backgroundColor: "#FFEA9F", fontSize: 11, fontWeight: "600" },
+  current: { backgroundColor: "#DBEFCE", color: "#126735" },
+  cost: { maxWidth: "46%", gap: 4 },
+  price: { color: palette.ink, fontSize: 20, fontWeight: "700", textAlign: "right" },
+  suffix: { color: palette.muted, fontSize: 12, fontWeight: "500" },
+  total: { color: palette.muted, fontSize: 12, lineHeight: 16, textAlign: "right" },
+  summary: { backgroundColor: palette.card, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, padding: spacing.lg, gap: 10 },
+  summaryTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  planName: { flex: 1, color: "#621D16", fontSize: 18, fontWeight: "700" },
+  included: { color: palette.muted, fontSize: 13, marginBottom: 2 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  featureText: { flex: 1, color: "#324c50", fontSize: 14, lineHeight: 20 },
-  divider: { height: 1, backgroundColor: "#e6ded1", marginVertical: 4 },
-  disabledReason: { color: colors.danger, fontSize: 13, lineHeight: 18 },
-  payButton: { borderRadius: 12 },
+  featureText: { flex: 1, color: palette.ink, fontSize: 14, lineHeight: 20 },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  disabledReason: { color: colors.cocoa, fontSize: 13, lineHeight: 18 },
+  payButton: { borderRadius: 15 },
   payContent: { minHeight: 50 },
-  trustRow: { padding: 8, flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  trustItem: { flexGrow: 1, flexBasis: 150, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  trustText: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "800" }
+  trustRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, paddingHorizontal: 4 },
+  trustItem: { flexGrow: 1, flexBasis: 132, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  trustText: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "500" }
 });

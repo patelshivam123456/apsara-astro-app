@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Button, Text } from "react-native-paper";
@@ -35,8 +36,18 @@ export function AstroProfileResultScreen() {
   const divineSections = useMemo(() => details ? getDivineSections(details) : [], [details]);
   const astrologyRows = useMemo(() => getUnknownRows(result?.astrology), [result?.astrology]);
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const handledRefresh = useRef(0);
+  const pageRefresh = usePageRefresh({
+    busy: refreshing,
+    disabled: !request,
+    onRefresh: () => setRefreshVersion(value => value + 1)
+  });
+
   useEffect(() => {
-    if (!request || request.languageCode === language) return;
+    const manual = handledRefresh.current !== refreshVersion;
+    handledRefresh.current = refreshVersion;
+    if (!request || (!manual && request.languageCode === language)) return;
 
     let mounted = true;
     const nextRequest = {
@@ -61,7 +72,7 @@ export function AstroProfileResultScreen() {
     return () => {
       mounted = false;
     };
-  }, [language, request, setResult]);
+  }, [language, request, setResult, refreshVersion]);
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right", "bottom"]}>
@@ -75,7 +86,7 @@ export function AstroProfileResultScreen() {
         <LanguageSelector />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.titleBlock}>
           <Text variant="headlineSmall" style={styles.title} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.72}>{t("Apsra Astro Profile Result")}</Text>
           {details?.full_name ? <Text style={styles.muted}>{details.full_name}</Text> : null}

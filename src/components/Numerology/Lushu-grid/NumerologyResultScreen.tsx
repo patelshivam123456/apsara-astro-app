@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,6 +73,7 @@ export function NumerologyResultScreen() {
     currentSectorEffects,
     error,
     fromYear,
+    reload,
     loading,
     loShu,
     matrix,
@@ -96,8 +98,13 @@ export function NumerologyResultScreen() {
     });
   };
 
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: reload });
   if (loading) return <LoadingState label="Loading numerology report" />;
-  if (error && !loShu) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !loShu) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -106,7 +113,7 @@ export function NumerologyResultScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.resultContent} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.resultContent} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
         <NumerologyCalculationTabs
           active="lo-shu-grid"
           fullName={fullName}

@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { PropsWithChildren } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -5,17 +6,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, spacing } from "@/constants/theme";
 
 type Props = PropsWithChildren<{
+  onRefresh?: () => void | Promise<unknown>;
   scroll?: boolean;
   padded?: boolean;
 }>;
 
-export function Screen({ children, scroll = true, padded = true }: Props) {
+export function Screen({ children, onRefresh, scroll = true, padded = true }: Props) {
+  const pageRefresh = usePageRefresh({ onRefresh });
   const content = <View style={[styles.content, padded && styles.padded]}>{children}</View>;
 
   return (
     <SafeAreaView style={styles.safe}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView {...pageRefresh} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {content}
         </ScrollView>
       ) : (

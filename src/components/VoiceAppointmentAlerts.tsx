@@ -1,3 +1,4 @@
+import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { useEffect, useState } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ export function VoiceAppointmentAlerts() {
 
 function AppointmentAlert({ personId, isAstrologer }: { personId: string; isAstrologer: boolean }) {
   const { t } = useTranslation();
+  const inCall = useVoiceCallStore(state => !!state.session);
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const [declining, setDeclining] = useState(false);
@@ -81,7 +83,7 @@ function AppointmentAlert({ personId, isAstrologer }: { personId: string; isAstr
   const incoming = invites.find((item) => item.roomName
     && (isAstrologer ? item.astrologerPublicUuid : item.clientPublicUuid) === personId
     && !dismissedInvites.has(item.publicId));
-  const appointment = foreground && personId && pathname !== "/voice-call" && pathname !== "/direct-chat" ? incoming ?? data?.find((item) => {
+  const appointment = !inCall && foreground && personId && pathname !== "/voice-call" && pathname !== "/direct-chat" ? incoming ?? data?.find((item) => {
     const status = item.status.toUpperCase();
     if (!item.roomName || item.endTime || seen.has(item.publicId) || seen.has(`${item.publicId}:${status}`)) return false;
     // Wait for the typed invite before falling back to a voice alert.

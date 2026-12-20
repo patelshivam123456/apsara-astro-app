@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -64,6 +65,9 @@ export function NameFrequencyScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     let mounted = true;
 
@@ -113,7 +117,7 @@ export function NameFrequencyScreen() {
     return () => {
       mounted = false;
     };
-  }, [dob, fullName, language, payload]);
+  }, [refreshVersion, dob, fullName, language, payload]);
 
   const summaryRows = useMemo(
     () => [
@@ -134,7 +138,11 @@ export function NameFrequencyScreen() {
   );
 
   if (loading) return <LoadingState label="Loading name frequency" />;
-  if (error && !nameChart && !pairEvents) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !nameChart && !pairEvents) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -143,7 +151,7 @@ export function NameFrequencyScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
         <NumerologyCalculationTabs
           active="name-frequency"
           fullName={fullName}

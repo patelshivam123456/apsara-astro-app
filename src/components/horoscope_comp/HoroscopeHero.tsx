@@ -1,46 +1,25 @@
-import { Pressable, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "react-native-paper";
 
 import { useTranslation } from "@/context/LanguageContext";
-import { HoroscopeSign } from "@/services/horoscope.service";
 import { horoscopeSigns } from "./constants";
+import { ZodiacPortrait, rashiNames, signDates } from "./ZodiacSigns";
 import { horoscopeStyles as styles } from "./styles";
 
-type Props = {
-  selectedPeriodLabel: string;
-  selectedSign: HoroscopeSign;
-  onSelectSign: (sign: HoroscopeSign) => void;
-};
-
-export function HoroscopeHero({ selectedPeriodLabel, selectedSign, onSelectSign }: Props) {
+export function HoroscopeHero({ selectedIndex }: { selectedIndex: number }) {
   const { t } = useTranslation();
-  const selectedSignLabel = horoscopeSigns.find((sign) => sign.key === selectedSign)?.label || "Virgo";
+  const sign = horoscopeSigns[selectedIndex];
 
   return (
-    <LinearGradient colors={["#3b2d0f", "#14160c", "#030503"]} style={styles.hero}>
-      <View style={styles.signRail}>
-        {horoscopeSigns.map((sign) => {
-          const selected = sign.key === selectedSign;
-          return (
-            <Pressable key={sign.key} style={styles.signButton} onPress={() => onSelectSign(sign.key)}>
-              <View style={[styles.signIconShell, selected && styles.signIconShellActive]}>
-                <View style={[styles.signIcon, { backgroundColor: sign.color }]}>
-                  <MaterialCommunityIcons name={sign.icon} color="#fff" size={27} />
-                </View>
-              </View>
-              <Text style={[styles.signLabel, selected && styles.signLabelActive]}>{t(sign.label)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
+    <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={styles.hero}>
+      <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} resizeMode="contain" style={styles.zodiac} />
+      <ZodiacPortrait index={selectedIndex} size={72} />
       <View style={styles.heroCopy}>
-        <Text style={styles.heroTitle}>
-          {t(selectedPeriodLabel.split(" ")[0])} <Text style={styles.heroTitleSoft}>{t("Horoscope")}</Text>
+        <Text accessibilityRole="header" style={styles.heroTitle}>
+          {t(sign.label)} <Text style={styles.rashi}>{t(rashiNames[selectedIndex])}</Text>
         </Text>
-        <Text style={styles.heroSubtitle}>{t(selectedSignLabel)}</Text>
+        <Text style={styles.heroSubtitle}>{signDates[selectedIndex]}</Text>
       </View>
     </LinearGradient>
   );

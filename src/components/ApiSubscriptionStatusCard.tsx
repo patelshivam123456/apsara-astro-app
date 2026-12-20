@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
 
-import { colors, spacing } from "@/constants/theme";
+import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 
 export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: {
@@ -13,83 +14,94 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
 }) {
   const { data, isPending, isError, refetch } = useSubscriptionAccess(userPublicId);
   const upgrade = onUpgrade ?? (() => router.push("/subscription-plan"));
+  const active = data?.kind === "active";
+  const trial = data?.kind === "trial";
+  const status = active ? "Active" : trial ? "Free trial" : null;
   return (
-    <View style={[styles.card, !isPending && !isError && data?.kind === "active" && styles.activeCard, compact && { padding: spacing.sm }]}>
-      {isPending ? <Text>Loading subscription…</Text> : isError ? (
-        <>
-          <Text>Unable to load your subscription.</Text>
-          <Button onPress={() => void refetch()}>Retry</Button>
-        </>
-      ) : data?.kind === "trial" ? (
-        <>
-          <Text style={styles.title}>Free Trial · {data.daysRemaining} {data.daysRemaining === 1 ? "day" : "days"} remaining</Text>
-          <Text style={styles.text}>Enjoy all available features during your free trial.</Text>
-          <Button mode="outlined" onPress={upgrade}>Upgrade Plan</Button>
-        </>
-      ) : data?.kind === "active" ? (
-        <>
-          <View style={styles.topRow}>
-            <Text accessibilityRole="header" style={styles.eyebrow}>Your membership</Text>
-            <View style={styles.statusBadge}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>ACTIVE</Text>
-            </View>
+    <View style={styles.card}>
+      <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }}
+        style={[styles.ribbon, compact && styles.compactRibbon]}>
+        <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} resizeMode="contain" style={styles.zodiac} />
+        <MaterialCommunityIcons name="crown" size={22} color="#713508" />
+        <Text accessibilityRole="header" style={styles.heading}>Your membership</Text>
+        {status && !isError && (
+          <View style={styles.statusBadge}>
+            <View style={styles.statusDot} />
+            <Text style={styles.statusText}>{status}</Text>
           </View>
-          <View style={styles.planHeader}>
-            <View style={styles.crown}>
-              <MaterialCommunityIcons name="crown" size={26} color="#ffda89" />
+        )}
+      </LinearGradient>
+      <View style={[styles.body, compact && styles.compactBody]}>
+        {isPending ? <Text style={styles.text}>Loading subscription…</Text> : isError ? (
+          <>
+            <Text style={styles.text}>Unable to load your subscription.</Text>
+            <Button textColor={palette.green} onPress={() => void refetch()}>Retry</Button>
+          </>
+        ) : data?.kind === "trial" ? (
+          <>
+            <Text style={styles.planTitle}>{data.daysRemaining} {data.daysRemaining === 1 ? "day" : "days"} remaining</Text>
+            <Text style={styles.text}>Enjoy all available features during your free trial.</Text>
+            <Button mode="contained" buttonColor={palette.green} textColor="#FFFFFF" style={styles.primary} onPress={upgrade}>Upgrade plan</Button>
+          </>
+        ) : data?.kind === "active" ? (
+          <>
+            <View style={styles.planHeader}>
+              <View style={styles.planCopy}>
+                <Text style={styles.planTitle}>{getActivePlanName(data.plan)}</Text>
+                <Text style={styles.tenure}>{String(data.plan?.subscriptionTenure ?? data.plan?.tenure ?? "Active subscription")}</Text>
+              </View>
+              {data.plan?.amount !== undefined && data.plan.amount !== null ? (
+                <Text style={styles.price}>{typeof data.plan.amount === "number"
+                  ? `${data.plan.currency === "INR" || !data.plan.currency ? "₹" : `${data.plan.currency} `}${data.plan.amount.toLocaleString("en-IN")}`
+                  : String(data.plan.amount)}</Text>
+              ) : null}
             </View>
-            <View style={styles.planCopy}>
-              <Text style={styles.planTitle}>{getActivePlanName(data.plan)}</Text>
-              <Text style={styles.tenure}>{String(data.plan?.subscriptionTenure ?? data.plan?.tenure ?? "Active subscription")}</Text>
+            <View style={styles.dateRange}>
+              <View style={styles.dateColumn}>
+                <Text style={styles.dateLabel}>Start date</Text>
+                <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionStartDate ?? data.plan?.startDate)}</Text>
+              </View>
+              <View style={styles.timeline}>
+                <View style={styles.start} />
+                <View style={styles.line} />
+                <MaterialCommunityIcons name="chevron-right" size={16} color={colors.amber} />
+              </View>
+              <View style={[styles.dateColumn, styles.dateEnd]}>
+                <Text style={styles.dateLabel}>Expiry date</Text>
+                <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionEndDate ?? data.plan?.expiresAt ?? data.plan?.expiryDate)}</Text>
+              </View>
             </View>
-            {data.plan?.amount !== undefined && data.plan.amount !== null ? (
-              <Text style={styles.price}>{typeof data.plan.amount === "number"
-                ? `${data.plan.currency === "INR" || !data.plan.currency ? "₹" : `${data.plan.currency} `}${data.plan.amount.toLocaleString("en-IN")}`
-                : String(data.plan.amount)}</Text>
-            ) : null}
-          </View>
-          <View style={styles.dateRange}>
-            <View style={styles.dateColumn}>
-              <Text style={styles.dateLabel}>Start date</Text>
-              <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionStartDate ?? data.plan?.startDate)}</Text>
+            <View style={styles.actions}>
+              <Button
+                mode="text"
+                buttonColor="#E5EFDC"
+                textColor="#126735"
+                style={styles.action}
+                contentStyle={styles.actionContent}
+                onPress={() => router.push("/subscription-details")}
+              >
+                View details
+              </Button>
+              <Button
+                mode="contained"
+                buttonColor={palette.green}
+                textColor="#FFFFFF"
+                style={styles.action}
+                contentStyle={styles.actionContent}
+                onPress={upgrade}
+              >
+                View plans
+              </Button>
             </View>
-            <MaterialCommunityIcons name="arrow-right" size={18} color="#57807d" />
-            <View style={[styles.dateColumn, styles.dateEnd]}>
-              <Text style={styles.dateLabel}>Expiry date</Text>
-              <Text style={styles.dateValue}>{formatBadgeValue(data.plan?.subscriptionEndDate ?? data.plan?.expiresAt ?? data.plan?.expiryDate)}</Text>
-            </View>
-          </View>
-          <View style={styles.actions}>
-            <Button
-              mode="contained"
-              buttonColor="#103b46"
-              textColor="#fff"
-              style={styles.action}
-              contentStyle={styles.actionContent}
-              onPress={() => router.push("/subscription-details")}
-            >
-              View details
-            </Button>
-            <Button
-              mode="outlined"
-              textColor="#11665f"
-              style={[styles.action, styles.outline]}
-              contentStyle={styles.actionContent}
-              onPress={upgrade}
-            >
-              View plans
-            </Button>
-          </View>
-        </>
-      ) : (
-        <>
-          <Text style={styles.title}>You have no active plan</Text>
-          <Text style={styles.text}>Continue with a Subscription</Text>
-          <Button mode="outlined" onPress={upgrade}>Choose a Plan</Button>
-          {data?.expiredPlans.length ? <Button onPress={() => router.push("/subscription-details")}>View Plan Details</Button> : null}
-        </>
-      )}
+          </>
+        ) : (
+          <>
+            <Text style={styles.planTitle}>No active plan</Text>
+            <Button mode="contained" buttonColor={palette.green} textColor="#FFFFFF" style={styles.primary} onPress={upgrade}>Choose a plan</Button>
+            {data?.expiredPlans.length ? <Button onPress={() => router.push("/subscription-details")}>View Plan Details</Button> : null}
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -109,48 +121,32 @@ function formatBadgeValue(value: unknown) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
-  title: { color: colors.ink, fontSize: 17, fontWeight: "900" },
-  text: { color: colors.cocoa, lineHeight: 20 },
-  activeCard: {
-    borderRadius: 20,
-    borderColor: "#c9ded9",
-    backgroundColor: "#ffffff",
-    gap: spacing.lg
-  },
-  topRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  eyebrow: { color: "#426367", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1 },
-  statusBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: "#dff6e9"
-  },
-  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#178152" },
-  statusText: { color: "#116342", fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
-  planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md },
-  crown: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#103b46", alignItems: "center", justifyContent: "center" },
-  planCopy: { flexGrow: 1, flexBasis: 118, gap: 3 },
-  planTitle: { color: "#103b46", fontSize: 21, lineHeight: 26, fontWeight: "800" },
-  tenure: { color: "#526b6e", fontSize: 14 },
-  price: { color: "#11665f", fontSize: 23, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  dateRange: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: "#edf7f4",
-    padding: spacing.md
-  },
-  dateColumn: { flex: 1, gap: 4 },
+  card: { backgroundColor: palette.card, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, overflow: "hidden" },
+  ribbon: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 14, gap: spacing.sm, overflow: "hidden" },
+  compactRibbon: { paddingVertical: 10, paddingHorizontal: spacing.md },
+  zodiac: { position: "absolute", width: 220, height: 146, right: -36, top: -40, opacity: 0.3 },
+  heading: { flex: 1, fontSize: 17, fontWeight: "700", color: palette.ink },
+  statusBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: "#EFF8D9" },
+  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.green },
+  statusText: { color: "#126735", fontSize: 12, fontWeight: "700" },
+  body: { padding: spacing.lg, gap: 14 },
+  compactBody: { padding: spacing.md, gap: 10 },
+  text: { color: palette.muted, lineHeight: 20 },
+  planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  planCopy: { flexGrow: 1, flexBasis: 118, gap: 2 },
+  planTitle: { color: "#621D16", fontSize: 20, lineHeight: 25, fontWeight: "700" },
+  tenure: { color: palette.muted, fontSize: 13 },
+  price: { color: palette.ink, fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  dateRange: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
+  timeline: { flexDirection: "row", alignItems: "center", width: "18%", marginTop: 14 },
+  start: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.amber },
+  line: { flex: 1, height: 1, backgroundColor: palette.cardBorder, marginRight: -6 },
+  dateColumn: { flex: 1, gap: 3 },
   dateEnd: { alignItems: "flex-end" },
-  dateLabel: { color: "#456963", fontSize: 12, fontWeight: "500" },
-  dateValue: { color: "#103b46", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  dateLabel: { color: palette.muted, fontSize: 12 },
+  dateValue: { color: palette.ink, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  action: { borderRadius: 12, flexBasis: 128, flexGrow: 1 },
-  outline: { borderColor: "#91bcb5" },
-  actionContent: { minHeight: 46 }
+  primary: { borderRadius: 14 },
+  action: { borderRadius: 14, flexBasis: 118, flexGrow: 1 },
+  actionContent: { minHeight: 44 }
 });

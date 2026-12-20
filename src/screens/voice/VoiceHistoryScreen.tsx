@@ -1,4 +1,5 @@
-import { Alert, FlatList, StyleSheet, View } from "react-native";
+import { useVoiceCallStore } from "@/store/voiceCall.store";
+import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, IconButton, Text } from "react-native-paper";
@@ -35,7 +36,11 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
   const queryClient = useQueryClient();
   const endAppointment = useMutation({
     mutationFn: (appointmentId: string) => endVoiceAppointment(personId, appointmentId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) }),
+    onSuccess: (_, id) => {
+      const { session, close } = useVoiceCallStore.getState();
+      if (session && (session.params.appointmentId || session.params.invite) === id) close(session);
+      return queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) });
+    },
     onError: (error) => Alert.alert(t("Unable to end the call."), getApiErrorMessage(error))
   });
 
@@ -62,9 +67,11 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
       ) : history.isLoading ? (
         <LoadingState label={callHistory ? "Loading call history" : "Loading appointments"} />
       ) : history.isError && !history.data ? (
-        <ErrorState message={getApiErrorMessage(history.error, callHistory ? "Unable to load call history" : "Unable to load appointments")} onRetry={() => history.refetch()} />
+        <ScrollView alwaysBounceVertical refreshControl={<RefreshControl refreshing={history.isRefetching} onRefresh={refresh} />}>
+          <ErrorState message={getApiErrorMessage(history.error, callHistory ? "Unable to load call history" : "Unable to load appointments")} onRetry={() => history.refetch()} />
+        </ScrollView>
       ) : (
-        <FlatList
+        <FlatList alwaysBounceVertical
           data={history.data}
           keyExtractor={(item) => item.publicId}
           contentContainerStyle={styles.list}

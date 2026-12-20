@@ -27,6 +27,7 @@ type Props = {
 export function PolicyContentScreen({ icon, lastUpdated = "Last updated: September 2026", sections, subtitle, title }: Props) {
   const { language, t } = useTranslation();
   const roles = useAuthStore((state) => state.roles);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
   const [translating, setTranslating] = useState(false);
   const textsToTranslate = useMemo(
@@ -79,10 +80,10 @@ export function PolicyContentScreen({ icon, lastUpdated = "Last updated: Septemb
     return () => {
       mounted = false;
     };
-  }, [language, textsToTranslate]);
+  }, [language, textsToTranslate, refreshVersion]);
 
   return (
-    <Screen>
+    <Screen onRefresh={() => setRefreshVersion(value => value + 1)}>
       <View style={styles.header}>
         <Button mode="text" icon="arrow-left" compact onPress={goHome}>{t("Back")}</Button>
         <Text variant="titleLarge" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{tx(title)}</Text>

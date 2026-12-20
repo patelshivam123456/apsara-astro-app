@@ -96,16 +96,45 @@ export async function acknowledgeWalletRecharge(
     throw new Error("Razorpay did not return complete payment details for this wallet order.");
   }
 
-  const response = await api.post<unknown, WalletResponse<unknown>>(
-    ENDPOINTS.paymentAcknowledge,
+  const response = await api.post<unknown, WalletResponse<{ paymentStatus?: string }> & { paymentStatus?: string }>(
+    `${walletPath}/payment-acknowledge`,
     {
       transactionId: order.transactionId,
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       razorpaySignature: razorpay_signature,
-      paymentMode: "Online"
+      paymentMode: "online"
     },
     { baseURL: TRANSACTION_API_BASE_URL }
   );
-  if (response?.success === false) throw new Error(response.message || "Unable to confirm wallet recharge.");
+  const status = (response?.data?.paymentStatus ?? response?.paymentStatus)?.toUpperCase();
+  if (status === "FAILED" || status === "FAILURE") return "failed";
+  if (response?.success !== true || (status && status !== "SUCCESS")) return "pending";
+  return "success";
+}
+
+export type PaymentTransaction = {
+  transactionId: string;
+  paymentPurpose: string;
+  amount: number;
+  currency: string;
+  paymentStatus: string;
+  paymentCompletionDate: string | null;
+  planDescription: string | null;
+  subscriptionTenure: string | null;
+  subscriptionStatus: string | null;
+  subscriptionStartDate: string | null;
+  subscriptionEndDate: string | null;
+  current: boolean;
+};
+
+export async function getPaymentHistory(signal: AbortSignal) {
+  const response = await api.get<unknown, WalletResponse<PaymentTransaction[]>>(
+    ENDPOINTS.myTransactions,
+    { baseURL: TRANSACTION_API_BASE_URL, signal }
+  );
+  if (!response?.success || !Array.isArray(response.data)) {
+    throw new Error(response?.message || "Unable to load payment history.");
+  }
+  return response.data;
 }

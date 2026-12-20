@@ -1,8 +1,10 @@
 import { router } from "expo-router";
-import { Button, Text } from "react-native-paper";
-import { View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Text } from "react-native-paper";
+import { Pressable, View } from "react-native";
 
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { horoscopeStyles as styles } from "./styles";
 
@@ -11,13 +13,12 @@ export function HoroscopeHeader() {
 
   return (
     <View style={styles.header}>
-      <Button mode="text" icon="arrow-left" compact onPress={() => router.back()} style={styles.headerAction}>
-        {t("Back")}
-      </Button>
-      <Text variant="titleMedium" style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-        {t("My Horoscope")}
-      </Text>
-      <LanguageSelector />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Back")} style={styles.headerAction}
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/astrologer")}>
+        <MaterialCommunityIcons name="arrow-left" size={26} color={palette.ink} />
+      </Pressable>
+      <Text accessibilityRole="header" style={styles.headerTitle}>{t("My Horoscope")}</Text>
+      <LanguageSelector compact />
     </View>
   );
 }

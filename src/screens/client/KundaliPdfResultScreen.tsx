@@ -1,5 +1,6 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -11,9 +12,9 @@ import { router } from "expo-router";
 import { Button, Text } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LanguageSelector } from "@/components/LanguageSelector";
+import { KundaliBanner, KundaliHeader } from "@/components/KundaliHeader";
 import { EmptyState } from "@/components/StateViews";
-import { colors, spacing } from "@/constants/theme";
+import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { downloadVerifiedKundaliPdf, generateVerifiedKundaliReport, KundaliBasicAstroDetails, KundaliPlanet, KundaliReportResponse } from "@/services/kundali.service";
@@ -49,8 +50,18 @@ export function KundaliPdfResultScreen() {
   const details = basic?.basicAstroDetails;
   const planets = basic?.planetaryPositions?.planets || [];
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const handledRefresh = useRef(0);
+  const pageRefresh = usePageRefresh({
+    busy: refreshing,
+    disabled: !request,
+    onRefresh: () => setRefreshVersion(value => value + 1)
+  });
+
   useEffect(() => {
-    if (!request || request.language === language) return;
+    const manual = handledRefresh.current !== refreshVersion;
+    handledRefresh.current = refreshVersion;
+    if (!request || (!manual && request.language === language)) return;
 
     let mounted = true;
     const nextRequest = { ...request, language };
@@ -75,7 +86,7 @@ export function KundaliPdfResultScreen() {
     return () => {
       mounted = false;
     };
-  }, [language, request, setResult]);
+  }, [language, request, setResult, refreshVersion]);
 
   const downloadPdf = async () => {
     const { isLoggedIn, accessToken } = useAuthStore.getState();
@@ -111,32 +122,24 @@ export function KundaliPdfResultScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <Button mode="text" icon="arrow-left" compact style={styles.headerAction} onPress={() => router.back()}>
-          {t("Back")}
-        </Button>
-        <Text variant="titleMedium" style={styles.headerTitle} numberOfLines={1}>
-          {t("Kundali")}
-        </Text>
-        <LanguageSelector />
-      </View>
+      <KundaliHeader />
 
-      <ScrollView
+      <ScrollView {...pageRefresh}
         contentContainerStyle={[styles.content, { paddingBottom: 116 + insets.bottom }]}
         stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text variant="headlineSmall" style={styles.title} numberOfLines={2}>
-            {details?.full_name ? `${details.full_name}'s ${t("Kundali")}` : t("Kundali")}
-          </Text>
-          <Text style={styles.subtitle}>{formatBirthLine(details, request)}</Text>
+        <View style={styles.bannerWrap}>
+          <KundaliBanner
+            title={details?.full_name ? `${details.full_name}'s ${t("Kundali")}` : t("Kundali")}
+            subtitle={formatBirthLine(details, request)}
+          />
         </View>
 
         <View style={styles.tabsSticky}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
             {tabs.map((tab) => (
-              <Pressable key={tab} style={[styles.tab, activeTab === tab && styles.tabActive]} onPress={() => setActiveTab(tab)}>
+              <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} style={[styles.tab, activeTab === tab && styles.tabActive]} onPress={() => setActiveTab(tab)}>
                 <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>{t(tab)}</Text>
               </Pressable>
             ))}
@@ -161,6 +164,8 @@ export function KundaliPdfResultScreen() {
         <Button
           mode="contained"
           icon="file-pdf-box"
+          buttonColor={palette.green}
+          textColor="#FFFFFF"
           loading={downloadingPdf}
           disabled={downloadingPdf || !request}
           onPress={downloadPdf}
@@ -1306,34 +1311,29 @@ function formatTime(details?: KundaliBasicAstroDetails, request?: ReturnType<typ
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fbfbef" },
-  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, minWidth: 0, fontSize: 20, lineHeight: 28, color: colors.ink, fontWeight: "800", textAlign: "center" },
-  content: { gap: spacing.lg },
-  hero: { alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.xs },
-  title: { color: colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
-  subtitle: { color: colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  tabsSticky: { backgroundColor: "#fbfbef", zIndex: 20 },
-  tabs: { minHeight: 58, paddingHorizontal: spacing.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, alignItems: "center", gap: spacing.md },
-  tab: { minWidth: 140, minHeight: 38, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  tabActive: { borderWidth: 1, borderColor: colors.lime, backgroundColor: "#ffffb8" },
-  tabText: { color: colors.cocoa, fontWeight: "800" },
-  tabTextActive: { color: colors.ink },
-  card: { marginHorizontal: spacing.lg, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
-  cardTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
+  root: { flex: 1, backgroundColor: palette.background[1] },
+  content: { gap: spacing.md, paddingTop: spacing.sm },
+  bannerWrap: { marginHorizontal: spacing.lg },
+  tabsSticky: { backgroundColor: palette.background[1], zIndex: 20 },
+  tabs: { paddingHorizontal: spacing.lg, paddingVertical: 6, alignItems: "center", gap: spacing.sm },
+  tab: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
+  tabActive: { borderColor: "#FFAD3B", backgroundColor: "#FFAD3B" },
+  tabText: { color: colors.cocoa, fontWeight: "600" },
+  tabTextActive: { color: palette.ink, fontWeight: "700" },
+  card: { marginHorizontal: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: spacing.lg, gap: spacing.sm },
+  cardTitle: { color: "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
   imageBlock: { gap: spacing.sm },
   valueLabel: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "900" },
-  infoRow: { minHeight: 34, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  infoLabel: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 14, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
+  infoRow: { minHeight: 40, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  infoLabel: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 14, fontWeight: "600" },
   infoValue: { flex: 1.2, color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800", textAlign: "right" },
   table: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
   tableRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
-  tableKeyCell: { flex: 0.8, backgroundColor: "#ffffd3", borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
+  tableKeyCell: { flex: 0.8, backgroundColor: "#FFF0CA", borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
   tableValueCell: { flex: 1.4, minWidth: 0, justifyContent: "center", padding: spacing.sm },
   tableText: { color: colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "600" },
-  tableHeadCell: { backgroundColor: "#354f82", borderRightWidth: 1, borderRightColor: colors.border },
-  tableHeadText: { color: "#fff", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center" },
+  tableHeadCell: { backgroundColor: "#FFE4A3", borderRightWidth: 1, borderRightColor: colors.border },
+  tableHeadText: { color: "#621D16", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center" },
   yogaNameCell: { flex: 0.9, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
   yogaValidCell: { flex: 0.45, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800", textAlign: "center", textAlignVertical: "center", padding: spacing.sm },
   yogaContentCell: { flex: 1.65, minWidth: 0, justifyContent: "center", padding: spacing.sm },
@@ -1341,18 +1341,18 @@ const styles = StyleSheet.create({
   dataRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
   dataCell: { width: 112, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
   simpleDataCell: { flex: 1, width: undefined },
-  dataHeadCell: { backgroundColor: "#354f82", color: "#fff", fontWeight: "900" },
+  dataHeadCell: { backgroundColor: "#FFE4A3", color: "#621D16", fontWeight: "900" },
   bhavGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  bhavCard: { flex: 1, minWidth: 290, borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.md },
+  bhavCard: { flexGrow: 1, flexShrink: 1, flexBasis: 290, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.md },
   bhavHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   bhavTitle: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
   rankPill: { minWidth: 64, borderRadius: 16, backgroundColor: "#ffffb8", color: "#9a7a00", fontSize: 12, lineHeight: 18, fontWeight: "900", textAlign: "center", paddingHorizontal: spacing.sm, paddingVertical: 3 },
   bhavMetricGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   bhavMetric: { width: "31%", minWidth: 96, minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fff", padding: spacing.sm, justifyContent: "center", gap: 5 },
-  bhavMetricLabel: { color: "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "900", letterSpacing: 0.8, textTransform: "uppercase" },
+  bhavMetricLabel: { color: "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "600" },
   bhavMetricValue: { color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "900" },
   dashaMiniGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  dashaMiniCard: { flex: 1, minWidth: 310, borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.sm },
+  dashaMiniCard: { flexGrow: 1, flexShrink: 1, flexBasis: 310, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.sm },
   dashaLargeCard: { borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.sm, marginTop: spacing.md },
   dashaCardTitle: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
   dashaDate: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "800" },
@@ -1361,7 +1361,7 @@ const styles = StyleSheet.create({
   planetTable: { width: 720, borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.border },
   planetRow: { minHeight: 40, flexDirection: "row" },
   planetCell: { width: 108, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  planetHeadCell: { backgroundColor: "#354f82", color: "#fff", fontWeight: "900" },
+  planetHeadCell: { backgroundColor: "#FFE4A3", color: "#621D16", fontWeight: "900" },
   planetNameCell: { width: 150, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   planetIcon: { width: 22, height: 22, borderRadius: 11 },
   planetNameText: { color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800" },
@@ -1381,6 +1381,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border
   },
-  downloadButton: { borderRadius: 8, backgroundColor: colors.amber },
+  downloadButton: { borderRadius: 15, marginBottom: spacing.sm },
   downloadContent: { minHeight: 52 }
 });

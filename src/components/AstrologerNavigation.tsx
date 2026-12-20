@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "react-native-paper";
@@ -28,6 +28,7 @@ const drawerItems: DrawerItem[] = [
   ["Gift Card", "gift", false, () => {}],
   ["Subscription", "crown-outline", true, () => router.push("/subscription-plan")],
   ["Wallet", "wallet-outline", true, () => router.push("/wallet")],
+  ["Subscription & Wallet History", "history", true, () => router.push("/wallet-history")],
   ["Order History", "clipboard-list", false, () => {}],
   ["Remedy", "flower", false, () => {}],
   ["Store", "shopping", false, () => {}],
@@ -123,7 +124,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
             </View>
           ) : null}
 
-          <DrawerGroup title="Explore" items={walletAccess ? drawerItems : drawerItems.filter(([label]) => label !== "Wallet")} onClose={onClose} />
+          <DrawerGroup title="Explore" items={walletAccess ? drawerItems : drawerItems.filter(([label]) => label !== "Wallet" && label !== "Subscription & Wallet History")} onClose={onClose} />
           <DrawerGroup title="Support & Settings" items={drawerSupportItems} onClose={onClose} />
         </ScrollView>
 
@@ -173,7 +174,7 @@ function DrawerGroup({ title, items, onClose }: { title: string; items: DrawerIt
 }
 
 type BottomNavProps = {
-  active?: "home" | "chat" | "call" | "remedy" | "profile";
+  active?: "home" | "chat" | "call" | "remedy" | "profile" | null;
   respectSafeArea?: boolean;
   homeDesign?: boolean;
 };
@@ -185,11 +186,17 @@ export function AstrologerBottomNav({ active = "home", respectSafeArea = false, 
   const roles = useAuthStore((state) => state.roles);
   const profileRoute = roles.includes("ROLE_ASTROLOGER") ? "/astrologer/profile-me" : "/client-profile";
 
+  const pathname = usePathname();
+  function openDirectory(mode: "chat" | "call") {
+    if (pathname === "/astrologers") router.setParams({ mode });
+    else router.navigate({ pathname: "/astrologers", params: { mode } });
+  }
+
   const items = (
     <>
       <NavItem homeDesign={homeDesign} icon="home" label={t("Home")} active={active === "home"} onPress={() => router.replace("/astrologer")} />
-      <NavItem homeDesign={homeDesign} icon={homeDesign ? "chat-outline" : "chat"} label={t("Chat")} active={active === "chat"} onPress={roles.includes("ROLE_ASTROLOGER") ? undefined : () => router.navigate("/astrologers")} />
-      <NavItem homeDesign={homeDesign} icon={homeDesign ? "phone-outline" : "phone"} label={t("Call")} active={active === "call"} onPress={() => router.push("/voice-history")} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "chat-outline" : "chat"} label={t("Chat")} active={active === "chat"} onPress={roles.includes("ROLE_ASTROLOGER") ? undefined : () => openDirectory("chat")} />
+      <NavItem homeDesign={homeDesign} icon={homeDesign ? "phone-outline" : "phone"} label={t("Call")} active={active === "call"} onPress={() => roles.includes("ROLE_ASTROLOGER") ? router.push("/voice-history") : openDirectory("call")} />
       <NavItem homeDesign={homeDesign} icon={homeDesign ? "flower-outline" : "flower"} label={t("Remedy")} active={active === "remedy"} />
       <NavItem homeDesign={homeDesign} icon={homeDesign ? "account-outline" : "account"} label={t("Profile")} active={active === "profile"} onPress={active === "profile" ? undefined : () => router.navigate(profileRoute)} />
     </>

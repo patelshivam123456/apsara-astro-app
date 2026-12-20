@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -13,6 +14,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { decodeAccessToken } from "@/utils/jwt";
 
 export function ChangePasswordScreen() {
+  const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -96,7 +98,7 @@ export function ChangePasswordScreen() {
         </View>
       </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <Text style={styles.stepLabel}>{t("SECURITY")}</Text>
           <Text style={styles.subtitle}>{t("Update your account password securely.")}</Text>

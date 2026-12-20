@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +37,7 @@ function compactRows(rows: DetailRow[]) {
 }
 
 export function AstrologerDetailScreen() {
+  const pageRefresh = usePageRefresh({ queries: ["astrologer", "voice-appointments"] });
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { personId, isAstrologer } = useVoiceIdentity();
@@ -51,7 +53,9 @@ export function AstrologerDetailScreen() {
   if (!query.data) {
     return (
       <SafeAreaView style={styles.root}>
-        <EmptyState title="Astrologer not found" />
+        <ScrollView {...pageRefresh}>
+          <EmptyState title="Astrologer not found" />
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -101,7 +105,7 @@ export function AstrologerDetailScreen() {
           </View>
         </View>
       </SafeAreaView>
-      <ScrollView
+      <ScrollView {...pageRefresh}
         style={styles.scroller}
         contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
         showsVerticalScrollIndicator={false}

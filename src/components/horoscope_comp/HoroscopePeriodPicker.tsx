@@ -1,45 +1,39 @@
-import { Pressable, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Menu, Text } from "react-native-paper";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "react-native-paper";
 
-import { colors } from "@/constants/theme";
+import { homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
-import { HoroscopePeriod } from "@/services/horoscope.service";
+import type { HoroscopePeriod } from "@/services/horoscope.service";
 import { horoscopePeriods } from "./constants";
-import { horoscopeStyles as styles } from "./styles";
+import { toTitle } from "./helpers";
 
 type Props = {
-  open: boolean;
-  selectedPeriodLabel: string;
-  onDismiss: () => void;
-  onOpen: () => void;
+  period: HoroscopePeriod;
   onSelectPeriod: (period: HoroscopePeriod) => void;
 };
 
-export function HoroscopePeriodPicker({ open, selectedPeriodLabel, onDismiss, onOpen, onSelectPeriod }: Props) {
+export function HoroscopePeriodPicker({ period, onSelectPeriod }: Props) {
   const { t } = useTranslation();
-
   return (
-    <View style={styles.controls}>
-      <Text variant="titleMedium" style={styles.controlTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t("Choose horoscope")}</Text>
-      <Menu
-        visible={open}
-        onDismiss={onDismiss}
-        anchor={
-          <Pressable style={styles.dropdown} onPress={onOpen}>
-            <Text style={styles.dropdownText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t(selectedPeriodLabel)}</Text>
-            <MaterialCommunityIcons name="chevron-down" color={colors.cocoa} size={22} />
-          </Pressable>
-        }
-      >
-        {horoscopePeriods.map((period) => (
-          <Menu.Item
-            key={period.key}
-            title={t(period.label)}
-            onPress={() => onSelectPeriod(period.key)}
-          />
-        ))}
-      </Menu>
+    <View style={styles.periods}>
+      {horoscopePeriods.map(({ key }) => (
+        <Pressable
+          key={key}
+          accessibilityRole="button"
+          accessibilityState={{ selected: period === key }}
+          onPress={() => onSelectPeriod(key)}
+          style={[styles.periodButton, period === key && styles.periodSelected]}
+        >
+          <Text numberOfLines={2} style={styles.periodLabel}>{t(toTitle(key))}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  periods: { flexDirection: "row", borderWidth: 1, borderColor: "#F1D886", borderRadius: 22, backgroundColor: palette.card, padding: 3 },
+  periodButton: { flex: 1, minHeight: 38, justifyContent: "center", alignItems: "center", borderRadius: 18, paddingHorizontal: 2 },
+  periodSelected: { backgroundColor: "#FFAD3B" },
+  periodLabel: { color: palette.ink, fontSize: 12, fontWeight: "600", textAlign: "center" },
+});

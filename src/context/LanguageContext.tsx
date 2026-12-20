@@ -41,6 +41,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     "Gift Card": "गिफ्ट कार्ड",
     "Gift Cards": "गिफ्ट कार्ड",
     "Wallet transaction History": "वॉलेट लेन-देन इतिहास",
+    "Subscription & Wallet History": "सब्सक्रिप्शन और वॉलेट इतिहास",
     "Wallet History": "वॉलेट इतिहास",
     "Order History": "ऑर्डर इतिहास",
     Store: "स्टोर",

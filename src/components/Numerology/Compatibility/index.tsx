@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -56,6 +57,9 @@ export function CompatibilityRelationshipScreen() {
   const [error, setError] = useState<string | null>(null);
   const hasPersonBData = personB.fullName.trim().length > 1 && /^\d{2}-\d{2}-\d{4}$/.test(personB.dob.trim()) && personB.gender;
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     let mounted = true;
 
@@ -94,10 +98,14 @@ export function CompatibilityRelationshipScreen() {
     return () => {
       mounted = false;
     };
-  }, [hasPersonBData, language, mobileNumber, personA, personB]);
+  }, [refreshVersion, hasPersonBData, language, mobileNumber, personA, personB]);
 
   if (loading) return <LoadingState label="Loading compatibility report" />;
-  if (error && !report) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !report) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -106,7 +114,7 @@ export function CompatibilityRelationshipScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
         <NumerologyCalculationTabs
           active="compatibility-relationship"
           fullName={personA.fullName}

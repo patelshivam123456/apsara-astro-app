@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -42,8 +43,18 @@ export function MatchMakingPdfResultScreen() {
     ? reportSections.find((section) => section.title === activeOtherSection) || reportSections[0]
     : undefined;
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const handledRefresh = useRef(0);
+  const pageRefresh = usePageRefresh({
+    busy: refreshing,
+    disabled: !request,
+    onRefresh: () => setRefreshVersion(value => value + 1)
+  });
+
   useEffect(() => {
-    if (!request || request.languageCode === language) return;
+    const manual = handledRefresh.current !== refreshVersion;
+    handledRefresh.current = refreshVersion;
+    if (!request || (!manual && request.languageCode === language)) return;
 
     let mounted = true;
     const nextRequest = {
@@ -72,7 +83,7 @@ export function MatchMakingPdfResultScreen() {
     return () => {
       mounted = false;
     };
-  }, [language, request, setResult]);
+  }, [language, request, setResult, refreshVersion]);
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
@@ -86,7 +97,7 @@ export function MatchMakingPdfResultScreen() {
         <LanguageSelector />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Text variant="headlineSmall" style={styles.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{t("Match Making PDF Result")}</Text>
           <Text style={styles.subtitle}>{request ? formatMatchLine(request) : t("Match making details")}</Text>

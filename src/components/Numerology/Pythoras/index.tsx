@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -49,6 +50,9 @@ export function PythagorasGridScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ busy: loading, onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     let mounted = true;
 
@@ -77,10 +81,14 @@ export function PythagorasGridScreen() {
     return () => {
       mounted = false;
     };
-  }, [fullName, language, payload]);
+  }, [refreshVersion, fullName, language, payload]);
 
   if (loading) return <LoadingState label="Loading Pythagoras grid" />;
-  if (error && !pythagorasGrid) return <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />;
+  if (error && !pythagorasGrid) return (
+    <ScrollView {...pageRefresh}>
+      <ErrorState message={error} onRetry={() => router.replace("/astrologer/numerology")} />
+    </ScrollView>
+  );
 
   const challengeNumber = pythagorasGrid?.challengeNumber;
   const pinnacleNumber = pythagorasGrid?.pinnacleNumber;
@@ -93,7 +101,7 @@ export function PythagorasGridScreen() {
         <Text variant="headlineSmall" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Numerology")}</Text>
         <LanguageSelector />
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} stickyHeaderIndices={[0]} showsVerticalScrollIndicator={false}>
         <NumerologyCalculationTabs
           active="pythagoras-grid"
           fullName={fullName}

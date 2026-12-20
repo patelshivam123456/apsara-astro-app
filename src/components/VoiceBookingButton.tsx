@@ -1,3 +1,4 @@
+import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { useRef, useState } from "react";
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -11,13 +12,14 @@ import { useVoiceIdentity, voiceHistoryKey } from "@/hooks/useVoiceAppointments"
 import { getApiErrorMessage } from "@/services/apiClient";
 import { bookVoiceAppointment, startDirectVoiceCall, type VoiceAppointment, type VoiceBookingSlot } from "@/services/voice.service";
 
-export function VoiceBookingButton({ astrologerId, name, image, appointment, card, showDirectCall, style, contentStyle, labelStyle, buttonColor, textColor }: {
+export function VoiceBookingButton({ astrologerId, name, image, appointment, card, showDirectCall, largeCallButton, style, contentStyle, labelStyle, buttonColor, textColor }: {
   astrologerId?: string;
   name: string;
   image?: string;
   appointment?: VoiceAppointment;
   card?: boolean;
   showDirectCall?: boolean;
+  largeCallButton?: boolean;
   style?: React.ComponentProps<typeof Button>["style"];
   contentStyle?: React.ComponentProps<typeof Button>["contentStyle"];
   buttonColor?: string;
@@ -100,6 +102,9 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
     event.stopPropagation();
     if (busy.current || !astrologerId || queryClient.isMutating({ mutationKey: directCallKey, exact: true }) || !canStart()) return;
 
+    const active = useVoiceCallStore.getState().session;
+    if (active) return router.navigate({ pathname: "/voice-call", params: active.params });
+
     busy.current = true;
     try {
       const call = await directCall.mutateAsync({ astrologer: astrologerId, client: personId });
@@ -139,8 +144,8 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
           {bookingButton}
           <IconButton
             icon="phone"
-            size={13}
-            style={styles.callButton}
+            size={largeCallButton ? 20 : 13}
+            style={largeCallButton ? styles.largeCallButton : styles.callButton}
             iconColor={colors.amber}
             accessibilityLabel={t("Start direct call")}
             loading={directCall.isPending}
@@ -319,6 +324,7 @@ const styles = StyleSheet.create({
   formError: { color: colors.danger },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   bookingInRow: { flex: 1 },
+  largeCallButton: { width: 44, height: 44, margin: 0, borderRadius: 14, backgroundColor: "#FCEFC7" },
   callButton: { margin: 0, width: 24, height: 28 },
   cardButton: { alignSelf: "stretch", borderRadius: 8, borderColor: "#e0c88b" },
   cardButtonContent: { minHeight: 44 },

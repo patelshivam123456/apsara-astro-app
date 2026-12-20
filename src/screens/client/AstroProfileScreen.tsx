@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -57,6 +58,9 @@ export function AstroProfileScreen() {
   const errors = useMemo(() => validate(form, selectedPlace), [form, selectedPlace]);
   const canSubmit = Object.keys(errors).length === 0 && !submitting;
 
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageRefresh = usePageRefresh({ onRefresh: () => setRefreshVersion(value => value + 1) });
+
   useEffect(() => {
     const query = form.place.trim();
 
@@ -87,7 +91,7 @@ export function AstroProfileScreen() {
     }, 350);
 
     return () => clearTimeout(timeout);
-  }, [form.place, selectedPlace?.placeName]);
+  }, [form.place, selectedPlace?.placeName, refreshVersion]);
 
   const update = (key: keyof FormState, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -134,7 +138,7 @@ export function AstroProfileScreen() {
         <LanguageSelector />
       </View>
 
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={styles.formScroller}
         contentContainerStyle={styles.content}
         enableOnAndroid

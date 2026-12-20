@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useState } from "react";
 import { BackHandler, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -32,6 +33,7 @@ const calculationOptions: { label: string; value: Calculation }[] = [
 const minimumDobDate = new Date(1900, 0, 1);
 
 export function NumerologyScreen() {
+  const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const formParams = useLocalSearchParams<{
     fullName?: string;
@@ -185,7 +187,7 @@ export function NumerologyScreen() {
         <LanguageSelector />
       </View>
 
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
 import { useMemo, useState } from "react";
@@ -70,6 +71,7 @@ export function AstrologerDashboardScreen() {
   const [filters, setFilters] = useState<AstrologerFilterState>(defaultAstrologerFilters);
   const [filterVisible, setFilterVisible] = useState(false);
   const [comingSoonOpacity] = useState(() => new Animated.Value(0));
+  const pageRefresh = usePageRefresh({ queries: ["astrologers", "wallet-balance", "horoscope", "voice-appointments", "subscription-access"] });
   const { t } = useTranslation();
   const roles = useAuthStore((state) => state.roles);
   const isAuthLoaded = useAuthStore((state) => state.isAuthLoaded);
@@ -152,7 +154,7 @@ export function AstrologerDashboardScreen() {
             <View style={styles.notificationDot} />
           </View>
         </View>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {isLoggedIn ? (
             <View style={styles.profileRow}>
               <Pressable accessibilityRole="button" accessibilityLabel={t("Profile")} style={styles.avatar} onPress={() => router.push(profileRoute as never)}>

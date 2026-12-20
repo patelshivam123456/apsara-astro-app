@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, Button, Text } from "react-native-paper";
@@ -7,11 +7,11 @@ import { ActivityIndicator, Button, Text } from "react-native-paper";
 import { homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { getHoroscope, type HoroscopePeriod } from "@/services/horoscope.service";
-import { horoscopePeriods, horoscopeSigns } from "./constants";
+import { HoroscopePeriodPicker } from "./HoroscopePeriodPicker";
+import { ZodiacPortrait, ZodiacSigns, rashiNames, signDates } from "./ZodiacSigns";
+import { horoscopeSigns } from "./constants";
 import { getAstrologerPrediction, getDivinePrediction, toTitle } from "./helpers";
 
-const rashiNames = ["Mesh", "Vrishabh", "Mithun", "Kark", "Singh", "Kanya", "Tula", "Vrishchik", "Dhanu", "Makar", "Kumbh", "Meen"];
-const signDates = ["Mar 21 – Apr 19", "Apr 20 – May 20", "May 21 – Jun 20", "Jun 21 – Jul 22", "Jul 23 – Aug 22", "Aug 23 – Sep 22", "Sep 23 – Oct 22", "Oct 23 – Nov 21", "Nov 22 – Dec 21", "Dec 22 – Jan 19", "Jan 20 – Feb 18", "Feb 19 – Mar 20"];
 const scoreFields = [
   { label: "Love", keys: ["love", "relationship", "personal"], color: "#EF416F" },
   { label: "Career", keys: ["career", "profession"], color: "#E5A500" },
@@ -35,18 +35,6 @@ function getLuckDetail(value: unknown, pattern: RegExp) {
     }
   }
   return "";
-}
-
-function ZodiacPortrait({ index, size }: { index: number; size: number }) {
-  return (
-    <View style={[styles.portrait, { width: size + 4, height: size + 4, borderRadius: (size + 4) / 2 }]}>
-      <Image
-        source={require("@/assets/zodiac-portraits.webp")}
-        resizeMode="stretch"
-        style={{ position: "absolute", width: size * 4, height: size * 3, left: -(index % 4) * size, top: -Math.floor(index / 4) * size }}
-      />
-    </View>
-  );
 }
 
 export function HomeHoroscope() {
@@ -84,35 +72,8 @@ export function HomeHoroscope() {
         {t("Your")} <Text style={styles.titleAccent}>{periodLabel}</Text> {t("Horoscope Reading")}
       </Text>
 
-      <View style={styles.periods}>
-        {horoscopePeriods.map(({ key }) => (
-          <Pressable
-            key={key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: period === key }}
-            onPress={() => setPeriod(key)}
-            style={[styles.periodButton, period === key && styles.periodSelected]}
-          >
-            <Text numberOfLines={2} style={styles.periodLabel}>{t(toTitle(key))}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.signs}>
-        {horoscopeSigns.map((item, index) => (
-          <Pressable
-            key={item.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: index === selectedIndex }}
-            onPress={() => setSelectedIndex(index)}
-            style={[styles.signTile, index === selectedIndex && styles.signSelected]}
-          >
-            <ZodiacPortrait index={index} size={42} />
-            <Text style={styles.signName} numberOfLines={1}>{t(item.label)}</Text>
-            <Text style={styles.rashi} numberOfLines={1}>{t(rashiNames[index])}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <HoroscopePeriodPicker period={period} onSelectPeriod={setPeriod} />
+      <ZodiacSigns selectedIndex={selectedIndex} onSelect={setSelectedIndex} />
 
       <View style={styles.card}>
         <View style={styles.readingHeader}>
@@ -181,15 +142,6 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   title: { fontSize: 22, lineHeight: 27, color: palette.ink, fontWeight: "700" },
   titleAccent: { color: "#A74B00", fontWeight: "700" },
-  periods: { flexDirection: "row", borderWidth: 1, borderColor: "#F1D886", borderRadius: 22, backgroundColor: palette.card, padding: 3 },
-  periodButton: { flex: 1, minHeight: 38, justifyContent: "center", alignItems: "center", borderRadius: 18, paddingHorizontal: 2 },
-  periodSelected: { backgroundColor: "#FFAD3B" },
-  periodLabel: { color: palette.ink, fontSize: 12, fontWeight: "600", textAlign: "center" },
-  rail: { marginHorizontal: -16 },
-  signs: { gap: 8, paddingHorizontal: 16 },
-  signTile: { width: 86, minHeight: 94, alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 14, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card },
-  signSelected: { backgroundColor: "#FFE4A3", borderColor: "#E87900" },
-  portrait: { overflow: "hidden", borderWidth: 2, borderColor: "#F1D886", backgroundColor: "#FFE4A3" },
   signName: { color: palette.ink, fontSize: 12, fontWeight: "600" },
   rashi: { color: palette.muted, fontSize: 11, fontWeight: "400" },
   card: { gap: 10, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card },

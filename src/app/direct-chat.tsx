@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -46,6 +47,7 @@ function leave() {
 function ChatWindow({ room, appointmentId, name, image }: {
   room: string; appointmentId: string; name: string; image?: string;
 }) {
+  const pageRefresh = usePageRefresh({ queries: ["voice-appointments"] });
   const { t } = useTranslation();
   const { phase, messages, startedAt, error, send, cancel, changeMessage, deleteForMe, peerTyping, notifyTyping, stopTyping, markSeen } = useDirectChat(appointmentId, room);
   const [draft, setDraft] = useState("");
@@ -124,7 +126,7 @@ function ChatWindow({ room, appointmentId, name, image }: {
           </View>
           <ChatTimer key={startedAt} start={startedAt} ended={ended} />
         </View>
-        <FlatList
+        <FlatList {...pageRefresh}
           ref={list}
           style={styles.flex}
           contentContainerStyle={styles.messages}

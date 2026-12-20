@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -46,6 +47,7 @@ export function RegisterScreen() {
 }
 
 function AstrologerRegisterScreen() {
+  const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -388,7 +390,7 @@ function AstrologerRegisterScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={{ flex: 1 }}
         contentContainerStyle={styles.content}
         enableOnAndroid
@@ -708,6 +710,7 @@ function extractPublicId(response: unknown) {
 }
 
 function ClientRegisterScreen() {
+  const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -809,7 +812,7 @@ function ClientRegisterScreen() {
 
   return (
     <SafeAreaView style={styles.clientRoot} edges={["top", "bottom"]}>
-      <KeyboardAwareScrollView
+      <KeyboardAwareScrollView {...pageRefresh}
         style={{ flex: 1 }}
         contentContainerStyle={styles.clientContent}
         enableOnAndroid

@@ -1,3 +1,4 @@
+import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -98,6 +99,7 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
     setDraft((current) => current && { ...current, [key]: value });
   };
 
+  const pageRefresh = usePageRefresh({ onRefresh: () => profile.refetch(), disabled: editing });
   const toggleEditing = () => {
     setShowDobPicker(false);
     setDraft(editing ? null : { ...data, mobileNo: data.mobileNo || data.phone || "" });
@@ -134,7 +136,9 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
   if (profile.isError) {
     return (
       <SafeAreaView style={styles.root}>
-        <ErrorState message="Unable to load profile" onRetry={() => profile.refetch()} />
+        <ScrollView {...pageRefresh}>
+          <ErrorState message="Unable to load profile" onRetry={() => profile.refetch()} />
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -164,7 +168,7 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
         </SafeAreaView>
 
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <ScrollView
+          <ScrollView {...pageRefresh}
             contentContainerStyle={[styles.scrollContent, { paddingBottom: editing ? 132 + insets.bottom : 96 + insets.bottom }]}
             showsVerticalScrollIndicator={false}
           >

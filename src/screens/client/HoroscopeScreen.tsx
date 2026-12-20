@@ -1,10 +1,14 @@
-import { useCallback, useMemo, useState } from "react";
-import { ScrollView } from "react-native";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { useState } from "react";
+import { LinearGradient } from "expo-linear-gradient";
+import { homePalette as palette } from "@/constants/theme";
+import { ScrollView, StyleSheet } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorState, LoadingState } from "@/components/StateViews";
-import { horoscopePeriods } from "@/components/horoscope_comp/constants";
+import { ZodiacSigns } from "@/components/horoscope_comp/ZodiacSigns";
+import { horoscopePeriods, horoscopeSigns } from "@/components/horoscope_comp/constants";
 import {
   getAstrologerMeta,
   getAstrologerPrediction,
@@ -24,21 +28,8 @@ export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily"
   const { language, t } = useTranslation();
   const [selectedSign, setSelectedSign] = useState<HoroscopeSign>(initialSign);
   const [selectedPeriod, setSelectedPeriod] = useState<HoroscopePeriod>(initialPeriod);
-  const [periodOpen, setPeriodOpen] = useState(false);
-
-  const handleSelectSign = useCallback((sign: HoroscopeSign) => {
-    setSelectedSign(sign);
-  }, []);
-
-  const handleSelectPeriod = useCallback((period: HoroscopePeriod) => {
-    setSelectedPeriod(period);
-    setPeriodOpen(false);
-  }, []);
-
-  const selectedPeriodLabel = useMemo(
-    () => horoscopePeriods.find((period) => period.key === selectedPeriod)?.label || "Daily horoscope",
-    [selectedPeriod]
-  );
+  const selectedIndex = horoscopeSigns.findIndex(sign => sign.key === selectedSign);
+  const selectedPeriodLabel = horoscopePeriods.find(period => period.key === selectedPeriod)?.label || "Daily horoscope";
 
   const horoscope = useQuery({
     queryKey: ["horoscope", selectedSign, selectedPeriod, language],
@@ -46,6 +37,7 @@ export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily"
     staleTime: 0
   });
 
+  const pageRefresh = usePageRefresh({ onRefresh: () => horoscope.refetch() });
   const astrology = horoscope.data?.astrology;
   const divine = horoscope.data?.divine?.data;
   const astrologerPrediction = getAstrologerPrediction(astrology);
@@ -55,22 +47,12 @@ export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily"
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
+      <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
       <HoroscopeHeader />
-
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator>
-        <HoroscopeHero
-          selectedPeriodLabel={selectedPeriodLabel}
-          selectedSign={selectedSign}
-          onSelectSign={handleSelectSign}
-        />
-
-        <HoroscopePeriodPicker
-          open={periodOpen}
-          selectedPeriodLabel={selectedPeriodLabel}
-          onOpen={() => setPeriodOpen(true)}
-          onDismiss={() => setPeriodOpen(false)}
-          onSelectPeriod={handleSelectPeriod}
-        />
+      <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <HoroscopePeriodPicker period={selectedPeriod} onSelectPeriod={setSelectedPeriod} />
+        <ZodiacSigns selectedIndex={selectedIndex} onSelect={index => setSelectedSign(horoscopeSigns[index].key)} />
+        <HoroscopeHero selectedIndex={selectedIndex} />
 
         {horoscope.isLoading ? (
           <LoadingState label="Loading horoscope" />
@@ -78,6 +60,7 @@ export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily"
           <ErrorState message={getApiErrorMessage(horoscope.error, "Unable to load horoscope")} onRetry={() => horoscope.refetch()} />
         ) : (
           <PredictionPanel
+            key={`${selectedSign}-${selectedPeriod}-${language}`}
             title={t(selectedPeriodLabel)}
             meta={meta}
             prediction={prediction}
