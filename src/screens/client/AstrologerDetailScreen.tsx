@@ -2,7 +2,7 @@ import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams, router } from "expo-router";
+import { useIsFocused, useLocalSearchParams, router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Avatar, Button, Chip, Text } from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
@@ -43,10 +43,13 @@ export function AstrologerDetailScreen() {
   const { personId, isAstrologer } = useVoiceIdentity();
   const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
   const { publicId = "" } = useLocalSearchParams<{ publicId?: string }>();
+  const focused = useIsFocused();
   const query = useQuery({
     queryKey: ["astrologer", publicId],
     queryFn: () => getAstrologerById(publicId),
-    enabled: !!publicId
+    enabled: focused && !!publicId,
+    staleTime: 0,
+    refetchInterval: 30_000
   });
 
   if (query.isLoading) return <LoadingState label="Loading profile" />;
@@ -61,6 +64,7 @@ export function AstrologerDetailScreen() {
   }
 
   const astro = query.data;
+  const online = (astro.online ?? astro.isOnline) === true;
   const name = getName(astro, t("Apsara Expert"));
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const profileImage = getAstrologerProfileImage(astro);
@@ -118,7 +122,7 @@ export function AstrologerDetailScreen() {
               ) : (
                 <Avatar.Text label={initials || "AA"} size={76} style={styles.avatar} labelStyle={styles.avatarLabel} />
               )}
-              <View style={[styles.statusDot, { backgroundColor: astro.isOnline === false ? "#9a9a9a" : colors.success }]} />
+              <View style={[styles.statusDot, { backgroundColor: online ? colors.success : "#9a9a9a" }]} />
             </View>
             <View style={styles.heroInfo}>
               <Text style={styles.name}>{name}</Text>
@@ -127,9 +131,9 @@ export function AstrologerDetailScreen() {
           </View>
           <View style={styles.heroChips}>
             <Chip compact style={styles.priceChip} textStyle={styles.priceText}>₹{astro.pricePerMinute || 25}/min</Chip>
-            <Chip compact icon={astro.isOnline === false ? "clock-outline" : "check-circle"} style={styles.onlineChip}
-              textStyle={astro.isOnline === false ? styles.priceText : styles.onlineText}>
-              {t(astro.isOnline === false ? "Offline" : "Online")}
+            <Chip compact icon={online ? "check-circle" : "clock-outline"} style={[styles.onlineChip, !online && styles.offlineChip]}
+              textStyle={online ? styles.onlineText : styles.priceText}>
+              {t(online ? "Online" : "Offline")}
             </Chip>
           </View>
           {!!bio && <Text style={styles.bio}>{bio}</Text>}
@@ -228,6 +232,7 @@ const styles = StyleSheet.create({
   priceChip: { alignSelf: "flex-start", backgroundColor: "#e8ddf8", borderRadius: 22 },
   priceText: { color: colors.ink, fontSize: 14, fontWeight: "400" },
   onlineChip: { alignSelf: "flex-start", backgroundColor: "#f2ffe9", borderRadius: 22 },
+  offlineChip: { backgroundColor: "#eeeeee" },
   onlineText: { color: colors.success, fontSize: 14, fontWeight: "400" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   bio: { color: colors.cocoa, fontSize: 15, lineHeight: 23 },

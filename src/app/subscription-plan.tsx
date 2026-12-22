@@ -1,3 +1,4 @@
+import { useTranslation } from "@/context/LanguageContext";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useRef, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -83,7 +84,7 @@ export default function SubscriptionPlanScreen() {
   const selectedId = choice ?? current?.planId ?? orderedSubscriptionPlanIds[0];
   const selected = subscriptionPlans[selectedId];
   const action = canSelectPlan(current, selectedId);
-  const homeRoute = "/astrologer";
+  const { t } = useTranslation();
 
   const userPrefill = useMemo(
     () => ({
@@ -156,11 +157,9 @@ export default function SubscriptionPlanScreen() {
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
       <View style={styles.fixedHeader}>
-        <Pressable accessibilityLabel="Back" accessibilityRole="button" style={styles.back} onPress={() => router.replace(homeRoute)}>
-          <MaterialCommunityIcons name="arrow-left" size={26} color={palette.ink} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.headerTitle}>Subscription plans</Text>
-        <LanguageSelector compact />
+        <Button mode="text" icon="arrow-left" compact onPress={() => router.replace("/astrologer")}>{t("Back")}</Button>
+        <Text accessibilityRole="header" variant="headlineSmall" numberOfLines={1} style={styles.headerTitle}>{t("Subscription Plans")}</Text>
+        <LanguageSelector />
       </View>
       <ScrollView {...pageRefresh} ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!active && access.data?.kind !== "trial" && !access.isPending && !access.isError && (
@@ -289,9 +288,17 @@ function monthlyLabel(amount: number, tenure: string) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.background[1] },
-  fixedHeader: { width: "100%", maxWidth: 1000, alignSelf: "center", minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, gap: spacing.sm, zIndex: 40 },
-  back: { width: 36, height: 44, justifyContent: "center", alignItems: "center" },
-  headerTitle: { flex: 1, color: palette.ink, fontSize: 21, fontWeight: "700" },
+  fixedHeader: {
+    minHeight: 50,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
+    zIndex: 40
+  },
+  headerTitle: { flexShrink: 1, color: colors.ink, fontWeight: "700", fontSize: 15 },
   content: { width: "100%", maxWidth: 1000, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 48, gap: 20 },
   hero: { borderRadius: 24, padding: 18, gap: 5, overflow: "hidden" },
   zodiac: { position: "absolute", right: -68, top: -8, width: 260, height: 173, opacity: 0.46 },

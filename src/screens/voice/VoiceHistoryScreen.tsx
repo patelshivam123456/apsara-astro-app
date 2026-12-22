@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -14,7 +15,7 @@ import { useAstrologers } from "@/hooks/useAstrologers";
 import { getAstrologerClients } from "@/services/astrologer.service";
 import { getVoicePeerProfile } from "@/utils/voiceProfile";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { endVoiceAppointment, getVoiceCallHistory, parseVoiceTimestamp } from "@/services/voice.service";
+import { endVoiceAppointment, getVoiceCallHistory, parseVoiceTimestamp, type VoiceAppointment } from "@/services/voice.service";
 
 export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { showBack?: boolean; callHistory?: boolean }) {
   const { t } = useTranslation();
@@ -110,33 +111,37 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
                   <VoiceProfileAvatar name={name} image={image} />
                   <View style={styles.profileDetails}>
                     <Text variant="titleMedium" style={styles.value}>{name}</Text>
-                    {Number.isFinite(timestamp) && (
+                    {callHistory && Number.isFinite(timestamp) && (
                       <Text style={styles.detail}>{new Date(timestamp).toLocaleString()}</Text>
                     )}
                   </View>
                 </View>
-                <View style={styles.details}>
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detail}>{t("Type")}</Text>
-                    <Text style={styles.detailValue}>{t("Call")}</Text>
-                  </View>
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detail}>{t(callHistory ? "Call ID" : "Appointment ID")}</Text>
-                    <Text selectable style={styles.detailValue}>{item.publicId}</Text>
-                  </View>
-                  {callHistory && Number.isFinite(endedAt) && (
+                {callHistory ? (
+                  <View style={styles.details}>
                     <View style={styles.detailRow}>
-                      <Text style={styles.detail}>{t("Left at")}</Text>
-                      <Text style={styles.detailValue}>{new Date(endedAt).toLocaleString()}</Text>
+                      <Text style={styles.detail}>{t("Type")}</Text>
+                      <Text style={styles.detailValue}>{t("Call")}</Text>
                     </View>
-                  )}
-                  {duration !== undefined && (
                     <View style={styles.detailRow}>
-                      <Text style={styles.detail}>{t("Duration")}</Text>
-                      <Text style={styles.detailValue}>{Math.floor(duration / 60)}:{String(duration % 60).padStart(2, "0")}</Text>
+                      <Text style={styles.detail}>{t("Call ID")}</Text>
+                      <Text selectable style={styles.detailValue}>{item.publicId}</Text>
                     </View>
-                  )}
-                </View>
+                    {Number.isFinite(endedAt) && (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detail}>{t("Left at")}</Text>
+                        <Text style={styles.detailValue}>{new Date(endedAt).toLocaleString()}</Text>
+                      </View>
+                    )}
+                    {duration !== undefined && (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detail}>{t("Duration")}</Text>
+                        <Text style={styles.detailValue}>{Math.floor(duration / 60)}:{String(duration % 60).padStart(2, "0")}</Text>
+                      </View>
+                    )}
+                  </View>
+                ) : (
+                  <AppointmentDetails item={item} startedAt={startedAt} endedAt={endedAt} duration={duration} />
+                )}
                 {!callHistory && (canJoin || canCallBack) && <View style={styles.actions}>
                   {canJoin && (
                     <Button
@@ -166,6 +171,47 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
         />
       )}
     </SafeAreaView>
+  );
+}
+
+const appointmentTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true
+});
+
+function AppointmentDetails({ item, startedAt, endedAt, duration }: {
+  item: VoiceAppointment;
+  startedAt: number;
+  endedAt: number;
+  duration?: number;
+}) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const created = parseVoiceTimestamp(item.createdDate);
+  const updated = parseVoiceTimestamp(item.lastModifiedDate);
+  const rows = [
+    ["Start", Number.isFinite(startedAt) ? appointmentTime.format(startedAt) : t("Not available")],
+    ["End", Number.isFinite(endedAt) ? appointmentTime.format(endedAt) : t("Not available")]
+  ];
+  if (expanded) {
+    if (duration !== undefined) rows.push(["Duration", `${Math.floor(duration / 60)} min ${duration % 60} sec`]);
+    if (Number.isFinite(created)) rows.push(["Created", appointmentTime.format(created)]);
+    if (Number.isFinite(updated)) rows.push(["Last updated", appointmentTime.format(updated)]);
+    rows.push(["Appointment ID", item.publicId]);
+  }
+
+  return (
+    <View style={styles.details}>
+      {rows.map(([label, value]) => (
+        <View key={label} style={styles.detailRow}>
+          <Text style={styles.detail}>{t(label)}</Text>
+          <Text selectable style={styles.detailValue}>{value}</Text>
+        </View>
+      ))}
+      <Button compact mode="text" icon={expanded ? "chevron-up" : "chevron-down"}
+        accessibilityState={{ expanded }} onPress={() => setExpanded(current => !current)}>
+        {t(expanded ? "View Less" : "View More")}
+      </Button>
+    </View>
   );
 }
 

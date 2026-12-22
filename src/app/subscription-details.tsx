@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -47,14 +48,17 @@ export default function SubscriptionDetailsScreen() {
 }
 
 function PlanDetails({ plan, active = false }: { plan: Record<string, unknown>; active?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
   const catalog = typeof plan.planId === "string" ? subscriptionPlanDetails[plan.planId as SubscriptionPlanId] : undefined;
-  const rows: [string, unknown][] = [
-    ["Plan ID", plan.planId],
-    ["Description", plan.planDescription],
+  const summary: [string, unknown][] = [
     ["Amount", typeof plan.amount === "number" ? `${plan.currency ?? "INR"} ${plan.amount.toLocaleString("en-IN")}` : plan.amount],
     ["Tenure", plan.subscriptionTenure ?? plan.tenure],
     ["Start Date", plan.subscriptionStartDate ?? displayDate(plan.startDate)],
     ["Expiry Date", plan.subscriptionEndDate ?? displayDate(plan.expiresAt ?? plan.expiryDate)],
+  ];
+  const details: [string, unknown][] = [
+    ["Plan ID", plan.planId],
+    ["Description", plan.planDescription],
     ["Subscription ID", plan.subscriptionId],
     ["Subscription Status", plan.subscriptionStatus ?? (active ? "ACTIVE" : "EXPIRED")],
     ["Payment Status", plan.paymentStatus],
@@ -64,6 +68,7 @@ function PlanDetails({ plan, active = false }: { plan: Record<string, unknown>; 
     ["Order ID", plan.razorpayOrderId],
     ["Payment ID", plan.razorpayPaymentId]
   ];
+  const rows = expanded ? [...summary, ...details] : summary;
   return <View style={styles.card}>
     <Text variant="headlineSmall">{getActivePlanName(plan)}</Text>
     <Text style={active ? styles.active : styles.label}>{active ? "Active Plan" : "Expired Plan"}</Text>
@@ -73,9 +78,17 @@ function PlanDetails({ plan, active = false }: { plan: Record<string, unknown>; 
         <Text style={styles.value}>{String(value)}</Text>
       </View>
     ))}
-    {catalog ? <>
+    {expanded && catalog ? <>
       {catalog.features.map((feature) => <Text key={feature}>✓ {feature}</Text>)}
     </> : null}
+    <Button
+      mode="text"
+      icon={expanded ? "chevron-up" : "chevron-down"}
+      accessibilityState={{ expanded }}
+      onPress={() => setExpanded(current => !current)}
+    >
+      {expanded ? "View Less" : "View More"}
+    </Button>
   </View>;
 }
 

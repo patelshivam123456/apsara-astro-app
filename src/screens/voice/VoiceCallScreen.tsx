@@ -1,5 +1,5 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
@@ -71,6 +71,20 @@ function VoiceRoom({ session, visible, role }: {
   const [speakerError, setSpeakerError] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
+
+  const endRequest = useRef<Promise<void> | null>(null);
+  const reportEnd = useCallback(() => {
+    if (!personId || !appointmentId) {
+      return Promise.reject(new Error("The voice appointment ID or your public profile ID is unavailable."));
+    }
+    endRequest.current ??= endVoiceAppointment(personId, appointmentId).then(() => {
+      void queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) });
+    }).catch((cause) => {
+      endRequest.current = null;
+      throw cause;
+    });
+    return endRequest.current;
+  }, [appointmentId, personId, queryClient]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -227,6 +241,9 @@ function VoiceRoom({ session, visible, role }: {
             if (stopped || peers.size || connectedAt === null) return;
             setNow(Date.now());
             setState("ended");
+            void reportEnd().catch((cause) => {
+              setEndError(getApiErrorMessage(cause, "Unable to record the end of the call."));
+            });
             stop();
           },
           onUserMuteAudio: (_connection, uid, isMuted) => updateRemoteMute(uid, isMuted),
@@ -274,7 +291,7 @@ function VoiceRoom({ session, visible, role }: {
 
     void connect();
     return stop;
-  }, [direct, invite, personId, queryClient, role, room]);
+  }, [direct, invite, personId, queryClient, reportEnd, role, room]);
 
   useEffect(() => {
     if (startedAt === null || (state !== "connected" && state !== "reconnecting")) return;
@@ -307,17 +324,11 @@ function VoiceRoom({ session, visible, role }: {
     if (ending.current) return;
 
     if (!finished) {
-      if (!personId || !appointmentId) {
-        setEndError("The voice appointment ID or your public profile ID is unavailable.");
-        return;
-      }
-
       ending.current = true;
       setIsEnding(true);
       setEndError("");
       try {
-        await endVoiceAppointment(personId, appointmentId);
-        void queryClient.invalidateQueries({ queryKey: voiceHistoryKey(personId) });
+        await reportEnd();
       } catch (cause) {
         setEndError(getApiErrorMessage(cause, "Unable to end the call."));
         return;

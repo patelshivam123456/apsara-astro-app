@@ -1,7 +1,8 @@
+import { useHomeBack } from "@/hooks/useHomeBack";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text } from "react-native-paper";
+import { Button, Text } from "react-native-paper";
 
 import { Screen } from "@/components/Screen";
 import { colors, spacing } from "@/constants/theme";
@@ -29,10 +30,12 @@ const settingsItems = [
 ] as const;
 
 export default function Settings() {
+  const goHome = useHomeBack();
   const { t } = useTranslation();
 
   return (
     <Screen>
+      <Button mode="text" icon="arrow-left" compact style={{ alignSelf: "flex-start" }} onPress={goHome}>{t("Back")}</Button>
       <View style={styles.hero}>
         <MaterialCommunityIcons name="cog" size={32} color={colors.amber} />
         <Text variant="headlineSmall" style={styles.title}>{t("Settings")}</Text>

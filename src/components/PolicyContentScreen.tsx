@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Button, Text } from "react-native-paper";
 
@@ -9,7 +8,7 @@ import { Screen } from "@/components/Screen";
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { translateUniqueTexts } from "@/services/translation.service";
-import { useAuthStore } from "@/store/auth.store";
+import { useHomeBack } from "@/hooks/useHomeBack";
 
 type PolicySection = {
   title: string;
@@ -26,7 +25,7 @@ type Props = {
 
 export function PolicyContentScreen({ icon, lastUpdated = "Last updated: September 2026", sections, subtitle, title }: Props) {
   const { language, t } = useTranslation();
-  const roles = useAuthStore((state) => state.roles);
+  const goHome = useHomeBack();
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
   const [translating, setTranslating] = useState(false);
@@ -41,22 +40,6 @@ export function PolicyContentScreen({ icon, lastUpdated = "Last updated: Septemb
     [lastUpdated, sections, subtitle, title]
   );
   const tx = useCallback((text: string) => translationMap.get(text) || t(text), [t, translationMap]);
-  const goHome = useCallback(() => {
-    const homeRoute = roles.includes("ROLE_CLIENT") && !roles.includes("ROLE_ASTROLOGER")
-      ? "/(drawer)/(tabs)"
-      : "/astrologer";
-    router.replace(homeRoute as never);
-  }, [roles]);
-
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      goHome();
-      return true;
-    });
-
-    return () => subscription.remove();
-  }, [goHome]);
-
   useEffect(() => {
     let mounted = true;
 

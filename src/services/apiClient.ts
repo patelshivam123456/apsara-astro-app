@@ -15,6 +15,7 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 let refreshPromise: Promise<string | null> | null = null;
 
 const publicAstrologyPaths = new Set([
+  ENDPOINTS.astrologers,
   ENDPOINTS.dailyHoroscope,
   ENDPOINTS.weeklyHoroscope,
   ENDPOINTS.monthlyHoroscope,
@@ -76,7 +77,9 @@ function createClient(baseURL: string) {
   });
 
   client.interceptors.request.use(async (config: RetriableConfig) => {
-    if (isPublicAstrologyRequest(config)) {
+    const isLogin = config.url === ENDPOINTS.login;
+    if (isLogin || config.url === "/authorization/auth/generate-otp" || isPublicAstrologyRequest(config)) {
+      if (isLogin) config.withCredentials = true;
       config.headers.delete("Authorization");
       config.headers.delete("x-refresh-token");
       return config;
@@ -171,7 +174,7 @@ function createClient(baseURL: string) {
   return client;
 }
 
-async function refreshSession(previousToken: string) {
+export async function refreshSession(previousToken: string) {
   const currentToken = await getAccessToken();
   if (currentToken !== previousToken) return currentToken;
   refreshPromise ??= refreshAccessToken(api, previousToken).finally(() => {

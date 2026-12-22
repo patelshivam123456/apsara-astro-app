@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { refreshSession } from "@/services/apiClient";
 import { updateOnlineStatus } from "@/services/astrologer.service";
 import { getUserPublicId } from "@/utils/user";
 import { ASTROLOGER_ROLE, loadSessionProfile, login as loginRequest, logout as logoutRequest } from "@/services/auth.service";
@@ -111,7 +112,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   async restoreSession() {
     try {
-      const accessToken = await getAccessToken();
+      let accessToken = await getAccessToken();
+      const expiry = decodeAccessToken(accessToken)?.exp;
+      if (accessToken && typeof expiry === "number" && expiry * 1000 <= Date.now()) {
+        accessToken = await refreshSession(accessToken);
+      }
       if (!accessToken) {
         set({ isLoggedIn: false, isAuthLoaded: true, accessToken: null, user: null, roles: [] });
         return;

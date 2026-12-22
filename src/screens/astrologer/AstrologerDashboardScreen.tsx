@@ -1,10 +1,10 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Badge, IconButton, Text } from "react-native-paper";
@@ -79,6 +79,13 @@ export function AstrologerDashboardScreen() {
   const showAstrologerList = isAuthLoaded && !isAstrologer;
   const astrologers = useAstrologers(showAstrologerList);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const { refetch: refetchAstrologers } = astrologers;
+  useFocusEffect(useCallback(() => {
+    if (showAstrologerList && !isLoggedIn) {
+      void refetchAstrologers({ cancelRefetch: false });
+    }
+  }, [showAstrologerList, isLoggedIn, refetchAstrologers]));
+
   const user = useAuthStore((state) => state.user);
   const walletAccess = useWalletAccess();
   const walletBalance = useWalletBalance();
