@@ -98,7 +98,11 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
               ? clients.data?.find((client) => client.publicId === item.clientPublicUuid)
               : astrologers.data?.find((astrologer) => astrologer.publicId === item.astrologerPublicUuid);
             const { name: peerName, image } = getVoicePeerProfile(item, isAstrologer, peer);
-            const name = peerName || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
+            const embedded = isAstrologer ? item.client : item.astrologer;
+            const recordedName = isAstrologer ? item.clientDisplayName : item.astrologerDisplayName;
+            const displayName = (peer && "displayName" in peer && typeof peer.displayName === "string"
+              ? peer.displayName.trim() : "") || embedded?.displayName?.trim() || recordedName?.trim();
+            const name = (callHistory ? displayName : peerName) || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
             return (
               <View style={styles.card}>
                 <View style={styles.cardHeader}>

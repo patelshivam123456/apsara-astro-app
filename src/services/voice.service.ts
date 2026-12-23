@@ -11,6 +11,8 @@ export type VoiceAppointment = {
   clientPublicUuid: string;
   roomName?: string | null;
   astrologerName?: string;
+  astrologerDisplayName?: string;
+  clientDisplayName?: string;
   clientName?: string;
   callerName?: string;
   chatOnly?: boolean;
