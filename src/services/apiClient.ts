@@ -36,12 +36,16 @@ function isPublicAstrologyRequest(config: InternalAxiosRequestConfig) {
   return publicAstrologyPaths.has(new URL(config.url || "", config.baseURL || ASTRO_API_BASE_URL).pathname);
 }
 
-const unauthenticatedAuthPaths = new Set([
-  ENDPOINTS.login,
+const registrationPaths = new Set<string>([
   ENDPOINTS.signUp,
   ENDPOINTS.createUser,
   ENDPOINTS.astrologerRegistration,
-  ENDPOINTS.astrologerRegistrationOtpProcess,
+  ENDPOINTS.astrologerRegistrationOtpProcess
+]);
+
+const unauthenticatedAuthPaths = new Set([
+  ENDPOINTS.login,
+  ...registrationPaths,
   ENDPOINTS.forgotPassword,
   ENDPOINTS.resetPassword,
   ENDPOINTS.refreshToken,
@@ -78,13 +82,15 @@ function createClient(baseURL: string) {
 
   client.interceptors.request.use(async (config: RetriableConfig) => {
     const isLogin = config.url === ENDPOINTS.login;
-    if (isLogin || config.url === "/authorization/auth/generate-otp" || isPublicAstrologyRequest(config)) {
-      if (isLogin) config.withCredentials = true;
+    if (isLogin || registrationPaths.has(config.url || "") ||
+        config.url === "/authorization/auth/generate-otp" || isPublicAstrologyRequest(config)) {
+      if (isLogin || (Platform.OS !== "web" && config.url === ENDPOINTS.createUser)) {
+        config.withCredentials = true;
+      }
       config.headers.delete("Authorization");
       config.headers.delete("x-refresh-token");
       return config;
     }
-
     let [token, refreshToken] = await Promise.all([getAccessToken(), getRefreshToken()]);
     const expiry = decodeAccessToken(token)?.exp;
     if (token && typeof expiry === "number" && expiry * 1000 <= Date.now() && canRefresh(config)) {

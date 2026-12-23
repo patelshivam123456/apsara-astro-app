@@ -1,7 +1,7 @@
 import { API_BASE_URL, ENDPOINTS } from "@/constants/api";
 import { api } from "@/services/apiClient";
 import { getClientProfile, unwrapProfile } from "@/services/profile.service";
-import { clearSecureTokens, getAccessToken, getRefreshToken, setSecureToken, setStoredClaims } from "@/services/storage";
+import { clearSecureTokens, setSecureToken, setStoredClaims } from "@/services/storage";
 import { ApiResponse, Astrologer } from "@/types/api";
 import { decodeAccessToken, extractAccessToken, normalizeRoles, stripAuthFields } from "@/utils/jwt";
 
@@ -262,19 +262,12 @@ export async function registerAstrologer(payload: AstrologerRegisterPayload) {
 }
 
 async function postMultipart<T>(endpoint: string, formData: FormData) {
-  const [accessToken, refreshToken] = await Promise.all([getAccessToken(), getRefreshToken()]);
-  const headers: Record<string, string> = { Accept: "*/*" };
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  if (refreshToken) headers["x-refresh-token"] = refreshToken;
-
   return new Promise<T>((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("POST", `${API_BASE_URL}${endpoint}`);
     request.timeout = 120000;
 
-    Object.entries(headers).forEach(([key, value]) => {
-      request.setRequestHeader(key, value);
-    });
+    request.setRequestHeader("Accept", "*/*");
 
     request.onload = () => {
       const data = request.responseText ? safeParseJson(request.responseText) : null;
