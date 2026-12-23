@@ -322,7 +322,7 @@ function ProfileInput({
   onChangeText?: (value: string) => void;
 }) {
   const { t } = useTranslation();
-  const displayValue = editable ? value : value ? (translateValue ? t(value) : value) : t("Not added");
+  const displayValue = editable ? value : value ? (translateValue ? t(value) : value) : "-";
   if (!editable) {
     return (
       <View style={styles.detailRow}>
@@ -355,7 +355,7 @@ function DateField({ label, value, editable, onPress }: { label: string; value: 
     <Pressable disabled={!editable} onPress={onPress}>
       <TextInput
         label={t(label)}
-        value={value || t("Not added")}
+        value={value || "-"}
         editable={false}
         disabled={!editable}
         mode="outlined"
