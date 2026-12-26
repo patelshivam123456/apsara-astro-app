@@ -170,8 +170,8 @@ export function VedicGridScreen() {
         <RelationTable relationships={relationships} personalityNo={vedicGrid?.driverNumber} destinyNo={vedicGrid?.destinyNumber} />
         <VedicYogTable data={vedicGrid} />
         <VedicYogTable data={null} title="Yog Present in Current Vedic Grid" currentYogs={currentVedicData?.currentVedicGridYogaList} />
-        <DashaChart key={language} dateOfBirth={vedicGrid?.dob || dob} />
-        <PratyantarDashaChart key={language} dateOfBirth={vedicGrid?.dob || dob} />
+        <DashaChart dateOfBirth={vedicGrid?.dob || dob} />
+        <PratyantarDashaChart key={`pratyantar-${language}`} dateOfBirth={vedicGrid?.dob || dob} />
         {error ? <Text style={styles.validation}>{error}</Text> : null}
       </ScrollView>
       <NumerologyExportButton

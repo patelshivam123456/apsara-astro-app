@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Button, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 
-import { LanguageSelector } from "@/components/LanguageSelector";
-import { Screen } from "@/components/Screen";
-import { colors, spacing } from "@/constants/theme";
-import { useTranslation } from "@/context/LanguageContext";
-import { translateUniqueTexts } from "@/services/translation.service";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { HomePageHeader } from "@/components/HomePageHeader";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { homePalette as palette } from "@/constants/theme";
+import { useDrawerTranslation } from "@/context/useDrawerTranslation";
 import { useHomeBack } from "@/hooks/useHomeBack";
 
 type PolicySection = {
@@ -24,104 +24,55 @@ type Props = {
 };
 
 export function PolicyContentScreen({ icon, lastUpdated = "Last updated: September 2026", sections, subtitle, title }: Props) {
-  const { language, t } = useTranslation();
+  const { t } = useDrawerTranslation();
   const goHome = useHomeBack();
-  const [refreshVersion, setRefreshVersion] = useState(0);
-  const [translationMap, setTranslationMap] = useState<Map<string, string>>(new Map());
-  const [translating, setTranslating] = useState(false);
-  const textsToTranslate = useMemo(
-    () => [
-      title,
-      subtitle,
-      lastUpdated,
-      "Apsara Astro is built to support thoughtful spiritual guidance. For urgent medical, legal, financial, or safety matters, please contact a qualified professional or emergency service.",
-      ...sections.flatMap((section) => [section.title, section.body])
-    ],
-    [lastUpdated, sections, subtitle, title]
-  );
-  const tx = useCallback((text: string) => translationMap.get(text) || t(text), [t, translationMap]);
-  useEffect(() => {
-    let mounted = true;
-
-    async function translateContent() {
-      setTranslationMap(new Map());
-      if (language === "en") {
-        setTranslating(false);
-        return;
-      }
-
-      try {
-        setTranslating(true);
-        const translations = await translateUniqueTexts(textsToTranslate, language);
-        if (mounted) setTranslationMap(translations);
-      } finally {
-        if (mounted) setTranslating(false);
-      }
-    }
-
-    translateContent();
-    return () => {
-      mounted = false;
-    };
-  }, [language, textsToTranslate, refreshVersion]);
-
+  const refresh = usePageRefresh();
   return (
-    <Screen onRefresh={() => setRefreshVersion(value => value + 1)}>
-      <View style={styles.header}>
-        <Button mode="text" icon="arrow-left" compact onPress={goHome}>{t("Back")}</Button>
-        <Text variant="titleLarge" style={styles.headerTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>{tx(title)}</Text>
-        <LanguageSelector />
-      </View>
-
-      <View style={styles.hero}>
-        <View style={styles.iconCircle}>
-          <MaterialCommunityIcons name={icon} size={30} color={colors.amber} />
+    <SafeAreaView style={styles.root}>
+      <HomePageHeader title={t(title)} onBack={goHome} />
+      <ScrollView {...refresh} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={styles.hero}>
+          <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} style={styles.zodiac} />
+          <View style={styles.meta}>
+            <MaterialCommunityIcons name={icon} size={24} color={palette.ink} />
+            <Text style={styles.updated}>{t(lastUpdated)}</Text>
+          </View>
+          <Text style={styles.subtitle}>{t(subtitle)}</Text>
+        </LinearGradient>
+        <View style={styles.sheet}>
+          {sections.map((section, index) => (
+            <View key={section.title} style={[styles.section, index > 0 && styles.divider]}>
+              <View style={styles.meta}>
+                <Text style={styles.number}>{String(index + 1).padStart(2, "0")}</Text>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>{t(section.title)}</Text>
+              </View>
+              <Text selectable style={styles.body}>{t(section.body)}</Text>
+            </View>
+          ))}
         </View>
-        <Text variant="headlineSmall" style={styles.title} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.72}>{tx(title)}</Text>
-        <Text style={styles.subtitle}>{tx(subtitle)}</Text>
-        <Text style={styles.updated}>{translating ? t("Translating...") : tx(lastUpdated)}</Text>
-      </View>
-
-      {sections.map((section, index) => (
-        <View key={`${section.title}-${index}`} style={styles.section}>
-          <Text variant="titleMedium" style={styles.sectionTitle}>{tx(section.title)}</Text>
-          <Text style={styles.body}>{tx(section.body)}</Text>
+        <View style={styles.note}>
+          <MaterialCommunityIcons name="shield-check" size={20} color={palette.green} />
+          <Text style={styles.noteText}>{t("Apsara Astro is built to support thoughtful spiritual guidance. For urgent medical, legal, financial, or safety matters, please contact a qualified professional or emergency service.")}</Text>
         </View>
-      ))}
-
-      <View style={styles.note}>
-        <MaterialCommunityIcons name="shield-check" size={20} color={colors.success} />
-        <Text style={styles.noteText}>{tx("Apsara Astro is built to support thoughtful spiritual guidance. For urgent medical, legal, financial, or safety matters, please contact a qualified professional or emergency service.")}</Text>
-      </View>
-    </Screen>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: "900", textAlign: "center", lineHeight: 25 },
-  hero: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing.xl,
-    gap: spacing.sm
-  },
-  iconCircle: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#fff4ce", borderWidth: 1, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  title: { color: colors.ink, fontWeight: "900", lineHeight: 31 },
-  subtitle: { color: colors.cocoa, fontSize: 14, lineHeight: 22 },
-  updated: { color: colors.amber, fontSize: 12, lineHeight: 17, fontWeight: "800" },
-  section: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#fffdf8",
-    padding: spacing.lg,
-    gap: spacing.sm
-  },
-  sectionTitle: { color: colors.ink, fontWeight: "900", lineHeight: 22 },
-  body: { color: colors.cocoa, fontSize: 14, lineHeight: 22 },
-  note: { flexDirection: "row", gap: spacing.sm, borderRadius: 8, borderWidth: 1, borderColor: "#d7eac8", backgroundColor: "#f8fff5", padding: spacing.md },
-  noteText: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "700" }
+  root: { flex: 1, backgroundColor: palette.background[0] },
+  content: { padding: 16, gap: 16, paddingBottom: 36, width: "100%", maxWidth: 760, alignSelf: "center" },
+  hero: { borderRadius: 20, overflow: "hidden", padding: 20, gap: 12 },
+  zodiac: { position: "absolute", width: 300, height: 200, right: -94, top: -20, opacity: 0.23 },
+  meta: { flexDirection: "row", alignItems: "center", gap: 10 },
+  updated: { color: "#514617", fontSize: 13, flex: 1 },
+  subtitle: { color: palette.ink, fontSize: 17, lineHeight: 25, fontWeight: "400" },
+  sheet: { backgroundColor: "#fff", borderRadius: 20, paddingHorizontal: 18, borderWidth: 1, borderColor: "#EFE8C9" },
+  section: { paddingVertical: 20, gap: 10 },
+  divider: { borderTopWidth: 1, borderTopColor: "#F0EDDF" },
+  number: { color: "#17663D", backgroundColor: "#EAF7EB", fontSize: 13, lineHeight: 28, width: 32, textAlign: "center", borderRadius: 9, overflow: "hidden" },
+  sectionTitle: { flex: 1, color: palette.ink, fontSize: 18, fontWeight: "500", lineHeight: 24 },
+  body: { color: "#484841", fontSize: 15, lineHeight: 24, fontWeight: "400" },
+  note: { flexDirection: "row", gap: 10, paddingHorizontal: 4 },
+  noteText: { flex: 1, color: "#52554A", fontSize: 13, lineHeight: 20 }
 });

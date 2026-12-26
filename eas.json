@@ -8,7 +8,8 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://staging-api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://staging-api.apsraastro.com",
-        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com"
+        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com",
+        "EXPO_PUBLIC_WEB_URL": "https://staging.apsraastro.in"
       },
       "developmentClient": true,
       "distribution": "internal",
@@ -20,7 +21,8 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://staging-api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://staging-api.apsraastro.com",
-        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com"
+        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com",
+        "EXPO_PUBLIC_WEB_URL": "https://staging.apsraastro.in"
       },
       "distribution": "internal",
       "android": {
@@ -35,7 +37,8 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://staging-api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://staging-api.apsraastro.com",
-        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com"
+        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com",
+        "EXPO_PUBLIC_WEB_URL": "https://staging.apsraastro.in"
       }
     },
     "preview": {
@@ -46,14 +49,16 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://staging-api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://staging-api.apsraastro.com",
-        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com"
+        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://staging-api.apsraastro.com",
+        "EXPO_PUBLIC_WEB_URL": "https://staging.apsraastro.in"
       }
     },
     "production": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://api.apsraastro.com",
-        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://api.apsraastro.com"
+        "EXPO_PUBLIC_TRANSACTION_API_URL": "https://api.apsraastro.com",
+        "EXPO_PUBLIC_WEB_URL": "https://apsraastro.com"
       },
       "autoIncrement": true,
       "android": {

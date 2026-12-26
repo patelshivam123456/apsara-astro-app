@@ -65,11 +65,8 @@ export function NumerologyExportButton({ blink, fileName, fixed, sections, title
       const safeBaseName = fileName.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "") || "numerology-report";
       if (serverPdfPayload) {
         const response = await getNumerologyPdf(serverPdfPayload, language);
-        const base64 = arrayBufferToBase64(response as ArrayBuffer);
-        const pdfUri = `${FileSystem.cacheDirectory}${safeBaseName}.pdf`;
-        await FileSystem.writeAsStringAsync(pdfUri, base64, { encoding: FileSystem.EncodingType.Base64 });
         if (Platform.OS === "web") {
-          const blob = new Blob([response as ArrayBuffer], { type: "application/pdf" });
+          const blob = new Blob([response], { type: "application/pdf" });
           const url = URL.createObjectURL(blob);
           const anchor = document.createElement("a");
           anchor.href = url;
@@ -78,6 +75,9 @@ export function NumerologyExportButton({ blink, fileName, fixed, sections, title
           URL.revokeObjectURL(url);
           return;
         }
+        const base64 = arrayBufferToBase64(response);
+        const pdfUri = `${FileSystem.cacheDirectory}${safeBaseName}.pdf`;
+        await FileSystem.writeAsStringAsync(pdfUri, base64, { encoding: FileSystem.EncodingType.Base64 });
         if (Platform.OS === "android") {
           const downloaded = await saveBase64PdfToDownloads(base64, `${safeBaseName}.pdf`);
           if (downloaded) {

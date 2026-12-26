@@ -211,7 +211,7 @@ export function AstrologerDashboardScreen() {
                     if (service.route?.includes("numerology") && !(await requireFeature("numerology"))) return;
                     router.push(service.route as never);
                   } : () => showComingSoon(service.label)}
-                  style={({ pressed }) => [styles.serviceItem, index === 0 && styles.firstServiceItem, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.serviceItem, index === 0 && styles.firstServiceItem, service.artwork === "compatibility" && styles.compatibilityItem, pressed && styles.pressed]}
                 >
                   <LinearGradient colors={["#FFB52E", "#E87900"]} style={styles.serviceCircle}>
                     {service.artwork ? (
@@ -223,7 +223,7 @@ export function AstrologerDashboardScreen() {
                   {comingSoonService === service.label ? (
                     <Animated.Text style={[styles.serviceText, { opacity: comingSoonOpacity }]}>{t("Coming Soon")}</Animated.Text>
                   ) : (
-                    <Text style={styles.serviceText} numberOfLines={2}>{t(service.label)}</Text>
+                    <Text style={styles.serviceText} numberOfLines={service.artwork === "compatibility" ? 1 : 2}>{t(service.label)}</Text>
                   )}
                 </Pressable>
               ))}
@@ -492,6 +492,7 @@ const styles = StyleSheet.create({
   serviceRail: { gap: 10, paddingHorizontal: homeContentInset, paddingVertical: 5 },
   serviceItem: { width: 80, alignItems: "center", gap: 6 },
   firstServiceItem: { width: serviceIconSize },
+  compatibilityItem: { width: "auto", minWidth: 80, flexShrink: 0 },
   serviceCircle: { width: serviceIconSize, height: serviceIconSize, borderRadius: serviceIconSize / 2, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 },
   serviceText: { color: palette.ink, fontSize: 13, lineHeight: 17, textAlign: "center", fontWeight: "600" },
   pressed: { opacity: 0.75 },

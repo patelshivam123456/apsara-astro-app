@@ -1,7 +1,7 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -21,12 +21,13 @@ import { downloadVerifiedKundaliPdf, generateVerifiedKundaliReport, KundaliBasic
 import { useAuthStore } from "@/store/auth.store";
 import { useKundaliStore } from "@/store/kundali.store";
 
-const tabs = ["Basic", "Horoscope Charts", "Dasha", "Jaimini", "KP", "Bhinnashtakvarga", "Yogas", "Dosha"] as const;
+const tabs = ["Basic", "Horoscope Charts", "Dasha", "Bala", "Jaimini", "KP", "Bhinnashtakvarga", "Yogas", "Dosha"] as const;
 type KundaliTab = typeof tabs[number];
 
 const reportKeys: Record<Exclude<KundaliTab, "Basic">, keyof NonNullable<ReturnType<typeof useKundaliStore.getState>["result"]>> = {
   "Horoscope Charts": "horoscopeCharts",
   Dasha: "dasha",
+  Bala: "dasha",
   Jaimini: "jaimini",
   KP: "kp",
   Bhinnashtakvarga: "bhinnashtakvarga",
@@ -51,6 +52,8 @@ export function KundaliPdfResultScreen() {
   const planets = basic?.planetaryPositions?.planets || [];
 
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const reportScroll = useRef<ScrollViewInstance>(null);
+  const tabsOffset = useRef(0);
   const handledRefresh = useRef(0);
   const pageRefresh = usePageRefresh({
     busy: refreshing,
@@ -124,7 +127,7 @@ export function KundaliPdfResultScreen() {
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
       <KundaliHeader />
 
-      <ScrollView {...pageRefresh}
+      <ScrollView ref={reportScroll} {...pageRefresh}
         contentContainerStyle={[styles.content, { paddingBottom: 116 + insets.bottom }]}
         stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
@@ -136,7 +139,7 @@ export function KundaliPdfResultScreen() {
           />
         </View>
 
-        <View style={styles.tabsSticky}>
+        <View style={styles.tabsSticky} onLayout={event => { tabsOffset.current = event.nativeEvent.layout.y; }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
             {tabs.map((tab) => (
               <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} style={[styles.tab, activeTab === tab && styles.tabActive]} onPress={() => setActiveTab(tab)}>
@@ -157,7 +160,7 @@ export function KundaliPdfResultScreen() {
             <PlanetaryPositions planets={planets} />
           </>
         ) : (
-          <KundaliReportTab title={activeTab} value={result[reportKeys[activeTab]]} />
+          <KundaliReportTab onNavigate={() => reportScroll.current?.scrollTo({ y: tabsOffset.current, animated: false })} title={activeTab} value={result[reportKeys[activeTab]]} />
         )}
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={styles.downloadBar}>
@@ -214,14 +217,20 @@ function safeFileName(value: string) {
   return value.replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "kundali";
 }
 
-function KundaliReportTab({ title, value }: { title: KundaliTab; value?: KundaliReportResponse }) {
-  const { t } = useTranslation();
+function KundaliReportTab({ title, value, onNavigate }: { onNavigate: () => void; title: KundaliTab; value?: KundaliReportResponse }) {
+  const { t, language } = useTranslation();
   const reportValue = unwrapSingleSection(value);
 
   if (!value) return <EmptyState title={`No ${title} result`} description="Please create a Kundali first." />;
-  if (title === "Dasha") return <DashaReport value={reportValue} />;
+  if (title === "Dasha" || title === "Bala") {
+    const hasSections = Object.keys(value).some(key => /(?:.+dasha|bala)$/i.test(key));
+    const source = hasSections ? value : reportValue;
+    return title === "Bala" ? <BalaReport value={source} /> : <DashaReport key={language} value={source} onNavigate={onNavigate} />;
+  }
   if (title === "Jaimini") return <JaiminiReport value={reportValue} />;
 
+  const singleChart = title === "Horoscope Charts" && Object.keys(value).length === 1 &&
+    getImageFromRecord(Object.values(value)[0]);
   const sections =
     title === "Yogas"
       ? buildYogaSections(reportValue)
@@ -230,7 +239,7 @@ function KundaliReportTab({ title, value }: { title: KundaliTab; value?: Kundali
         : title === "KP"
           ? buildKpSections(reportValue)
           : title === "Horoscope Charts"
-            ? buildHoroscopeChartSections(reportValue)
+            ? buildHoroscopeChartSections(singleChart ? value : reportValue)
             : buildReportSections(reportValue, title);
 
   return (
@@ -240,7 +249,7 @@ function KundaliReportTab({ title, value }: { title: KundaliTab; value?: Kundali
           <Text style={styles.cardTitle}>{t(formatKey(section.title))}</Text>
           {section.imageRows?.map((row, imageIndex) => (
             <View key={`${row.label}-${imageIndex}`} style={styles.imageBlock}>
-              <Text style={styles.valueLabel}>{formatKey(row.label)}</Text>
+              {row.label !== section.title && <Text style={styles.valueLabel}>{formatKey(row.label)}</Text>}
               <RemoteImage value={row.image || ""} />
             </View>
           ))}
@@ -411,17 +420,24 @@ function PlanetCell({ column, last = false, value }: { column: string; last?: bo
   );
 }
 
-function DashaReport({ value }: { value: unknown }) {
+function BalaReport({ value }: { value: unknown }) {
+  const { t } = useTranslation();
   const source = isRecord(value) && isRecord(value.dashas) ? value.dashas : value;
-  if (!isRecord(source)) return <EmptyState title="No Dasha result" description="Please create a Kundali first." />;
+  const entries = isRecord(source) ? Object.entries(source) : [];
+  const bhav = entries.find(([key]) => normalizeLookupKey(key) === "bhavbala")?.[1];
+  const shad = entries.find(([key]) => ["shadbala", "shabdbala"].includes(normalizeLookupKey(key)))?.[1];
+  const tables = isRecord(shad) ? Object.entries(shad).filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1])) : [];
+  if ((!isRecord(bhav) || !Object.values(bhav).some(isRecord)) && !tables.length) {
+    return <EmptyState title={t("No Bala result")} description={t("No strength data is available for this Kundali.")} />;
+  }
 
   return (
     <>
-      {isRecord(source.bhavBala) ? (
+      {isRecord(bhav) ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Bhav Bala</Text>
+          <Text style={styles.cardTitle}>{t("Bhav Bala")}</Text>
           <View style={styles.bhavGrid}>
-            {Object.entries(source.bhavBala)
+            {Object.entries(bhav)
               .filter(([, item]) => isRecord(item))
               .sort(([a], [b]) => Number(a) - Number(b))
               .map(([house, item]) => (
@@ -431,64 +447,156 @@ function DashaReport({ value }: { value: unknown }) {
         </View>
       ) : null}
 
-      {isRecord(source.mahaDasha) ? (
+      {tables.length > 0 && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Maha Dasha</Text>
-          <DataTable columns={["Dasha", "Start", "End"]} rows={mahaDashaTable(source.mahaDasha).rows} />
-        </View>
-      ) : null}
-
-      {isRecord(source.antarDasha) ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Antar Dasha</Text>
-          <View style={styles.dashaMiniGrid}>
-            {mahaDashaEntries(source.antarDasha).map(([name, record]) => (
-              <View key={name} style={styles.dashaMiniCard}>
-                <Text style={styles.dashaCardTitle}>{formatKey(name)} Mahadasha</Text>
-                <Text style={styles.dashaDate}>{formatDashaDateRange(record)}</Text>
-                <Text style={styles.dashaKicker}>Antar Dasha</Text>
-                <MiniDashaTable columns={["Dasha", "Start", "End"]} rows={flattenPeriodRows(record, false)} />
+          <Text style={styles.cardTitle}>{t("Shadbala")}</Text>
+          {tables.map(([key, item]) => {
+            const table = recordMapTable(item, "Planet");
+            return (
+              <View key={key}>
+                <Text style={styles.valueLabel}>{t(formatKey(key))}</Text>
+                <DataTable columns={table.columns} forceScroll rows={table.rows} />
               </View>
-            ))}
+            );
+          })}
+        </View>
+      )}
+    </>
+  );
+}
+
+type DashaPeriod = {
+  name: string;
+  start: string;
+  end: string;
+  children: DashaPeriod[];
+};
+
+function buildDashaPeriods(source: Record<string, unknown>) {
+  // The three reports can supply dates and children separately for the same planet.
+  const roots: DashaPeriod[] = [];
+  function merge(target: DashaPeriod[], periods: unknown, depth: number) {
+    if (!isRecord(periods)) return;
+    for (const [name, record] of Object.entries(periods)) {
+      if (!isRecord(record)) continue;
+      let period = target.find(item => item.name.trim().toLowerCase() === name.trim().toLowerCase());
+      if (!period) {
+        period = { name, start: "", end: "", children: [] };
+        target.push(period);
+      }
+      period.start ||= stringifyValue(record.start_date || record.start_time);
+      period.end ||= stringifyValue(record.end_date || record.end_time);
+      if (depth === 0) merge(period.children, record.antar_dasha ?? record.antarDasha, 1);
+      if (depth === 1) merge(period.children, record.pratyantar_dasha ?? record.pratyantarDasha, 2);
+    }
+  }
+  for (const report of [source.mahaDasha, source.antarDasha, source.pratyantarDasha]) {
+    if (isRecord(report)) merge(roots, report.maha_dasha ?? report.mahaDasha ?? report, 0);
+  }
+  return roots;
+}
+
+type DashaView = { maha?: string; antar?: string; all?: boolean };
+
+function DashaReport({ value, onNavigate }: { value: unknown; onNavigate: () => void }) {
+  const { t } = useTranslation();
+  const [history, setHistory] = useState<DashaView[]>([{}]);
+  const source = isRecord(value) && isRecord(value.dashas) ? value.dashas : value;
+  if (!isRecord(source)) return <EmptyState title="No Dasha result" description="Please create a Kundali first." />;
+  const roots = buildDashaPeriods(source);
+  const current = history[history.length - 1];
+  const maha = roots.find(period => period.name === current.maha);
+  const antar = maha?.children.find(period => period.name === current.antar);
+  const active = antar ?? maha;
+  const title = antar ? "Pratyantar Dasha" : maha ? "Antar Dasha" : "Maha Dasha";
+  const parentLabel = (period: DashaPeriod, level: string) => `${t(formatKey(period.name))} ${t(level)}`;
+  function open(next: DashaView) {
+    setHistory(previous => [...previous, next]);
+    onNavigate();
+  }
+
+  if (!roots.length && !isRecord(source.yoginiDasha)) {
+    return <EmptyState title={t("No Dasha result")} description={t("Please create a Kundali first.")} />;
+  }
+
+  return (
+    <>
+      {roots.length > 0 && (
+        <View style={styles.card}>
+          <View style={styles.dashaNav}>
+            {history.length > 1 && (
+              <Button compact icon="arrow-left" onPress={() => {
+                setHistory(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
+                onNavigate();
+              }}>{t("Back")}</Button>
+            )}
+            {!current.all && roots.some(period => period.children.length) && (
+              <Button compact icon="format-list-bulleted" onPress={() => open({ all: true })}>{t("Show all")}</Button>
+            )}
           </View>
+          <Text style={styles.cardTitle}>{t(title)}</Text>
+          {maha && <Text style={styles.dashaCardTitle}>{parentLabel(maha, "Mahadasha")}</Text>}
+          {antar && <Text style={styles.dashaCardTitle}>{parentLabel(antar, "Antar Dasha")}</Text>}
+          {active && !!(active.start || active.end) && (
+            <Text style={styles.dashaDate}>{[active.start, active.end].filter(Boolean).join(" – ")}</Text>
+          )}
+          <PeriodTable periods={active?.children ?? roots} onSelect={name =>
+            open(maha ? { maha: maha.name, antar: name } : { maha: name })
+          } />
         </View>
-      ) : null}
-
-      {isRecord(source.pratyantarDasha) ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Pratyantar Dasha</Text>
-          {mahaDashaEntries(source.pratyantarDasha).map(([name, record]) => (
-            <View key={name} style={styles.dashaLargeCard}>
-              <Text style={styles.dashaCardTitle}>{formatKey(name)} Mahadasha</Text>
-              <Text style={styles.dashaDate}>{formatDashaDateRange(record)}</Text>
-              <DataTable
-                columns={["Antar Dasha", "Pratyantar Dasha", "Start", "End"]}
-                forceScroll
-                rows={flattenPeriodRows(record, true)}
-              />
-            </View>
-          ))}
+      )}
+      {current.all && roots.map(parent => parent.children.length > 0 && (
+        <View key={parent.name} style={styles.card}>
+          <Text style={styles.cardTitle}>{parentLabel(parent, "Mahadasha")}</Text>
+          <Text style={styles.dashaCardTitle}>{t("Antar Dasha")}</Text>
+          <PeriodTable periods={parent.children} onSelect={name => open({ maha: parent.name, antar: name })} />
+          {parent.children.some(child => child.children.length) && (
+            <>
+              <Text style={styles.dashaCardTitle}>{t("Pratyantar Dasha")}</Text>
+              <DataTable columns={["Antar Dasha", "Pratyantar Dasha", "Start", "End"]} forceScroll
+                rows={parent.children.flatMap(child => child.children.map(period => [
+                  formatKey(child.name), formatKey(period.name), period.start, period.end
+                ]))} />
+            </>
+          )}
         </View>
-      ) : null}
-
-      {isRecord(source.yoginiDasha) ? (
+      ))}
+      {!active && isRecord(source.yoginiDasha) && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Yogini Dasha</Text>
+          <Text style={styles.cardTitle}>{t("Yogini Dasha")}</Text>
           <DataTable columns={["Dasha", "Start", "End", "Antar Dasha", "Antar End"]} forceScroll rows={yoginiDashaTable(source.yoginiDasha).rows} />
         </View>
-      ) : null}
-
-      {isRecord(source.shadbala) ? (
-        Object.entries(source.shadbala).map(([key, item]) => (
-          isRecord(item) ? (
-            <View key={key} style={styles.card}>
-              <Text style={styles.cardTitle}>{formatKey(key)}</Text>
-              <DataTable columns={recordMapTable(item, "Planet").columns} forceScroll rows={recordMapTable(item, "Planet").rows} />
-            </View>
-          ) : null
-        ))
-      ) : null}
+      )}
     </>
+  );
+}
+
+function PeriodTable({ periods, onSelect }: { periods: DashaPeriod[]; onSelect: (name: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.miniDashaTable}>
+      <View style={styles.dataRow}>
+        {["Dasha", "Start", "End"].map(column => (
+          <Text key={column} style={[styles.dataCell, styles.simpleDataCell, styles.dataHeadCell]}>{t(column)}</Text>
+        ))}
+      </View>
+      {periods.map(period => {
+        const label = t(formatKey(period.name));
+        return (
+          <View key={period.name} style={styles.dataRow}>
+            {period.children.length ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect(period.name)}
+                style={({ pressed }) => [styles.periodButton, pressed && styles.periodPressed]}>
+                <Text style={styles.periodLink}>{label}</Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color="#11663C" />
+              </Pressable>
+            ) : <Text style={[styles.dataCell, styles.simpleDataCell]}>{label}</Text>}
+            <Text style={[styles.dataCell, styles.simpleDataCell]}>{period.start || "--"}</Text>
+            <Text style={[styles.dataCell, styles.simpleDataCell]}>{period.end || "--"}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -521,25 +629,6 @@ function BhavBalaCard({ house, value }: { house: string; value: Record<string, u
           </View>
         ))}
       </View>
-    </View>
-  );
-}
-
-function MiniDashaTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
-  return (
-    <View style={styles.miniDashaTable}>
-      <View style={styles.dataRow}>
-        {columns.map((column) => (
-          <Text key={column} style={[styles.dataCell, styles.simpleDataCell, styles.dataHeadCell]} >{formatKey(column)}</Text>
-        ))}
-      </View>
-      {rows.map((row, rowIndex) => (
-        <View key={rowIndex} style={styles.dataRow}>
-          {columns.map((column, columnIndex) => (
-            <Text key={`${rowIndex}-${column}`} style={[styles.dataCell, styles.simpleDataCell]} >{row[columnIndex] || "-"}</Text>
-          ))}
-        </View>
-      ))}
     </View>
   );
 }
@@ -841,10 +930,11 @@ function buildHoroscopeChartSections(value: unknown): ReportSection[] {
   if (!isRecord(source)) return buildReportSections(source, "Horoscope Charts");
 
   return Object.entries(source)
-    .sort(([a], [b]) => getChartNumber(a) - getChartNumber(b))
+    .sort(([a], [b]) => (getChartNumber(a) ?? Number.MAX_SAFE_INTEGER) - (getChartNumber(b) ?? Number.MAX_SAFE_INTEGER))
     .map(([key, item]) => {
       const chartNumber = getChartNumber(key);
-      const title = chartNumber ? `D${chartNumber} Chart` : formatKey(key).replace(/\bchart$/i, "Chart");
+      const name = formatKey(key).replace(/\s*chart$/i, "").trim();
+      const title = chartNumber ? `D${chartNumber} Chart` : `${name || "Horoscope"} Chart`;
       const image = getImageFromRecord(item);
       const details = isRecord(item) && isRecord(item.data) ? chartDataRows(item.data) : [];
       return {
@@ -990,57 +1080,6 @@ function recordMapTable(value: Record<string, unknown>, label = "Name") {
     .map(([key, item]) => [formatKey(key), ...columns.slice(1).map((column) => stringifyTableCell((item as Record<string, unknown>)[column]))]);
 
   return { columns, rows };
-}
-
-function mahaDashaTable(value: Record<string, unknown>) {
-  const maha = isRecord(value.maha_dasha) ? value.maha_dasha : value;
-  return {
-    columns: ["Maha Dasha", "Start", "End"],
-    rows: Object.entries(maha)
-      .filter(([, item]) => isRecord(item))
-      .map(([name, item]) => {
-        const record = item as Record<string, unknown>;
-        return [formatKey(name), stringifyValue(record.start_date || record.start_time) || "--", stringifyValue(record.end_date || record.end_time) || "--"];
-      })
-  };
-}
-
-function mahaDashaEntries(value: Record<string, unknown>): [string, Record<string, unknown>][] {
-  const maha = isRecord(value.maha_dasha) ? value.maha_dasha : value;
-  return Object.entries(maha).filter(([, item]) => isRecord(item)) as [string, Record<string, unknown>][];
-}
-
-function formatDashaDateRange(record: Record<string, unknown>) {
-  return [record.start_date, record.end_date].map(stringifyValue).filter(Boolean).join(" to ");
-}
-
-function flattenPeriodRows(record: Record<string, unknown>, includePratyantar: boolean) {
-  const antar = isRecord(record.antar_dasha) ? record.antar_dasha : {};
-  const rows: string[][] = [];
-
-  Object.entries(antar).forEach(([antarName, antarValue]) => {
-    if (!isRecord(antarValue)) return;
-    if (includePratyantar && isRecord(antarValue.pratyantar_dasha)) {
-      Object.entries(antarValue.pratyantar_dasha).forEach(([pratyantarName, pratyantarValue]) => {
-        const pratyantar = isRecord(pratyantarValue) ? pratyantarValue : {};
-        rows.push([
-          formatKey(antarName),
-          formatKey(pratyantarName),
-          stringifyValue(pratyantar.start_time || pratyantar.start_date) || "--",
-          stringifyValue(pratyantar.end_time || pratyantar.end_date) || "--"
-        ]);
-      });
-      return;
-    }
-
-    rows.push([
-      formatKey(antarName),
-      stringifyValue(antarValue.start_time || antarValue.start_date) || "--",
-      stringifyValue(antarValue.end_time || antarValue.end_date) || "--"
-    ]);
-  });
-
-  return rows;
 }
 
 function yoginiDashaTable(value: Record<string, unknown>) {
@@ -1204,7 +1243,7 @@ function joinLabel(prefix: string, key: string) {
 
 function getChartNumber(value: string) {
   const match = value.match(/d[\s_-]*(\d+)/i);
-  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+  return match ? Number(match[1]) : undefined;
 }
 
 function toSvgDataUri(svgText: string) {
@@ -1351,12 +1390,12 @@ const styles = StyleSheet.create({
   bhavMetric: { width: "31%", minWidth: 96, minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fff", padding: spacing.sm, justifyContent: "center", gap: 5 },
   bhavMetricLabel: { color: "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "600" },
   bhavMetricValue: { color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "900" },
-  dashaMiniGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  dashaMiniCard: { flexGrow: 1, flexShrink: 1, flexBasis: 310, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.sm },
-  dashaLargeCard: { borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.sm, marginTop: spacing.md },
+  dashaNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  periodButton: { flex: 1, minHeight: 44, paddingHorizontal: 6, borderRightWidth: 1, borderRightColor: colors.border, flexDirection: "row", justifyContent: "center", alignItems: "center", backgroundColor: "#F1FAF3" },
+  periodPressed: { backgroundColor: "#D8F1DF" },
+  periodLink: { flexShrink: 1, fontSize: 13, fontWeight: "500", color: "#11663C", textAlign: "center" },
   dashaCardTitle: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
   dashaDate: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "800" },
-  dashaKicker: { color: "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
   miniDashaTable: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
   planetTable: { width: 720, borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.border },
   planetRow: { minHeight: 40, flexDirection: "row" },

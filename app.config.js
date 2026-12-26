@@ -1,14 +1,10 @@
-const STAGING_API_URL = "https://staging-api.apsraastro.com";
-const PRODUCTION_API_URL = "https://api.apsraastro.com";
-
-const isProduction =
-  process.env.EXPO_PUBLIC_APP_ENV === "production" ||
-  process.env.EAS_BUILD_PROFILE === "production";
-
-const defaultApiUrl = isProduction ? PRODUCTION_API_URL : STAGING_API_URL;
-const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaultApiUrl;
-const astroApiUrl = process.env.EXPO_PUBLIC_ASTRO_API_URL || defaultApiUrl;
-const transactionApiUrl = process.env.EXPO_PUBLIC_TRANSACTION_API_URL || defaultApiUrl;
+const { build } = require("./eas.json");
+const profile = process.env.EAS_BUILD_PROFILE || process.env.EXPO_PUBLIC_APP_ENV;
+const defaults = build[profile || "development"]?.env || {};
+const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaults.EXPO_PUBLIC_API_URL;
+const astroApiUrl = process.env.EXPO_PUBLIC_ASTRO_API_URL || apiUrl;
+const transactionApiUrl = process.env.EXPO_PUBLIC_TRANSACTION_API_URL || apiUrl;
+const webUrl = process.env.EXPO_PUBLIC_WEB_URL || defaults.EXPO_PUBLIC_WEB_URL;
 
 module.exports = {
   expo: {
@@ -53,9 +49,8 @@ module.exports = {
       }
     },
     android: {
-      permissions: ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
+      permissions: ["android.permission.INTERNET", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
       package: "com.apsaraastro.mobile",
-      permissions: ["INTERNET"],
       adaptiveIcon: {
         foregroundImage: "./src/assets/app-icon.png",
         backgroundColor: "#fff7e8"
@@ -68,10 +63,8 @@ module.exports = {
       apiUrl,
       astroApiUrl,
       transactionApiUrl,
-      apiUrls: {
-        staging: STAGING_API_URL,
-        production: PRODUCTION_API_URL
-      },
+      webUrl,
+      apiProfile: profile,
       eas: {
         projectId: "82173d52-de95-4a59-b830-b36228361940"
       }

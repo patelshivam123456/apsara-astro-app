@@ -1,5 +1,5 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
-import { useEffect, useMemo, useState } from "react";
+import { useEffectEvent, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as DocumentPicker from "expo-document-picker";
@@ -135,7 +135,8 @@ function AstrologerRegisterScreen() {
 
     try {
       setPincodeLoading(true);
-      const response = await fetch(`https://api.postalpincode.in/pincode/${next}`);
+      const postalUrl = process.env.EXPO_PUBLIC_POSTAL_URL || "https://api.postalpincode.in/pincode";
+      const response = await fetch(`${postalUrl.replace(/\/+$/, "")}/${next}`);
       const data = await response.json();
       const postOffice = data?.[0]?.PostOffice?.[0];
 
@@ -946,17 +947,13 @@ function useLoginSuccessRedirect(target: Parameters<typeof router.replace>[0]) {
     setVisible(true);
   };
 
+  const redirect = useEffectEvent(goToLogin);
   useEffect(() => {
-    if (!visible) return undefined;
-    if (countdown <= 0) {
-      goToLogin();
-      return undefined;
-    }
-
+    if (!visible) return;
     const timer = setTimeout(() => {
-      setCountdown((value) => value - 1);
+      if (countdown <= 1) void redirect();
+      else setCountdown(countdown - 1);
     }, 1000);
-
     return () => clearTimeout(timer);
   }, [countdown, visible]);
 

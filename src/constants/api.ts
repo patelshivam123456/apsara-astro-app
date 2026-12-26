@@ -1,22 +1,26 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || "https://staging-api.apsraastro.com";
+const extra = Constants.expoConfig?.extra;
+const defaults = __DEV__ || extra?.apiProfile ? extra : undefined;
 
-export const ASTRO_API_BASE_URL =
-  process.env.EXPO_PUBLIC_ASTRO_API_URL || "https://staging-api.apsraastro.com";
+function baseUrl(value: string | undefined, name: string) {
+  if (!value?.trim()) throw new Error(`Missing EXPO_PUBLIC_${name}`);
+  return value.trim().replace(/\/+$/, "");
+}
 
-export const TRANSACTION_API_BASE_URL =
-  process.env.EXPO_PUBLIC_TRANSACTION_API_URL || "https://staging-api.apsraastro.com";
-
-export const NUMEROLOGY_PDF_BASE_URL =
-  process.env.EXPO_PUBLIC_NUMEROLOGY_PDF_BASE_URL ||
-  (API_BASE_URL.includes("staging") ? "https://staging.apsraastro.in" : "https://apsraastro.com");
-
-const voiceWebOrigin = (
-  process.env.EXPO_PUBLIC_VOICE_PROXY_URL ||
-  (API_BASE_URL.includes("staging") ? "https://staging.apsraastro.in" : "https://apsraastro.com")
-).replace(/\/$/, "");
+export const API_BASE_URL = baseUrl(process.env.EXPO_PUBLIC_API_URL || defaults?.apiUrl, "API_URL");
+export const ASTRO_API_BASE_URL = baseUrl(
+  process.env.EXPO_PUBLIC_ASTRO_API_URL || API_BASE_URL, "ASTRO_API_URL"
+);
+export const TRANSACTION_API_BASE_URL = baseUrl(
+  process.env.EXPO_PUBLIC_TRANSACTION_API_URL || API_BASE_URL, "TRANSACTION_API_URL"
+);
+const webUrl = baseUrl(process.env.EXPO_PUBLIC_WEB_URL || defaults?.webUrl, "WEB_URL");
+export const NUMEROLOGY_PDF_BASE_URL = baseUrl(
+  process.env.EXPO_PUBLIC_NUMEROLOGY_PDF_BASE_URL || webUrl, "NUMEROLOGY_PDF_BASE_URL"
+);
+const voiceWebOrigin = baseUrl(process.env.EXPO_PUBLIC_VOICE_PROXY_URL || webUrl, "VOICE_PROXY_URL");
 
 export const VOICE_PROXY_URL = voiceWebOrigin + "/api/proxy/communication/voice/v1";
 export const VOICE_INVITES_URL = voiceWebOrigin + "/api/voice-invites";
@@ -34,14 +38,15 @@ export const ENDPOINTS = {
   logout: "/authorization/auth/logout",
   clientProfile: Platform.OS === "web"
     ? "/authorization/client/profile-me"
-    : "https://staging.apsraastro.in/api/proxy/authorization/client/profile-me",
+    : `${webUrl}/api/proxy/authorization/client/profile-me`,
   updateClientProfile: Platform.OS === "web"
     ? "/authorization/client/update-profile-data"
-    : "https://staging.apsraastro.in/api/proxy/authorization/client/update-profile-data",
-  deleteClientProfile: "/authorization/client/delete-profile-data",
+    : `${webUrl}/api/proxy/authorization/client/update-profile-data`,
+  deleteClientAccount: "/authorization/client/delete-account",
+  deleteAstrologerAccount: "/authorization/astrologer/delete-account",
   updateOnlineStatus: "/authorization/astrologer/update-online-status",
   astrologerProfile: "/authorization/astrologer/profile-me",
-  updateAstrologerProfile: "https://staging.apsraastro.in/api/proxy/authorization/astrologer/update-profile-data",
+  updateAstrologerProfile: `${webUrl}/api/proxy/authorization/astrologer/update-profile-data`,
   astrologerClients: "/authorization/astrologer/clients",
   downloadFile: "/authorization/file/download-file",
   astrologers: "/authorization/info/get-all-astrologers",
@@ -70,7 +75,7 @@ export const ENDPOINTS = {
   monthlyHoroscope: "/astrology-services/third-party/monthly-horoscope",
   yearlyHoroscope: "/astrology-services/third-party/yearly-horoscope",
   geolocation: "/astrology-services/home-page/get-geolocation",
-  kundaliVerify: "https://staging.apsraastro.in/api/astro-proxy/astrology-services/kundali/v1/verify",
+  kundaliVerify: `${webUrl}/api/astro-proxy/astrology-services/kundali/v1/verify`,
   kundaliBasic: "/astrology-services/kundali/v1/basic",
   kundaliYogas: "/astrology-services/kundali/v1/yogas",
   kundaliDosha: "/astrology-services/kundali/v1/dosha",
@@ -78,7 +83,7 @@ export const ENDPOINTS = {
   kundaliHoroscopeCharts: "/astrology-services/kundali/v1/horoscope-charts",
   kundaliKp: "/astrology-services/kundali/v1/kp",
   kundaliDasha: "/astrology-services/kundali/v1/dasha",
-  kundaliJaimini: "https://staging.apsraastro.in/api/astro-proxy/astrology-services/kundali/v1/jaimini",
+  kundaliJaimini: `${webUrl}/api/astro-proxy/astrology-services/kundali/v1/jaimini`,
   kundaliPdf: "/astrology-services/kundali/v1/pdf",
   paymentInitiate: "/transactions/payment/v1/initiate",
   myTransactions: "/transactions/payment/v1/my-transactions",

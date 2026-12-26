@@ -1,5 +1,5 @@
 import { Animated, Image, StyleSheet, View } from "react-native";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Button, Text } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
@@ -7,7 +7,7 @@ import { useTranslation } from "@/context/LanguageContext";
 
 export function LoadingState({ label = "Loading" }: { label?: string }) {
   const { t } = useTranslation();
-  const pulse = useRef(new Animated.Value(0.88)).current;
+  const [pulse] = useState(() => new Animated.Value(0.88));
 
   useEffect(() => {
     const animation = Animated.loop(

@@ -30,6 +30,11 @@ const rowHeight = 36;
 const scrollThreshold = rowHeight * 2;
 
 export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
+  const { language } = useTranslation();
+  return <DashaChartBody key={JSON.stringify([dateOfBirth, language])} dateOfBirth={dateOfBirth} />;
+}
+
+function DashaChartBody({ dateOfBirth }: { dateOfBirth?: string }) {
   const { language, t } = useTranslation();
   const listRef = useRef<ScrollViewInstance>(null);
   const lastContentHeightRef = useRef(0);
@@ -40,7 +45,7 @@ export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
   const [fullDashaData, setFullDashaData] = useState<DashaCalculationResponse | null>(null);
   const [allRows, setAllRows] = useState<DashaRow[]>([]);
   const [visibleWindow, setVisibleWindow] = useState<YearWindow | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => !!dobDate && !validateDates(dobDate));
   const [isLoadingPrevious, setIsLoadingPrevious] = useState(false);
   const [isLoadingNext, setIsLoadingNext] = useState(false);
   const [error, setError] = useState("");
@@ -60,42 +65,32 @@ export function DashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
     ? 150
     : Math.min(tableMaxHeight, Math.max(rowHeight, visibleRows.length * rowHeight + loadingIndicatorHeight(isLoadingPrevious) + loadingIndicatorHeight(isLoadingNext)));
 
-  const generateChart = useCallback(async () => {
-    if (!dobDate || validationMessage) {
-      setFullDashaData(null);
-      setAllRows([]);
-      setVisibleWindow(null);
-      setError("");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError("");
-      setFullDashaData(null);
-      setAllRows([]);
-      setVisibleWindow(null);
-      const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxToDate), language);
-      const rows = flattenDashaRows(response.mahadashas || [], dobDate, maxToDate);
-      setFullDashaData(response);
-      setAllRows(rows);
-
-      if (!rows.length) {
-        setError("No Dasha data is available for the selected date range.");
-        return;
-      }
-
-      setVisibleWindow(getInitialYearWindow(dobDate, maxToDate));
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Unable to generate Mahadasha and Antardasha chart."));
-    } finally {
-      setLoading(false);
-    }
-  }, [dobDate, language, validationMessage]);
-
   useEffect(() => {
-    generateChart();
-  }, [generateChart]);
+    if (!dobDate || validationMessage) return;
+    let active = true;
+    const generateChart = async () => {
+      try {
+        const response = await getDashaCalculation(formatDisplayDate(dobDate), formatDisplayDate(dobDate), formatDisplayDate(maxToDate), language);
+        if (!active) return;
+        const rows = flattenDashaRows(response.mahadashas || [], dobDate, maxToDate);
+        setFullDashaData(response);
+        setAllRows(rows);
+
+        if (!rows.length) {
+          setError("No Dasha data is available for the selected date range.");
+          return;
+        }
+
+        setVisibleWindow(getInitialYearWindow(dobDate, maxToDate));
+      } catch (err) {
+        if (active) setError(getApiErrorMessage(err, "Unable to generate Mahadasha and Antardasha chart."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void generateChart();
+    return () => { active = false; };
+  }, [dobDate, language, validationMessage]);
 
   const loadPreviousWindow = useCallback(() => {
     if (!visibleWindow || isLoadingPrevious || !fullDashaData) return;

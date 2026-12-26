@@ -68,16 +68,7 @@ export function NumerologyScreen() {
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => {
-    if (formParams.fullName !== undefined) setFullName(String(formParams.fullName));
-    if (formParams.dob !== undefined) setDob(String(formParams.dob));
-    if (formParams.gender) setGender(formParams.gender);
-    if (formParams.calculation) setCalculation(formParams.calculation);
-    if (formParams.mobileNumber !== undefined) setMobileNumber(String(formParams.mobileNumber));
-    if (formParams.personBFullName !== undefined) setPersonBFullName(String(formParams.personBFullName));
-    if (formParams.personBDob !== undefined) setPersonBDob(String(formParams.personBDob));
-    if (formParams.personBGender) setPersonBGender(formParams.personBGender);
-  }, [
+  const paramsKey = JSON.stringify([
     formParams.calculation,
     formParams.dob,
     formParams.fullName,
@@ -87,6 +78,18 @@ export function NumerologyScreen() {
     formParams.personBFullName,
     formParams.personBGender
   ]);
+  const [previousParams, setPreviousParams] = useState(paramsKey);
+  if (previousParams !== paramsKey) {
+    setPreviousParams(paramsKey);
+    if (formParams.fullName !== undefined) setFullName(String(formParams.fullName));
+    if (formParams.dob !== undefined) setDob(String(formParams.dob));
+    if (formParams.gender) setGender(formParams.gender);
+    if (formParams.calculation) setCalculation(formParams.calculation);
+    if (formParams.mobileNumber !== undefined) setMobileNumber(String(formParams.mobileNumber));
+    if (formParams.personBFullName !== undefined) setPersonBFullName(String(formParams.personBFullName));
+    if (formParams.personBDob !== undefined) setPersonBDob(String(formParams.personBDob));
+    if (formParams.personBGender) setPersonBGender(formParams.personBGender);
+  }
 
   const isCompatibility = calculation === "compatibility-relationship";
   const isMobileNumerology = calculation === "mobile-numerology";

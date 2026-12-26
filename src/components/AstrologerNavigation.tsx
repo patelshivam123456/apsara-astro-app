@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
+import { useDrawerTranslation } from "@/context/useDrawerTranslation";
 import { useWalletAccess } from "@/hooks/useWalletBalance";
 import { selectOnline, useAuthStore } from "@/store/auth.store";
 
@@ -51,7 +52,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
   const statusPending = useAuthStore((state) => state.statusPending);
   const setOnline = useAuthStore((state) => state.setOnline);
   const signOut = useAuthStore((state) => state.signOut);
-  const { t } = useTranslation();
+  const { t } = useDrawerTranslation();
   const mobile = useMemo(() => {
     const profile = user as { mobileNo?: string; mobileNumber?: string; phone?: string } | null;
     return profile?.mobileNo || profile?.mobileNumber || profile?.phone || "";
@@ -144,7 +145,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
 }
 
 function DrawerGroup({ title, items, onClose }: { title: string; items: DrawerItem[]; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useDrawerTranslation();
   return (
     <View style={styles.drawerGroup}>
       <Text accessibilityRole="header" style={styles.drawerGroupTitle}>{t(title)}</Text>

@@ -1,5 +1,5 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
-import { useEffect, useMemo, useState } from "react";
+import { useEffectEvent, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Button, Dialog, HelperText, Portal, Text, TextInput } from "react-native-paper";
@@ -38,22 +38,21 @@ export function ChangePasswordScreen() {
     }
   };
 
-  useEffect(() => {
-    if (!successOpen) return undefined;
-    if (countdown <= 0) {
-      goToLogin();
-      return undefined;
-    }
-
-    const timer = setTimeout(() => setCountdown((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [countdown, successOpen]);
-
   const goToLogin = async () => {
     setSuccessOpen(false);
     await signOut();
     router.replace("/(auth)/login");
   };
+
+  const redirect = useEffectEvent(goToLogin);
+  useEffect(() => {
+    if (!successOpen) return;
+    const timer = setTimeout(() => {
+      if (countdown <= 1) void redirect();
+      else setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [countdown, successOpen]);
 
   const validate = () => {
     if (!email.trim()) return "Email is required.";

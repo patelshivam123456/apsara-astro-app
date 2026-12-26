@@ -53,7 +53,7 @@ export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) 
   const validationMessage = useMemo(() => {
     if (!dobDate) return "Please select a valid Date of Birth.";
     return "";
-  }, [dobDate, language]);
+  }, [dobDate]);
 
   const rows = useMemo(() => mergePratyantarRows(ranges.flatMap((range) => range.data)), [ranges]);
   const earliestRange = ranges[0];
@@ -125,7 +125,7 @@ export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) 
       else if (direction === "next") setIsLoadingNext(false);
       else setIsInitialLoading(false);
     }
-  }, [dobDate]);
+  }, [dobDate, language]);
 
   useEffect(() => {
     loadedFromDatesRef.current = new Set();

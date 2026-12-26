@@ -65,7 +65,7 @@ export function OtpVerificationDialog({
 }
 
 function OtpCodeBoxes({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled: boolean }) {
-  const refs = useRef<Array<Pick<TextInputInstance, "focus"> | null>>([]);
+  const refs = useRef<(Pick<TextInputInstance, "focus"> | null)[]>([]);
   const digits = value.padEnd(6, " ").slice(0, 6).split("");
 
   const updateDigit = (index: number, text: string) => {

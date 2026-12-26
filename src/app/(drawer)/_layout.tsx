@@ -4,7 +4,7 @@ import { router } from "expo-router";
 
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { colors } from "@/constants/theme";
-import { useTranslation } from "@/context/LanguageContext";
+import { useDrawerTranslation } from "@/context/useDrawerTranslation";
 import { useAuthStore } from "@/store/auth.store";
 
 const drawerItems = [
@@ -30,7 +30,7 @@ const customHeaderScreens = new Set(["my-horoscope", "about-us", "privacy-policy
 
 export default function DrawerLayout() {
   const signOut = useAuthStore((state) => state.signOut);
-  const { t } = useTranslation();
+  const { t } = useDrawerTranslation();
 
   return (
     <Drawer

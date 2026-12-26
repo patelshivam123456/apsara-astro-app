@@ -10,7 +10,7 @@ export type NumerologyPayload = {
 };
 
 export async function getNumerologyPdf(payload: NumerologyPayload, language: LanguageCode) {
-  return astroApi.post<ArrayBuffer>(`${NUMEROLOGY_PDF_BASE_URL}${ENDPOINTS.numerologyPdf}`, payload, {
+  return astroApi.post<ArrayBuffer, ArrayBuffer, NumerologyPayload>(`${NUMEROLOGY_PDF_BASE_URL}${ENDPOINTS.numerologyPdf}`, payload, {
     headers: { "x-language": language, Accept: "application/pdf", "Content-Type": "application/json" },
     responseType: "arraybuffer"
   });
@@ -114,13 +114,13 @@ export type CurrentVedicGridResponse = {
     antardashaNumber?: number;
   };
   currentVedicGrid?: LoShuGridResponse["grid"];
-  currentVedicGridYogaList?: Array<{
+  currentVedicGridYogaList?: {
     id?: number;
     numberAbsent?: string;
     numberPresent?: string;
     prediction?: string;
     yogaType?: string;
-  }>;
+  }[];
   currentPratyantarDashaNumber?: number;
 };
 

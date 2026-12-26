@@ -1,6 +1,6 @@
 import { type LanguageCode } from "@/context/LanguageContext";
 
-const googleTranslateUrl = "https://translate.googleapis.com/translate_a/single";
+const googleTranslateUrl = process.env.EXPO_PUBLIC_TRANSLATION_URL || "https://translate.googleapis.com/translate_a/single";
 const googleLanguageCodes: Partial<Record<LanguageCode, string>> = {
   gu: "gu",
   mwr: "mwr"

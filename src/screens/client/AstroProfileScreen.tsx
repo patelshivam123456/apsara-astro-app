@@ -64,41 +64,40 @@ export function AstroProfileScreen() {
   useEffect(() => {
     const query = form.place.trim();
 
-    if (selectedPlace?.placeName === query) {
-      setPlaces([]);
-      setPlaceError("");
-      return undefined;
-    }
-
-    setSelectedPlace((current) => current ? null : current);
-    setPlaceError("");
-
-    if (query.length < 3) {
-      setPlaces([]);
-      return undefined;
-    }
-
+    if (selectedPlace?.placeName === query || query.length < 3) return;
+    let active = true;
     const timeout = setTimeout(async () => {
       try {
         setPlaceLoading(true);
         const response = await getGeolocationPlaces(query);
+        if (!active) return;
+        setPlaceError("");
         setPlaces(response);
       } catch (error) {
+        if (!active) return;
         setPlaceError(getApiErrorMessage(error, "Unable to load place suggestions"));
       } finally {
-        setPlaceLoading(false);
+        if (active) setPlaceLoading(false);
       }
     }, 350);
 
-    return () => clearTimeout(timeout);
+    return () => { active = false; clearTimeout(timeout); };
   }, [form.place, selectedPlace?.placeName, refreshVersion]);
 
   const update = (key: keyof FormState, value: string) => {
+    if (key === "place") {
+      if (value.trim() !== selectedPlace?.placeName) setSelectedPlace(null);
+      setPlaces([]);
+      setPlaceError("");
+      setPlaceLoading(false);
+    }
     setForm((current) => ({ ...current, [key]: value }));
   };
 
   const selectPlace = (place: GeoLocationPlace) => {
     setSelectedPlace(place);
+    setPlaceLoading(false);
+    setPlaceError("");
     setForm((current) => ({ ...current, place: place.placeName }));
     setPlaces([]);
   };

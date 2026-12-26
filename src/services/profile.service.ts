@@ -55,6 +55,15 @@ export async function updateClientProfile(profile: ClientProfile) {
   });
 }
 
-export async function deleteClientProfile(publicId: string) {
-  return api.delete<ApiResponse>(ENDPOINTS.deleteClientProfile, { params: { clientId: publicId } });
+export async function deleteAccount(role: "client" | "astrologer", id: string) {
+  if (!id.trim()) throw new Error("Missing account ID.");
+  const astrologer = role === "astrologer";
+  const result = await api.delete<ApiResponse, ApiResponse | boolean | undefined>(
+    astrologer ? ENDPOINTS.deleteAstrologerAccount : ENDPOINTS.deleteClientAccount,
+    { params: astrologer ? { astrologerId: id } : { clientId: id } }
+  );
+  if (result === false || (result && typeof result === "object" &&
+      (result.success === false || result.errorDescription || result.data === false))) {
+    throw new Error((result && (result.errorDescription || result.message)) || "Unable to delete account.");
+  }
 }

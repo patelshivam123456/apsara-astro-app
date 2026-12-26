@@ -1,5 +1,5 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import * as FileSystem from "expo-file-system/legacy";
@@ -101,20 +101,22 @@ export function AstrologerProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [activeDoc, setActiveDoc] = useState<DocumentTab>("aadhaar");
   const pageRefresh = usePageRefresh({ onRefresh: () => profile.refetch(), disabled: editing });
-  const [form, setForm] = useState<FormState>({});
+  const [form, setForm] = useState<FormState>(() => profile.data ? makeForm(profile.data) : {});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [downloadingId, setDownloadingId] = useState("");
   const [expertiseDraft, setExpertiseDraft] = useState("");
   const [languageDraft, setLanguageDraft] = useState("");
 
-  useEffect(() => {
+  const [source, setSource] = useState(profile.data);
+  if (source !== profile.data) {
+    setSource(profile.data);
     if (profile.data) {
       setForm(makeForm(profile.data));
       setExpertiseDraft("");
       setLanguageDraft("");
     }
-  }, [profile.data]);
+  }
 
   const update = useMutation({
     mutationFn: (values: FormState) =>

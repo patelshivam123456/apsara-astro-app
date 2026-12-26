@@ -3,7 +3,7 @@ import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, IconButton, Text } from "react-native-paper";
+import { Button, IconButton, SegmentedButtons, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
@@ -21,6 +21,7 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
   const { t } = useTranslation();
   const { signedIn, personId, isAstrologer } = useVoiceIdentity();
   const role = isAstrologer ? "astrologer" : "client";
+  const [tab, setTab] = useState("DIRECT");
   const appointments = useVoiceAppointments(callHistory ? "" : personId);
   const calls = useQuery({
     queryKey: ["voice-call-history", role, personId],
@@ -61,6 +62,18 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
           {t("Refresh")}
         </Button>
       </View>
+      {!callHistory && signedIn && !!personId && (
+        <SegmentedButtons
+          style={styles.tabs}
+          value={tab}
+          onValueChange={setTab}
+          theme={{ colors: { secondaryContainer: palette.green, onSecondaryContainer: "#fff", onSurface: palette.ink, outline: palette.cardBorder } }}
+          buttons={[
+            { value: "DIRECT", label: t("Direct Call") },
+            { value: "APPOINTMENT", label: t("Voice Appointment") }
+          ]}
+        />
+      )}
       {!signedIn ? (
         <Button onPress={() => router.push("/(auth)/login")}>{t(callHistory ? "Sign in to view call history" : "Sign in to view appointments")}</Button>
       ) : !personId ? (
@@ -73,17 +86,25 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
         </ScrollView>
       ) : (
         <FlatList alwaysBounceVertical
-          data={history.data}
+          key={callHistory ? "history" : tab}
+          data={callHistory ? calls.data : appointments.data?.filter(item =>
+            tab === "DIRECT" ? item.callType === "DIRECT" : item.callType !== "DIRECT"
+          )}
           keyExtractor={(item) => item.publicId}
           contentContainerStyle={styles.list}
           refreshing={history.isRefetching}
           onRefresh={refresh}
-          ListEmptyComponent={<EmptyState title={callHistory ? "No calls yet" : "No voice appointments"} description={callHistory ? "Your call history will appear here." : "Booked voice appointments will appear here."} />}
+          ListEmptyComponent={callHistory ? (
+            <EmptyState title="No calls yet" description="Your call history will appear here." />
+          ) : tab === "DIRECT" ? (
+            <EmptyState title="No direct calls yet" description="Your direct calls will appear here." />
+          ) : (
+            <EmptyState title="No voice appointments" description="Booked voice appointments will appear here." />
+          )}
           renderItem={({ item }) => {
             const status = item.status.toUpperCase();
             const canJoin = !item.endTime && ["ACCEPTED", "RINGING", "IN_PROGRESS"].includes(status);
-            const canCallBack = ["MISSED", "NO_ANSWER", "UNANSWERED", "COMPLETED", "ENDED"].includes(status) ||
-              (!!item.endTime && status === "ACCEPTED");
+            const canCallBack = ["MISSED", "NO_ANSWER", "UNANSWERED"].includes(status);
             const endedAt = parseVoiceTimestamp(item.endTime ?? undefined);
             const startedAt = parseVoiceTimestamp(item.startTime);
             const timestamp = parseVoiceTimestamp(item.startTime || item.createdDate);
@@ -97,12 +118,12 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
             const peer = isAstrologer
               ? clients.data?.find((client) => client.publicId === item.clientPublicUuid)
               : astrologers.data?.find((astrologer) => astrologer.publicId === item.astrologerPublicUuid);
-            const { name: peerName, image } = getVoicePeerProfile(item, isAstrologer, peer);
+            const { image } = getVoicePeerProfile(item, isAstrologer, peer);
             const embedded = isAstrologer ? item.client : item.astrologer;
             const recordedName = isAstrologer ? item.clientDisplayName : item.astrologerDisplayName;
             const displayName = (peer && "displayName" in peer && typeof peer.displayName === "string"
               ? peer.displayName.trim() : "") || embedded?.displayName?.trim() || recordedName?.trim();
-            const name = (callHistory ? displayName : peerName) || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
+            const name = displayName || t(isAstrologer ? "Client voice call" : "Astrologer voice call");
             return (
               <View style={styles.card}>
                 <View style={styles.cardHeader}>
@@ -223,6 +244,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background[2] },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, backgroundColor: palette.background[1] },
   title: { flex: 1, color: palette.ink, fontWeight: "700" },
+  tabs: { marginHorizontal: spacing.md, marginTop: spacing.md, backgroundColor: palette.card, borderRadius: 24 },
   list: { padding: spacing.md, gap: spacing.md },
   card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md, elevation: 2 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

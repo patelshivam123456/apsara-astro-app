@@ -26,7 +26,7 @@ export function normalizeRoles(value: unknown): string[] {
 
 export function extractAccessToken(payload: unknown): string | null {
   const tokenKeys = ["accessToken", "access_token", "token"];
-  const queue: Array<{ value: unknown; depth: number }> = [{ value: payload, depth: 0 }];
+  const queue: { value: unknown; depth: number }[] = [{ value: payload, depth: 0 }];
   const seen = new Set<object>();
   while (queue.length) {
     const { value, depth } = queue.shift()!;

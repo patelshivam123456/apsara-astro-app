@@ -1,6 +1,6 @@
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
+import { AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, IconButton, Text } from "react-native-paper";
@@ -56,6 +56,13 @@ function ChatWindow({ room, appointmentId, name, image }: {
   const input = editing ? selection.text : draft;
   const [sending, setSending] = useState(false);
   const list = useRef<FlatList>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const connected = phase === "connected";
   const ended = phase === "ended";
 
@@ -116,18 +123,28 @@ function ChatWindow({ room, appointmentId, name, image }: {
   }
 
   return (
-    <SafeAreaView style={styles.page}>
-      <KeyboardAvoidingView style={styles.window} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "web" ? undefined : "padding"}>
+      <SafeAreaView style={styles.window} edges={{ top: "additive", left: "additive", right: "additive", bottom: keyboardVisible ? "off" : "additive" }}>
         <View style={styles.header}>
           <VoiceProfileAvatar name={name} image={image} size={42} />
           <View style={styles.flex}>
             <Text numberOfLines={1} style={styles.name}>{name}</Text>
             <Text accessibilityLiveRegion="polite" style={styles.status}>{t(connected && peerTyping ? "Typing…" : labels[phase])}</Text>
           </View>
-          <ChatTimer key={startedAt} start={startedAt} ended={ended} />
+          <View style={styles.controls}>
+            <ChatTimer key={startedAt} start={startedAt} ended={ended} />
+            <Button compact textColor={ended ? "#fff" : "#ffbdb5"} onPress={ended ? leave : cancel}>
+              {t(ended ? "Close" : "Cancel chat")}
+            </Button>
+          </View>
         </View>
         <FlatList {...pageRefresh}
           ref={list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onLayout={() => {
+            if (keyboardVisible || Keyboard.isVisible()) list.current?.scrollToEnd({ animated: false });
+          }}
           style={styles.flex}
           contentContainerStyle={styles.messages}
           data={messages}
@@ -220,11 +237,8 @@ function ChatWindow({ room, appointmentId, name, image }: {
               accessibilityLabel={t(editing ? "Save" : "Send")} disabled={!canSubmit} onPress={submit} />
           </View>
         )}
-        <Button textColor={ended ? "#103b46" : "#ac3131"} onPress={ended ? leave : cancel}>
-          {t(ended ? "Close" : "Cancel chat")}
-        </Button>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -234,7 +248,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#fffaf0" },
   window: { flex: 1, width: "100%", maxWidth: 760, alignSelf: "center" },
   flex: { flex: 1 },
-  header: { backgroundColor: "#103b46", padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  controls: { alignItems: "center", maxWidth: "42%" },
+  header: { backgroundColor: "#103b46", paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
   name: { color: "#fff", fontSize: 17, fontWeight: "700" },
   status: { color: "#d8eeea", fontSize: 12 },
   timer: { color: "#ffda89", fontVariant: ["tabular-nums"], fontSize: 18, fontWeight: "700" },
@@ -253,6 +268,6 @@ const styles = StyleSheet.create({
   meta: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 4, marginTop: 4 },
   time: { color: "#456663", fontSize: 10 },
   error: { textAlign: "center", color: "#ac3131", padding: 12 },
-  composer: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, borderRadius: 24, backgroundColor: "#fff", borderColor: "#b3ceca", borderWidth: 1 },
+  composer: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, marginVertical: 6, borderRadius: 24, backgroundColor: "#fff", borderColor: "#b3ceca", borderWidth: 1 },
   input: { flex: 1, color: "#103b46", paddingHorizontal: 16, paddingVertical: 10, maxHeight: 120, fontSize: 16 }
 });

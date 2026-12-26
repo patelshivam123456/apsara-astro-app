@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image, ScrollView, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -7,9 +7,11 @@ import { Controller, useForm } from "react-hook-form";
 import { Button, Dialog, HelperText, Portal, Snackbar, Text, TextInput } from "react-native-paper";
 import { z } from "zod";
 
-import { Screen } from "@/components/Screen";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { HomePageHeader } from "@/components/HomePageHeader";
 import { OtpVerificationDialog } from "@/components/OtpVerificationDialog";
-import { colors, spacing } from "@/constants/theme";
+import { homePalette as palette } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 import { forgotPassword, generateOtp } from "@/services/auth.service";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -47,9 +49,11 @@ export function LoginScreen() {
 
   const inputTheme = {
     colors: {
-      background: "#fffaf0",
-      primary: "#b6f000",
-      outline: "#ead27a"
+      background: "#fff",
+      primary: "#116C3C",
+      onSurface: palette.ink,
+      onSurfaceVariant: "#56584F",
+      outline: "#CECEBE"
     }
   };
 
@@ -104,184 +108,166 @@ export function LoginScreen() {
   };
 
   return (
-    <Screen>
-      <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: spacing.lg, gap: spacing.md }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("Home")}
-        style={styles.homeButton}
-        onPress={() => router.replace("/astrologer")}
-      >
-        <MaterialCommunityIcons name="home" size={24} color={colors.ink} />
-      </Pressable>
-      <View style={styles.topCard}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ flex: 1, gap: 4,width: "30%" }}>
-        <Image
-          source={require("@/assets/new_logo_apsara.jpeg")}
-          resizeMode="contain"
-          style={styles.logo}
-        />
-</View>
-        {/* <Text style={styles.kicker}>APSARAASTRO</Text> */}
-<View>
-        <Text variant="headlineSmall" style={styles.mainTitle}>
-          {forgotOpen ? t("Reset Password") : t("Welcome back ApsraAstro")}
-        </Text>
+    <SafeAreaView style={styles.root}>
+      <HomePageHeader home title={forgotOpen ? t("Reset Password") : t("Login")} onBack={() => router.replace("/astrologer")} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={styles.hero}>
+          <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} style={styles.zodiac} />
+          <Image accessible={false} source={require("@/assets/new_logo_apsara.jpeg")} style={styles.logo} />
+          <View style={styles.heroCopy}>
+            <Text style={styles.mainTitle}>{forgotOpen ? t("Forgot password") : t("Welcome back")}</Text>
+            <Text style={styles.muted}>{forgotOpen
+              ? t("Enter your registered email to receive reset password instructions.")
+              : loginChannel === "mobileNo" ? t("Sign in with a one-time code sent to your mobile.") : t("Sign in with your email and password.")}</Text>
+          </View>
+        </LinearGradient>
+        {forgotOpen ? (
+          <View style={styles.card}>
+            <TextInput
+              label={t("Email")}
+              value={forgotEmail}
+              onChangeText={setForgotEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              mode="outlined"
+              theme={inputTheme}
+              style={styles.input}
+              outlineStyle={styles.inputOutline}
+              contentStyle={styles.inputContent}
+            />
 
-        <Text style={styles.muted}>
-          {forgotOpen
-            ? t("Enter your registered email to receive reset password instructions.")
-            : t("Enter your username and password to login")}
-        </Text>
-        </View>
-        </View>
-      </View>
+            {error ? <HelperText type="error" visible>{t(error)}</HelperText> : null}
 
-      {forgotOpen ? (
-        <View style={styles.card}>
-          <Text style={styles.stepLabel}>{t("Forgot password")}</Text>
+            <Button
+              mode="contained"
+              buttonColor="#08743C" textColor="#fff"
+              loading={sendingReset}
+              onPress={sendReset}
+              style={styles.primaryBtn}
+              labelStyle={styles.primaryBtnText}
+            >
+              {t("Send Reset Link")}
+            </Button>
 
-          <TextInput
-            label={t("Email")}
-            value={forgotEmail}
-            onChangeText={setForgotEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            mode="outlined"
-            theme={inputTheme}
-            style={styles.input}
-            outlineStyle={styles.inputOutline}
-            contentStyle={styles.inputContent}
-          />
+            <Button
+              mode="outlined" textColor="#155F36"
+              onPress={() => {
+                setForgotOpen(false);
+                setError("");
+              }}
+            >
+              {t("Back to Login")}
+            </Button>
+          </View>
+        ) : (
+          <View style={styles.card}>
+            <View style={styles.channelChoices}>
+              {(["mobileNo", "email"] as const).map(channel => {
+                const active = loginChannel === channel;
+                return (
+                  <Pressable key={channel} accessibilityRole="tab" accessibilityState={{ selected: active }}
+                    onPress={() => { setLoginChannel(channel); setError(""); }}
+                    style={[styles.channelChoice, active && styles.channelChoiceActive]}>
+                    <MaterialCommunityIcons name={channel === "mobileNo" ? "cellphone" : "email-outline"} size={20} color={active ? "#155F36" : palette.muted} />
+                    <Text style={[styles.channelChoiceText, active && styles.channelChoiceTextActive]}>{t(channel === "mobileNo" ? "Mobile" : "Email")}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-          {error ? <HelperText type="error" visible>{t(error)}</HelperText> : null}
+            {loginChannel === "email" ? <Controller
+              control={control}
+              name="username"
+              render={({ field, fieldState }) => (
+                <>
+                  <TextInput
+                    label={t("Email")}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    mode="outlined"
+                    theme={inputTheme}
+                    style={styles.input}
+                    outlineStyle={styles.inputOutline}
+                    contentStyle={styles.inputContent}
+                  />
+                  {fieldState.error?.message?<HelperText type="error" visible={!!fieldState.error}>
+                    {t(fieldState.error?.message)}
+                  </HelperText>:null}
+                </>
+              )}
+            /> : <TextInput
+              label={t("Mobile Number")}
+              left={<TextInput.Affix text="+91" textStyle={{ color: palette.ink }} />}
+              value={mobileNo}
+              onChangeText={(value) => setMobileNo(value.replace(/\D/g, "").slice(0, 10))}
+              keyboardType="phone-pad"
+              maxLength={10}
+              mode="outlined"
+              theme={inputTheme}
+              style={styles.input}
+              outlineStyle={styles.inputOutline}
+              contentStyle={styles.inputContent}
+            />}
 
-          <Button
-            mode="contained"
-            loading={sendingReset}
-            onPress={sendReset}
-            style={styles.primaryBtn}
-            labelStyle={styles.primaryBtnText}
-          >
-            {t("Send Reset Link")}
-          </Button>
+            {loginChannel === "email" ? <Controller
+              control={control}
+              name="password"
+              render={({ field, fieldState }) => (
+                <>
+                  <TextInput
+                    label={t("Password")}
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    secureTextEntry={secure}
+                    mode="outlined"
+                    theme={inputTheme}
+                    style={styles.input}
+                    outlineStyle={styles.inputOutline}
+                    contentStyle={styles.inputContent}
+                    right={
+                      <TextInput.Icon
+                        icon={secure ? "eye" : "eye-off"}
+                        onPress={() => setSecure((value) => !value)}
+                      />
+                    }
+                  />
+                  {fieldState.error?.message?<HelperText type="error" visible={!!fieldState.error}>
+                    {t(fieldState.error?.message)}
+                  </HelperText>:null}
+                </>
+              )}
+            /> : null}
 
-          <Button
-            mode="outlined"
-            onPress={() => {
-              setForgotOpen(false);
-              setError("");
-            }}
-          >
-            {t("Back to Login")}
-          </Button>
-        </View>
-      ) : (
-        
-        <View style={styles.card}>
-          <Text style={styles.stepLabel}>{t("LOGIN")}</Text>
+            {error ? <HelperText type="error" visible>{t(error)}</HelperText> : null}
 
-          <View style={styles.channelChoices}>
-            <Pressable accessibilityRole="button" onPress={() => setLoginChannel("mobileNo")} style={[styles.channelChoice, loginChannel === "mobileNo" && styles.channelChoiceActive]}>
-              <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.channelChoiceText, loginChannel === "mobileNo" && styles.channelChoiceTextActive]}>{t("Login with mobile")}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setLoginChannel("email")} style={[styles.channelChoice, loginChannel === "email" && styles.channelChoiceActive]}>
-              <Text numberOfLines={2} adjustsFontSizeToFit style={[styles.channelChoiceText, loginChannel === "email" && styles.channelChoiceTextActive]}>{t("Login with email")}</Text>
-            </Pressable>
+            <Button
+              mode="contained"
+              buttonColor="#08743C" textColor="#fff"
+              loading={loginChannel === "email" ? formState.isSubmitting : mobileSubmitting}
+              onPress={loginChannel === "email" ? () => onSubmit() : submitMobile}
+              style={styles.primaryBtn}
+              labelStyle={styles.primaryBtnText}
+            >
+              {loginChannel === "email" ? t("Login") : t("Send OTP")}
+            </Button>
+
+            <Button mode="text" textColor="#155F36" onPress={() => { setError(""); setForgotOpen(true); }}>
+              {t("Forgot Password")}
+            </Button>
+
+            <TouchableOpacity style={styles.registerPrompt} onPress={() => setRegisterChoiceOpen(true)}>
+              <Text style={styles.registerPromptText}>
+                {t("Don't have an account?")}{" "}
+                <Text style={styles.registerPromptLink}>{t("Register Now")}</Text>
+              </Text>
+            </TouchableOpacity>
+
           </View>
 
-          {loginChannel === "email" ? <Controller
-            control={control}
-            name="username"
-            render={({ field, fieldState }) => (
-              <>
-                <TextInput
-                  label={t("Username")}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  mode="outlined"
-                  theme={inputTheme}
-                  style={styles.input}
-                  outlineStyle={styles.inputOutline}
-                  contentStyle={styles.inputContent}
-                />
-                {fieldState.error?.message?<HelperText type="error" visible={!!fieldState.error}>
-                  {t(fieldState.error?.message)}
-                </HelperText>:null}
-              </>
-            )}
-          /> : <TextInput
-            label={t("Mobile Number")}
-            value={mobileNo}
-            onChangeText={(value) => setMobileNo(value.replace(/\D/g, "").slice(0, 10))}
-            keyboardType="phone-pad"
-            maxLength={10}
-            mode="outlined"
-            theme={inputTheme}
-            style={styles.input}
-            outlineStyle={styles.inputOutline}
-            contentStyle={styles.inputContent}
-          />}
-
-          {loginChannel === "email" ? <Controller
-            control={control}
-            name="password"
-            render={({ field, fieldState }) => (
-              <>
-                <TextInput
-                  label={t("Password")}
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  secureTextEntry={secure}
-                  mode="outlined"
-                  theme={inputTheme}
-                  style={styles.input}
-                  outlineStyle={styles.inputOutline}
-                  contentStyle={styles.inputContent}
-                  right={
-                    <TextInput.Icon
-                      icon={secure ? "eye" : "eye-off"}
-                      onPress={() => setSecure((value) => !value)}
-                    />
-                  }
-                />
-                {fieldState.error?.message?<HelperText type="error" visible={!!fieldState.error}>
-                  {t(fieldState.error?.message)}
-                </HelperText>:null}
-              </>
-            )}
-          /> : null}
-
-          {error ? <HelperText type="error" visible>{t(error)}</HelperText> : null}
-
-          <Button
-            mode="contained"
-            loading={loginChannel === "email" ? formState.isSubmitting : mobileSubmitting}
-            onPress={loginChannel === "email" ? () => onSubmit() : submitMobile}
-            style={styles.primaryBtn}
-            labelStyle={styles.primaryBtnText}
-          >
-            {loginChannel === "email" ? t("Login") : t("Submit")}
-          </Button>
-
-          <Button mode="text" onPress={() => setForgotOpen(true)}>
-            {t("Forgot Password")}
-          </Button>
-
-          <TouchableOpacity style={styles.registerPrompt} onPress={() => setRegisterChoiceOpen(true)}>
-            <Text style={styles.registerPromptText}>
-              {t("Don't have an account?")}{" "}
-              <Text style={styles.registerPromptLink}>{t("Register Now")}</Text>
-            </Text>
-          </TouchableOpacity>
-
-        </View>
-
-      )}
-</View>
+        )}
+      </ScrollView>
       <Portal>
         <OtpVerificationDialog
           visible={otpOpen}
@@ -292,143 +278,74 @@ export function LoginScreen() {
           onCancel={() => { setOtpOpen(false); setOtp(""); }}
           onSubmit={submitMobileOtp}
         />
-        <Dialog visible={registerChoiceOpen} onDismiss={() => setRegisterChoiceOpen(false)}>
-          <Dialog.Title>{t("Choose Registration Type")}</Dialog.Title>
-          <Dialog.Content>
-            <View style={styles.choiceList}>
-              <Button
-                mode="contained"
-                style={styles.primaryBtn}
-                labelStyle={styles.primaryBtnText}
-                onPress={() => {
-                  setRegisterChoiceOpen(false);
-                  router.push({ pathname: "/(auth)/register", params: { type: "astrologer" } });
-                }}
-              >
-                {t("Register as an Astrologer")}
-              </Button>
-              <Button
-                mode="outlined"
-                onPress={() => {
-                  setRegisterChoiceOpen(false);
-                  router.push({ pathname: "/(auth)/register", params: { type: "client" } });
-                }}
-              >
-                {t("Register as a Client")}
-              </Button>
-            </View>
-          </Dialog.Content>
+        <Dialog visible={registerChoiceOpen} style={styles.dialog} onDismiss={() => setRegisterChoiceOpen(false)}>
+          <Dialog.ScrollArea style={styles.scrollArea}>
+            <ScrollView>
+              <LinearGradient colors={palette.background} style={styles.choiceList}>
+                <View style={styles.dialogHeader}>
+                  <Text accessibilityRole="header" style={styles.dialogTitle}>{t("Choose Registration Type")}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("Close")} style={styles.close} onPress={() => setRegisterChoiceOpen(false)}>
+                    <MaterialCommunityIcons name="close" size={22} color={palette.ink} />
+                  </Pressable>
+                </View>
+                {(["client", "astrologer"] as const).map(type => (
+                  <Pressable key={type} accessibilityRole="button" style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+                    onPress={() => {
+                      setRegisterChoiceOpen(false);
+                      router.push({ pathname: "/(auth)/register", params: { type } });
+                    }}>
+                    <View style={[styles.badge, type === "astrologer" && styles.gold]}>
+                      <MaterialCommunityIcons name={type === "client" ? "account-outline" : "star-four-points-outline"} size={25}
+                        color={type === "client" ? "#155F36" : "#795100"} />
+                    </View>
+                    <Text style={styles.optionLabel}>{t(type === "client" ? "Register as a Client" : "Register as an Astrologer")}</Text>
+                    <MaterialCommunityIcons name="chevron-right" size={21} color={palette.muted} />
+                  </Pressable>
+                ))}
+              </LinearGradient>
+            </ScrollView>
+          </Dialog.ScrollArea>
         </Dialog>
       </Portal>
       <Snackbar visible={!!message} onDismiss={() => setMessage("")} duration={3500}>
         {t(message)}
       </Snackbar>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: {
-    width: "100%",
-    height: 80,
-    borderRadius: 100, 
-  },
-content: {
-  flexGrow: 1,
-  padding: spacing.lg,
-  gap: spacing.md,
-  paddingBottom: 24,
-},
-  topCard: {
-    borderRadius: 12,
-    backgroundColor: "#fffaf0",
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: "#ead27a",
-    gap: spacing.xs,
-    marginBottom: spacing.md
-  },
-
-  kicker: {
-    color: "#b94717",
-    fontSize: 12,
-    fontWeight: "900"
-  },
-
-  mainTitle: {
-    color: colors.ink,
-    fontWeight: "900"
-  },
-
-  muted: {
-    color: colors.cocoa,
-    lineHeight: 22,
-    fontSize: 13
-  },
-
-  card: {
-    borderRadius: 12,
-    borderColor: "#ead27a",
-    borderWidth: 1,
-    backgroundColor: "#fffaf0",
-    padding: spacing.lg,
-    gap: spacing.sm
-  },
-
-  homeButton: { alignSelf: "flex-end", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-
-  stepLabel: {
-    color: "#b94717",
-    fontWeight: "900"
-  },
-
-  channelChoices: { flexDirection: "row", gap: 8, width: "100%" },
-  channelChoice: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 28, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
-  channelChoiceActive: { backgroundColor: colors.amber, borderColor: colors.amber },
-  channelChoiceText: { color: colors.cocoa, fontWeight: "700", fontSize: 13, textAlign: "center" },
-  channelChoiceTextActive: { color: colors.surface },
-
-  input: {
-    backgroundColor: "transparent"
-  },
-
-  inputOutline: {
-    borderRadius: 12
-  },
-
-  inputContent: {
-    paddingVertical: 2
-  },
-
-  primaryBtn: {
-    borderRadius: 14,
-    backgroundColor: "#b6f000"
-  },
-
-  primaryBtnText: {
-    color: "#111",
-    fontWeight: "900"
-  },
-
-  registerPrompt: {
-    alignItems: "center",
-    paddingVertical: 4
-  },
-
-  registerPromptText: {
-    color: colors.cocoa,
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: "center"
-  },
-
-  registerPromptLink: {
-    color: "#b94717",
-    fontSize: 12,
-    fontWeight: "900"
-  },
-
-  choiceList: {
-    gap: spacing.md
-  }
+  root: { flex: 1, backgroundColor: palette.background[0] },
+  content: { width: "100%", maxWidth: 520, alignSelf: "center", padding: 16, paddingBottom: 32, gap: 18 },
+  hero: { flexDirection: "row", gap: 14, padding: 18, borderRadius: 20, alignItems: "center", overflow: "hidden", minHeight: 142 },
+  zodiac: { position: "absolute", width: 280, height: 187, right: -90, opacity: 0.2 },
+  logo: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: "#FFF9DB" },
+  heroCopy: { flex: 1, gap: 6 },
+  mainTitle: { fontSize: 24, fontWeight: "500", color: palette.ink },
+  muted: { fontSize: 14, lineHeight: 21, color: "#514617" },
+  card: { padding: 18, gap: 14, borderRadius: 22, backgroundColor: "#fff", borderWidth: 1, borderColor: "#EDE7CB" },
+  channelChoices: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: palette.card },
+  channelChoice: { flex: 1, flexDirection: "row", minHeight: 46, alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, padding: 6 },
+  channelChoiceActive: { backgroundColor: "#E2F5E7" },
+  channelChoiceText: { color: palette.muted, fontSize: 15, flexShrink: 1 },
+  channelChoiceTextActive: { color: "#155F36", fontWeight: "500" },
+  input: { backgroundColor: "#fff" },
+  inputOutline: { borderRadius: 13 },
+  inputContent: { fontSize: 16, fontWeight: "400" },
+  primaryBtn: { borderRadius: 14, marginTop: 4 },
+  primaryBtnText: { fontSize: 16, fontWeight: "500", lineHeight: 24, marginVertical: 13 },
+  registerPrompt: { borderTopColor: "#ECE9DB", borderTopWidth: 1, paddingTop: 18, paddingBottom: 6 },
+  registerPromptText: { color: palette.muted, fontSize: 14, textAlign: "center", lineHeight: 22 },
+  registerPromptLink: { color: "#12673B", fontWeight: "500", textDecorationLine: "underline" },
+  dialog: { backgroundColor: palette.background[0], borderRadius: 24, overflow: "hidden", maxHeight: "85%", maxWidth: 460, alignSelf: "center", width: "90%", marginHorizontal: 0 },
+  scrollArea: { paddingHorizontal: 0, marginBottom: 0, borderWidth: 0, borderColor: "transparent" },
+  choiceList: { padding: 18, gap: 12 },
+  dialogHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dialogTitle: { flex: 1, fontSize: 20, lineHeight: 27, fontWeight: "500", color: palette.ink },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#EDE7CB" },
+  optionLabel: { flex: 1, fontWeight: "500", fontSize: 16, lineHeight: 22, color: palette.ink },
+  badge: { backgroundColor: "#E2F5E7", borderRadius: 22, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  gold: { backgroundColor: "#FFF1B3" },
+  pressed: { backgroundColor: palette.card }
 });

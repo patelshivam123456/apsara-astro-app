@@ -101,6 +101,9 @@ function createClient(baseURL: string) {
         refreshToken = await getRefreshToken();
       }
     }
+    if (!token && (config.url === ENDPOINTS.deleteClientAccount || config.url === ENDPOINTS.deleteAstrologerAccount)) {
+      throw new Error("Please sign in again before deleting your account.");
+    }
     if (config.url === ENDPOINTS.refreshToken) {
       config.headers.delete("Authorization");
     } else if (token) {
