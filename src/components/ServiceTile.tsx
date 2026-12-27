@@ -1,7 +1,8 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useEffect, useMemo } from "react";
 import { Animated, Pressable, StyleSheet } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -14,6 +15,8 @@ type Props = {
 };
 
 export function ServiceTile({ title, icon, onPress, notice }: Props) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const noticeOpacity = useMemo(() => new Animated.Value(1), []);
 
@@ -33,7 +36,7 @@ export function ServiceTile({ title, icon, onPress, notice }: Props) {
 
   return (
     <Pressable style={styles.tile} onPress={onPress}>
-      <MaterialCommunityIcons name={icon} size={24} color={colors.amber} />
+      <MaterialCommunityIcons name={icon} size={24} color={dark ? night.gold : colors.amber} />
       {notice ? (
         <Animated.Text style={[styles.title, styles.notice, { opacity: noticeOpacity }]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.68}>
           {t(notice)}
@@ -47,19 +50,19 @@ export function ServiceTile({ title, icon, onPress, notice }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   tile: {
     width: "31%",
     minHeight: 140,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     borderRadius: 8,
     padding: spacing.sm,
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm
   },
-  title: { width: "100%", minHeight: 58, textAlign: "center", color: colors.ink, lineHeight: 21, includeFontPadding: true },
-  notice: { color: colors.amber, fontWeight: "700" }
-});
+  title: { width: "100%", minHeight: 58, textAlign: "center", color: dark ? night.ink : colors.ink, lineHeight: 21, includeFontPadding: true },
+  notice: { color: dark ? night.gold : colors.amber, fontWeight: "700" }
+}));

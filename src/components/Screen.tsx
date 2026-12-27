@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { PropsWithChildren } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -12,6 +13,7 @@ type Props = PropsWithChildren<{
 }>;
 
 export function Screen({ children, onRefresh, scroll = true, padded = true }: Props) {
+  const styles = useStyles();
   const pageRefresh = usePageRefresh({ onRefresh });
   const content = <View style={[styles.content, padded && styles.padded]}>{children}</View>;
 
@@ -28,9 +30,9 @@ export function Screen({ children, onRefresh, scroll = true, padded = true }: Pr
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
   scroll: { flexGrow: 1 },
   content: { flex: 1 },
   padded: { padding: spacing.lg, gap: spacing.lg }
-});
+}));

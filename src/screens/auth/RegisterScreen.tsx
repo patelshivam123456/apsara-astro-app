@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffectEvent, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
@@ -6,7 +7,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Checkbox, Dialog, Portal, Snackbar, Text, TextInput } from "react-native-paper";
+import { Button, Checkbox, Dialog, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -47,6 +48,8 @@ export function RegisterScreen() {
 }
 
 function AstrologerRegisterScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
@@ -101,9 +104,9 @@ function AstrologerRegisterScreen() {
 
   const inputTheme = useMemo(
     () => ({
-      colors: { background: "#fffaf0", primary: "#b6f000", outline: "#ead27a" }
+      colors: { background: dark ? night.surface : "#fffaf0", primary: dark ? night.ink : "#b6f000", outline: dark ? night.border : "#ead27a" }
     }),
-    []
+    [dark]
   );
 
   const showMessage = (text: string) => {
@@ -465,7 +468,7 @@ function AstrologerRegisterScreen() {
             mode="outlined"
             theme={inputTheme}
             style={[styles.input, styles.emailInput]}
-            right={emailVerified ? <TextInput.Icon icon="check-circle" color={colors.success} /> : undefined}
+            right={emailVerified ? <TextInput.Icon icon="check-circle" color={dark ? night.green : colors.success} /> : undefined}
           />
           <Button
             mode="contained"
@@ -491,7 +494,7 @@ function AstrologerRegisterScreen() {
             mode="outlined"
             theme={inputTheme}
             style={[styles.input, styles.emailInput]}
-            right={mobileVerified ? <TextInput.Icon icon="check-circle" color={colors.success} /> : undefined}
+            right={mobileVerified ? <TextInput.Icon icon="check-circle" color={dark ? night.green : colors.success} /> : undefined}
           />
           <Button
             mode="contained"
@@ -711,6 +714,8 @@ function extractPublicId(response: unknown) {
 }
 
 function ClientRegisterScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [firstName, setFirstName] = useState("");
@@ -731,9 +736,9 @@ function ClientRegisterScreen() {
 
   const inputTheme = useMemo(
     () => ({
-      colors: { background: "#fffaf0", primary: "#b6f000", outline: "#ead27a" }
+      colors: { background: dark ? night.surface : "#fffaf0", primary: dark ? night.ink : "#b6f000", outline: dark ? night.border : "#ead27a" }
     }),
-    []
+    [dark]
   );
 
   const showError = (text: string) => {
@@ -921,6 +926,7 @@ function ClientRegisterScreen() {
 }
 
 function ClientInput(props: React.ComponentProps<typeof TextInput>) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <TextInput
@@ -969,10 +975,12 @@ function RegistrationSuccessDialog({
   countdown: number;
   onLogin: () => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <Dialog visible={visible} dismissable={false} style={styles.successDialog}>
-      <Dialog.Icon icon="check-circle" color={colors.success} />
+      <Dialog.Icon icon="check-circle" color={dark ? night.green : colors.success} />
       <Dialog.Title>{t("Registration Submitted Successfully")}</Dialog.Title>
       <Dialog.Content>
         <Text style={styles.muted}>
@@ -999,6 +1007,7 @@ function AppInput({
   t: (text: string) => string;
   inputTheme: React.ComponentProps<typeof TextInput>["theme"];
 }) {
+  const styles = useStyles();
   return (
     <TextInput
       {...props}
@@ -1066,6 +1075,8 @@ function DatePickerField({
   placeholder: string;
   value: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.field}>
@@ -1077,7 +1088,7 @@ function DatePickerField({
         style={[styles.pickerField, disabled && styles.disabledBox]}
         onPress={onPress}
       >
-        <MaterialCommunityIcons name="calendar-month-outline" size={18} color={colors.cocoa} style={styles.pickerIcon} />
+        <MaterialCommunityIcons name="calendar-month-outline" size={18} color={dark ? night.muted : colors.cocoa} style={styles.pickerIcon} />
         <Text style={[styles.pickerText, !value && styles.placeholderText]} numberOfLines={1}>
           {value || t(placeholder)}
         </Text>
@@ -1087,6 +1098,7 @@ function DatePickerField({
 }
 
 function StepTabs({ step, progress, title }: { step: Step; progress: number; title: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.stepTabs}>
@@ -1136,6 +1148,7 @@ function StepTabs({ step, progress, title }: { step: Step; progress: number; tit
 }
 
 function SectionHeader({ stepLabel, title, description }: { stepLabel: string; title: string; description: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.sectionHeader}>
@@ -1163,6 +1176,7 @@ function Actions({
   submit?: boolean;
   loading?: boolean;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.actions}>
@@ -1191,6 +1205,7 @@ function UploadCard({
   multiple?: boolean;
   photoOnly?: boolean;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.uploadCard}>
@@ -1233,6 +1248,7 @@ function CheckGroup({
   disabled?: boolean;
   onToggle: (value: string) => void;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.checkGroup}>
@@ -1254,29 +1270,29 @@ function CheckGroup({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fff3df" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : "#fff3df" },
   content: { flexGrow: 1, padding: spacing.md, gap: spacing.md, paddingBottom: 24 },
   topCard: {
     borderRadius: 8,
-    backgroundColor: "#fffaf0",
+    backgroundColor: dark ? night.surface : "#fffaf0",
     padding: spacing.lg,
     borderWidth: 1,
-    borderColor: "#ead27a",
+    borderColor: dark ? night.border : "#ead27a",
     gap: spacing.sm
   },
-  kicker: { color: "#b94717", fontSize: 12, fontWeight: "900" },
-  backOption: { alignSelf: "flex-start", borderColor: "#ead27a" },
-  mainTitle: { color: colors.ink, fontWeight: "900" },
-  muted: { color: colors.cocoa, lineHeight: 20, fontSize: 13 },
-  progressBadgeText: { color: "#b94717", fontWeight: "900", fontSize: 16 },
-  progressTrack: { height: 8, borderRadius: 4, backgroundColor: "#fff4bd", overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 4, backgroundColor: "#e87531" },
+  kicker: { color: dark ? night.danger : "#b94717", fontSize: 12, fontWeight: "900" },
+  backOption: { alignSelf: "flex-start", borderColor: dark ? night.border : "#ead27a" },
+  mainTitle: { color: dark ? night.ink : colors.ink, fontWeight: "900" },
+  muted: { color: dark ? night.muted : colors.cocoa, lineHeight: 20, fontSize: 13 },
+  progressBadgeText: { color: dark ? night.danger : "#b94717", fontWeight: "900", fontSize: 16 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: dark ? night.surface : "#fff4bd", overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 4, backgroundColor: dark ? night.raised : "#e87531" },
   stepTabs: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffaf0",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffaf0",
     padding: spacing.md,
     gap: spacing.sm
   },
@@ -1294,8 +1310,8 @@ const styles = StyleSheet.create({
     width: 150,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffdf7",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffdf7",
     padding: spacing.sm,
     gap: 6
   },
@@ -1305,50 +1321,50 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8
   },
-  progressLabel: { color: colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "800" },
-  inlineProgressValue: { color: colors.ink, fontWeight: "900", fontSize: 20, lineHeight: 24 },
+  progressLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "800" },
+  inlineProgressValue: { color: dark ? night.ink : colors.ink, fontWeight: "900", fontSize: 20, lineHeight: 24 },
   inlineProgressBadge: {
     width: 38,
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#ead27a",
+    borderColor: dark ? night.border : "#ead27a",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff9cb"
+    backgroundColor: dark ? night.surface : "#fff9cb"
   },
-  progressStepText: { color: colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "700" },
+  progressStepText: { color: dark ? night.muted : colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "700" },
   tabRow: { flexDirection: "row", gap: spacing.sm },
   tabCard: {
     flex: 1,
     minHeight: 70,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffdf7",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffdf7",
     padding: spacing.sm,
     flexDirection: "row",
     gap: spacing.sm
   },
-  activeTabCard: { borderColor: "#e87531" },
+  activeTabCard: { borderColor: dark ? night.border : "#e87531" },
   tabNumber: {
     width: 32,
     height: 32,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff1bd"
+    backgroundColor: dark ? night.surface : "#fff1bd"
   },
-  activeTabNumber: { backgroundColor: "#e87531" },
-  tabNumberText: { color: colors.ink, fontSize: 12, fontWeight: "900" },
+  activeTabNumber: { backgroundColor: dark ? night.raised : "#e87531" },
+  tabNumberText: { color: dark ? night.ink : colors.ink, fontSize: 12, fontWeight: "900" },
   tabCopy: { flex: 1, minWidth: 0, gap: 4 },
-  tabTitle: { color: colors.ink, fontSize: 12, lineHeight: 15, fontWeight: "900" },
-  tabText: { color: colors.cocoa, fontSize: 11, lineHeight: 14 },
+  tabTitle: { color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 15, fontWeight: "900" },
+  tabText: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 14 },
   formPanel: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffaf0",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffaf0",
     padding: spacing.md,
     gap: spacing.md
   },
@@ -1356,25 +1372,25 @@ const styles = StyleSheet.create({
   sectionHeader: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#f0dda1",
-    backgroundColor: "#fffdf8",
+    borderColor: dark ? night.border : "#f0dda1",
+    backgroundColor: dark ? night.surface : "#fffdf8",
     padding: spacing.md,
     gap: spacing.xs
   },
-  stepLabel: { color: "#b94717", fontWeight: "900" },
-  sectionTitle: { color: colors.ink, fontWeight: "900" },
+  stepLabel: { color: dark ? night.danger : "#b94717", fontWeight: "900" },
+  sectionTitle: { color: dark ? night.ink : colors.ink, fontWeight: "900" },
   input: { backgroundColor: "transparent" },
   emailRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   emailInput: { flex: 1 },
-  verifyBtn: { borderRadius: 8, backgroundColor: "#e87531" },
+  verifyBtn: { borderRadius: 8, backgroundColor: dark ? night.raised : "#e87531" },
   verifyBtnText: { color: "#fff", fontWeight: "900" },
-  successText: { color: colors.success, fontSize: 12, fontWeight: "900" },
+  successText: { color: dark ? night.green : colors.success, fontSize: 12, fontWeight: "900" },
   twoColumns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   field: { flexGrow: 1, flexBasis: 260 },
   dropdownBox: {
     minHeight: 56,
     borderWidth: 1,
-    borderColor: "#d8c98a",
+    borderColor: dark ? night.border : "#d8c98a",
     borderRadius: 8,
     justifyContent: "center",
     paddingHorizontal: 14,
@@ -1385,38 +1401,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderTopWidth: 0,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffdf7"
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffdf7"
   },
-  dropdownItemText: { color: "#111" },
+  dropdownItemText: { color: dark ? night.ink : "#111" },
   disabledBox: { opacity: 0.55 },
-  fieldLabel: { color: colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
-  required: { color: colors.danger },
+  fieldLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
+  required: { color: dark ? night.danger : colors.danger },
   pickerField: {
     minHeight: 48,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     paddingHorizontal: spacing.md
   },
   pickerIcon: { marginTop: 1 },
-  pickerText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
-  placeholderText: { color: colors.cocoa, fontSize: 12, fontWeight: "600" },
+  pickerText: { flex: 1, color: dark ? night.ink : colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  placeholderText: { color: dark ? night.muted : colors.cocoa, fontSize: 12, fontWeight: "600" },
   dateInput: {
     minHeight: 56,
     borderWidth: 1,
-    borderColor: "#d8c98a",
+    borderColor: dark ? night.border : "#d8c98a",
     borderRadius: 8,
     justifyContent: "center",
     paddingHorizontal: 14,
     backgroundColor: "transparent"
   },
-  placeholder: { color: "#777" },
-  dropdownValue: { color: "#111", fontWeight: "600" },
+  placeholder: { color: dark ? night.muted : "#777" },
+  dropdownValue: { color: dark ? night.ink : "#111", fontWeight: "600" },
   multilineInput: { backgroundColor: "transparent", minHeight: 95 },
   aboutInput: { backgroundColor: "transparent", minHeight: 130 },
   languageRow: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
@@ -1425,72 +1441,72 @@ const styles = StyleSheet.create({
   checkGroup: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#f0dda1",
+    borderColor: dark ? night.border : "#f0dda1",
     padding: spacing.sm,
     gap: spacing.sm,
-    backgroundColor: "#fffdf8"
+    backgroundColor: dark ? night.surface : "#fffdf8"
   },
   checkGrid: { gap: 8 },
   checkItem: {
     minHeight: 42,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffdf7",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffdf7",
     flexDirection: "row",
     alignItems: "center",
     paddingRight: 6
   },
-  activeCheckItem: { borderColor: "#b6f000", backgroundColor: "#f8ffe7" },
-  checkText: { flex: 1, fontSize: 12, fontWeight: "700", color: "#2a220d" },
+  activeCheckItem: { borderColor: dark ? night.border : "#b6f000", backgroundColor: dark ? night.surface : "#f8ffe7" },
+  checkText: { flex: 1, fontSize: 12, fontWeight: "700", color: dark ? night.ink : "#2a220d" },
   uploadCard: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
+    borderColor: dark ? night.border : "#ead27a",
     padding: 14,
     gap: 8,
-    backgroundColor: "#fffdf7"
+    backgroundColor: dark ? night.surface : "#fffdf7"
   },
-  uploadTitle: { color: colors.ink, fontWeight: "900" },
+  uploadTitle: { color: dark ? night.ink : colors.ink, fontWeight: "900" },
   uploadBox: {
     borderRadius: 8,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#ead27a",
+    borderColor: dark ? night.border : "#ead27a",
     padding: spacing.sm,
     gap: 8
   },
   uploadBtn: { alignSelf: "flex-start", borderRadius: 6, backgroundColor: "#c95526" },
-  uploadHint: { color: colors.cocoa, fontSize: 12, lineHeight: 17 },
+  uploadHint: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 17 },
   fileRow: {
     minHeight: 36,
     borderRadius: 6,
-    backgroundColor: "#fff8df",
+    backgroundColor: dark ? night.surface : "#fff8df",
     paddingLeft: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm
   },
-  fileName: { flex: 1, fontSize: 12, color: "#6b5b2e", fontWeight: "700" },
+  fileName: { flex: 1, fontSize: 12, color: dark ? night.ink : "#6b5b2e", fontWeight: "700" },
   actions: {
     borderTopWidth: 1,
-    borderTopColor: "#f0dda1",
+    borderTopColor: dark ? night.border : "#f0dda1",
     paddingTop: spacing.md,
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.md
   },
-  secondaryBtn: { flex: 1, borderRadius: 18, borderColor: "#ead27a" },
-  primaryBtn: { flex: 1, borderRadius: 18, backgroundColor: "#b6f000" },
-  primaryBtnText: { color: "#111", fontWeight: "900" },
-  dialogPrimaryBtn: { borderRadius: 18, backgroundColor: "#b6f000" },
-  clientRoot: { flex: 1, backgroundColor: "#fff3df" },
+  secondaryBtn: { flex: 1, borderRadius: 18, borderColor: dark ? night.border : "#ead27a" },
+  primaryBtn: { flex: 1, borderRadius: 18, backgroundColor: dark ? night.positive : "#b6f000" },
+  primaryBtnText: { color: dark ? night.ink : "#111", fontWeight: "900" },
+  dialogPrimaryBtn: { borderRadius: 18, backgroundColor: dark ? night.positive : "#b6f000" },
+  clientRoot: { flex: 1, backgroundColor: dark ? night.surface : "#fff3df" },
   clientContent: { flexGrow: 1, justifyContent: "center", padding: spacing.md },
   clientCard: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffaf0",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffaf0",
     overflow: "hidden"
   },
   clientHero: {
@@ -1498,18 +1514,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm
   },
   channelChoices: { flexDirection: "row", gap: 8, width: "100%" },
-  channelChoice: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 28, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
-  channelChoiceActive: { backgroundColor: colors.amber, borderColor: colors.amber },
-  channelChoiceText: { color: colors.cocoa, fontWeight: "700", fontSize: 13, textAlign: "center" },
+  channelChoice: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: dark ? night.border : colors.border, borderRadius: 28, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
+  channelChoiceActive: { backgroundColor: colors.amber, borderColor: dark ? night.border : colors.amber },
+  channelChoiceText: { color: dark ? night.muted : colors.cocoa, fontWeight: "700", fontSize: 13, textAlign: "center" },
   channelChoiceTextActive: { color: colors.surface },
   changeTypeBtn: {
     borderRadius: 18,
-    borderColor: "#d8c98a",
-    backgroundColor: "#fff9cb"
+    borderColor: dark ? night.border : "#d8c98a",
+    backgroundColor: dark ? night.surface : "#fff9cb"
   },
   clientForm: {
     borderTopWidth: 1,
-    borderTopColor: "#ead27a",
+    borderTopColor: dark ? night.border : "#ead27a",
     padding: spacing.lg,
     gap: spacing.sm
   },
@@ -1517,26 +1533,26 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#ead27a",
-    backgroundColor: "#fffdf7",
+    borderColor: dark ? night.border : "#ead27a",
+    backgroundColor: dark ? night.surface : "#fffdf7",
     flexDirection: "row",
     alignItems: "center",
     paddingRight: spacing.sm
   },
   errorText: {
-    color: colors.danger,
+    color: dark ? night.danger : colors.danger,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "700"
   },
   successDialog: {
     borderRadius: 12,
-    backgroundColor: "#fffdf8"
+    backgroundColor: dark ? night.surface : "#fffdf8"
   },
   countdownText: {
-    color: "#b94717",
+    color: dark ? night.danger : "#b94717",
     fontWeight: "900",
     marginTop: spacing.md
   },
   errorSnack: { backgroundColor: colors.danger }
-});
+}));

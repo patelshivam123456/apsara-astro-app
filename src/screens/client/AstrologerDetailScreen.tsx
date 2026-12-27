@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused, useLocalSearchParams, router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Avatar, Button, Chip, Text } from "react-native-paper";
+import { Avatar, Button, Chip, Text, useTheme } from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
@@ -37,6 +38,7 @@ function compactRows(rows: DetailRow[]) {
 }
 
 export function AstrologerDetailScreen() {
+  const styles = useStyles();
   const pageRefresh = usePageRefresh({ queries: ["astrologer", "voice-appointments"] });
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -158,6 +160,7 @@ export function AstrologerDetailScreen() {
 }
 
 function PillSection({ fallback, title, values }: { fallback: string; title: string; values: string[] }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const items = values.length ? values : splitValues(fallback);
   return (
@@ -175,12 +178,14 @@ function PillSection({ fallback, title, values }: { fallback: string; title: str
 }
 
 function DetailSection({ icon, rows, title }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; rows: DetailRow[]; title: string }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   if (!rows.length) return null;
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <MaterialCommunityIcons name={icon} size={18} color={colors.amber} />
+        <MaterialCommunityIcons name={icon} size={18} color={dark ? night.gold : colors.amber} />
         <Text style={styles.sectionTitle}>{t(title)}</Text>
       </View>
       <View style={styles.detailRows}>
@@ -195,18 +200,18 @@ function DetailSection({ icon, rows, title }: { icon: keyof typeof MaterialCommu
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
   scroller: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md },
-  headerSafe: { backgroundColor: colors.cream, borderBottomWidth: 1, borderBottomColor: "#f0dfae", zIndex: 40 },
-  fixedHeader: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: colors.cream },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "400", textAlign: "center" },
+  headerSafe: { backgroundColor: dark ? night.background[0] : colors.cream, borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#f0dfae", zIndex: 40 },
+  fixedHeader: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: dark ? night.background[0] : colors.cream },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.blue : colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "400", textAlign: "center" },
   headerActions: { width: 72, flexDirection: "row", justifyContent: "flex-end", zIndex: 45 },
   hero: {
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#fffdf8",
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : "#fffdf8",
     borderRadius: 20,
     padding: spacing.lg,
     gap: spacing.md
@@ -214,7 +219,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", gap: spacing.lg, alignItems: "center" },
   heroInfo: { flex: 1, minWidth: 0, gap: spacing.sm, justifyContent: "center" },
   avatar: { backgroundColor: colors.ink },
-  avatarImage: { backgroundColor: colors.surface },
+  avatarImage: { backgroundColor: dark ? night.surface : colors.surface },
   avatarLabel: { color: colors.lime, fontSize: 28, fontWeight: "400" },
   statusDot: {
     position: "absolute",
@@ -224,51 +229,51 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 3,
-    borderColor: "#fffdf8"
+    borderColor: dark ? night.border : "#fffdf8"
   },
-  name: { color: colors.ink, fontSize: 26, lineHeight: 32, fontWeight: "400" },
-  muted: { color: colors.cocoa, fontSize: 14, lineHeight: 20, fontWeight: "400" },
+  name: { color: dark ? night.ink : colors.ink, fontSize: 26, lineHeight: 32, fontWeight: "400" },
+  muted: { color: dark ? night.muted : colors.cocoa, fontSize: 14, lineHeight: 20, fontWeight: "400" },
   heroChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" },
-  priceChip: { alignSelf: "flex-start", backgroundColor: "#e8ddf8", borderRadius: 22 },
-  priceText: { color: colors.ink, fontSize: 14, fontWeight: "400" },
-  onlineChip: { alignSelf: "flex-start", backgroundColor: "#f2ffe9", borderRadius: 22 },
-  offlineChip: { backgroundColor: "#eeeeee" },
-  onlineText: { color: colors.success, fontSize: 14, fontWeight: "400" },
+  priceChip: { alignSelf: "flex-start", backgroundColor: dark ? night.raised : "#e8ddf8", borderRadius: 22 },
+  priceText: { color: dark ? night.ink : colors.ink, fontSize: 14, fontWeight: "400" },
+  onlineChip: { alignSelf: "flex-start", backgroundColor: dark ? night.positive : "#f2ffe9", borderRadius: 22 },
+  offlineChip: { backgroundColor: dark ? night.raised : "#eeeeee" },
+  onlineText: { color: dark ? night.green : colors.success, fontSize: 14, fontWeight: "400" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  bio: { color: colors.cocoa, fontSize: 15, lineHeight: 23 },
+  bio: { color: dark ? night.muted : colors.cocoa, fontSize: 15, lineHeight: 23 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   actionButton: { flexGrow: 1, flexBasis: 140, minWidth: 0, borderRadius: 12 },
   actionContent: { minHeight: 48 },
   actionLabel: { fontWeight: "400", marginHorizontal: spacing.sm },
   section: {
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#fffdf8",
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : "#fffdf8",
     borderRadius: 16,
     padding: spacing.lg,
     gap: spacing.md
   },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  sectionTitle: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: "400" },
+  sectionTitle: { color: dark ? night.ink : colors.ink, fontSize: 18, lineHeight: 24, fontWeight: "400" },
   detailChip: {
     maxWidth: "100%",
-    backgroundColor: "#fff9e8",
+    backgroundColor: dark ? night.surface : "#fff9e8",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: dark ? night.border : colors.border,
     borderRadius: 16,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs
   },
-  detailChipText: { color: colors.ink, fontSize: 14, fontWeight: "400" },
-  detailRows: { borderTopWidth: 1, borderTopColor: colors.border },
+  detailChipText: { color: dark ? night.ink : colors.ink, fontSize: 14, fontWeight: "400" },
+  detailRows: { borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     paddingVertical: spacing.sm
   },
-  detailLabel: { flex: 0.82, color: colors.cocoa, fontSize: 12, lineHeight: 17, fontWeight: "400" },
-  detailValue: { flex: 1.18, color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "400", textAlign: "right" }
-});
+  detailLabel: { flex: 0.82, color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 17, fontWeight: "400" },
+  detailValue: { flex: 1.18, color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "400", textAlign: "right" }
+}));

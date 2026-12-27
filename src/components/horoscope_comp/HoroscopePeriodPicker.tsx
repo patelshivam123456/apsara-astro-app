@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function HoroscopePeriodPicker({ period, onSelectPeriod }: Props) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.periods}>
@@ -31,9 +33,9 @@ export function HoroscopePeriodPicker({ period, onSelectPeriod }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  periods: { flexDirection: "row", borderWidth: 1, borderColor: "#F1D886", borderRadius: 22, backgroundColor: palette.card, padding: 3 },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  periods: { flexDirection: "row", borderWidth: 1, borderColor: dark ? night.border : "#F1D886", borderRadius: 22, backgroundColor: dark ? night.raised : palette.card, padding: 3 },
   periodButton: { flex: 1, minHeight: 38, justifyContent: "center", alignItems: "center", borderRadius: 18, paddingHorizontal: 2 },
-  periodSelected: { backgroundColor: "#FFAD3B" },
-  periodLabel: { color: palette.ink, fontSize: 12, fontWeight: "600", textAlign: "center" },
-});
+  periodSelected: { backgroundColor: dark ? night.raised : "#FFAD3B" },
+  periodLabel: { color: dark ? night.ink : palette.ink, fontSize: 12, fontWeight: "600", textAlign: "center" },
+}));

@@ -5,10 +5,11 @@ import { type LanguageCode, useTranslation } from "@/context/LanguageContext";
 import { PersonalYearMatrixItem } from "@/services/numerology.service";
 
 import { months } from "./constants";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { getMonthValue, localizeDigitsInText } from "./utils";
 
 export function MatrixTable({ rows }: { rows: PersonalYearMatrixItem[] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
 
   return (
@@ -39,6 +40,7 @@ export function MatrixTable({ rows }: { rows: PersonalYearMatrixItem[] }) {
 }
 
 function PersonalYearMatrixValue({ value, language }: { value: string | number; language: LanguageCode }) {
+  const styles = useStyles();
   const text = String(value || "-");
   const slashIndex = text.indexOf("/");
 

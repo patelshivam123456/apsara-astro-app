@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useRef, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -25,6 +26,7 @@ const providerTabs: { key: ProviderTab; label: string }[] = [
 ];
 
 export function AstroProfileResultScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const result = useAstroProfileStore((state) => state.result);
   const request = useAstroProfileStore((state) => state.request);
@@ -136,6 +138,7 @@ export function AstroProfileResultScreen() {
 }
 
 function DetailItem({ label, value }: DetailRow) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (value === undefined || value === null || value === "") return null;
 
@@ -232,24 +235,24 @@ function formatTime(details: BasicAstroDetails) {
   return [details.hour, details.minute].filter(Boolean).join(":");
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
-  header: { minHeight: 56, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
+  header: { minHeight: 56, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: dark ? night.surface : colors.surface, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "center" },
+  headerTitle: { flex: 1, color: dark ? night.ink : colors.ink, fontWeight: "800", textAlign: "center" },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
   titleBlock: { gap: spacing.xs },
-  title: { color: colors.ink, fontWeight: "900", lineHeight: 30 },
-  muted: { color: colors.cocoa },
-  errorText: { color: colors.danger, fontWeight: "700" },
-  tabs: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 3, flexDirection: "row" },
+  title: { color: dark ? night.ink : colors.ink, fontWeight: "900", lineHeight: 30 },
+  muted: { color: dark ? night.muted : colors.cocoa },
+  errorText: { color: dark ? night.danger : colors.danger, fontWeight: "700" },
+  tabs: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: 3, flexDirection: "row" },
   tab: { flex: 1, minHeight: 42, borderRadius: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  tabActive: { backgroundColor: "#fff0c1" },
-  tabText: { color: colors.cocoa, fontWeight: "800" },
-  tabTextActive: { color: colors.ink },
-  card: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
-  sectionTitle: { padding: spacing.md, paddingBottom: spacing.sm, color: colors.amber, fontSize: 16, lineHeight: 20, fontWeight: "900" },
-  detailItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.xs },
-  detailLabel: { color: colors.cocoa, fontSize: 12, fontWeight: "800" },
-  detailValue: { color: colors.ink, fontSize: 15, fontWeight: "800", lineHeight: 21 }
-});
+  tabActive: { backgroundColor: dark ? night.surface : "#fff0c1" },
+  tabText: { color: dark ? night.muted : colors.cocoa, fontWeight: "800" },
+  tabTextActive: { color: dark ? night.ink : colors.ink },
+  card: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, overflow: "hidden" },
+  sectionTitle: { padding: spacing.md, paddingBottom: spacing.sm, color: dark ? night.gold : colors.amber, fontSize: 16, lineHeight: 20, fontWeight: "900" },
+  detailItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, gap: spacing.xs },
+  detailLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 12, fontWeight: "800" },
+  detailValue: { color: dark ? night.ink : colors.ink, fontSize: 15, fontWeight: "800", lineHeight: 21 }
+}));

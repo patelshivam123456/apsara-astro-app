@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "react-native-paper";
@@ -32,6 +33,7 @@ const rowHeight = 38;
 const scrollThreshold = rowHeight * 2;
 
 export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const listRef = useRef<ScrollViewInstance>(null);
   const loadedFromDatesRef = useRef<Set<string>>(new Set());
@@ -255,6 +257,7 @@ export function PratyantarDashaChart({ dateOfBirth }: { dateOfBirth?: string }) 
 }
 
 function TableHeader() {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.headerRow}>
@@ -277,6 +280,7 @@ function TableHeader() {
 }
 
 function RangeStatus({ loading, error, loadingLabel, onRetry }: { loading: boolean; error: string; loadingLabel: string; onRetry: () => void }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (loading) {
     return (
@@ -298,6 +302,7 @@ function RangeStatus({ loading, error, loadingLabel, onRetry }: { loading: boole
 }
 
 function TableRow({ row, language }: { row: PratyantarRow; language: ReturnType<typeof useTranslation>["language"] }) {
+  const styles = useStyles();
   return (
     <View style={styles.bodyRow}>
       <Cell style={styles.fromCol} value={localizeDigitsInText(compactDate(row.fromDate), language)} />
@@ -308,6 +313,7 @@ function TableRow({ row, language }: { row: PratyantarRow; language: ReturnType<
 }
 
 function Cell({ value, style, accent }: { value: string | number; style: object; accent?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.bodyCell, style]}>
       <Text style={[styles.cellText, accent && styles.accentText]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>
@@ -424,35 +430,35 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   wrap: { gap: spacing.sm },
-  titleWrap: { minHeight: 118, borderRadius: 6, backgroundColor: "#bff2c6", alignItems: "flex-start", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: 7, shadowColor: "#0d5a1d", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 5, elevation: 3 },
-  title: { width: "100%", color: "#145c24", fontSize: 19, lineHeight: 25, fontWeight: "900", textAlign: "left", writingDirection: "ltr", includeFontPadding: true },
-  rangeText: { color: "#375c34", fontSize: 12, lineHeight: 17, fontWeight: "900" },
-  validation: { color: colors.danger, textAlign: "center", fontSize: 12, lineHeight: 17, fontWeight: "800" },
-  table: { borderWidth: 1, borderColor: "#d8e8cf", borderRadius: 6, backgroundColor: "#fffdf5", overflow: "hidden", shadowColor: "#0d5a1d", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 5, elevation: 3 },
-  headerRow: { flexDirection: "row", minHeight: 56, backgroundColor: "#ffd866" },
-  dateHeaderGroup: { width: "60%", borderRightWidth: 1, borderColor: "#d6dfc9" },
-  headerText: { color: "#000", fontSize: 13, lineHeight: 16, fontWeight: "900", textAlign: "center", includeFontPadding: true },
+  titleWrap: { minHeight: 118, borderRadius: 6, backgroundColor: dark ? night.positive : "#bff2c6", alignItems: "flex-start", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: 7, shadowColor: "#0d5a1d", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 5, elevation: 3 },
+  title: { width: "100%", color: dark ? night.green : "#145c24", fontSize: 19, lineHeight: 25, fontWeight: "900", textAlign: "left", writingDirection: "ltr", includeFontPadding: true },
+  rangeText: { color: dark ? night.green : "#375c34", fontSize: 12, lineHeight: 17, fontWeight: "900" },
+  validation: { color: dark ? night.danger : colors.danger, textAlign: "center", fontSize: 12, lineHeight: 17, fontWeight: "800" },
+  table: { borderWidth: 1, borderColor: dark ? night.border : "#d8e8cf", borderRadius: 6, backgroundColor: dark ? night.surface : "#fffdf5", overflow: "hidden", shadowColor: "#0d5a1d", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 5, elevation: 3 },
+  headerRow: { flexDirection: "row", minHeight: 56, backgroundColor: dark ? night.raised : "#ffd866" },
+  dateHeaderGroup: { width: "60%", borderRightWidth: 1, borderColor: dark ? night.border : "#d6dfc9" },
+  headerText: { color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 16, fontWeight: "900", textAlign: "center", includeFontPadding: true },
   dateHeaderText: { paddingVertical: 4, paddingHorizontal: 6 },
-  subHeaderRow: { flex: 1, flexDirection: "row", borderTopWidth: 1, borderColor: "#d6dfc9" },
-  subHeaderCell: { alignItems: "center", justifyContent: "center", backgroundColor: "#ffffd1" },
-  fromHeaderCell: { borderRightWidth: 1, borderRightColor: "#d6dfc9" },
-  subHeaderText: { color: "#000", fontSize: 12, fontWeight: "900", textAlign: "center" },
+  subHeaderRow: { flex: 1, flexDirection: "row", borderTopWidth: 1, borderColor: dark ? night.border : "#d6dfc9" },
+  subHeaderCell: { alignItems: "center", justifyContent: "center", backgroundColor: dark ? night.surface : "#ffffd1" },
+  fromHeaderCell: { borderRightWidth: 1, borderRightColor: dark ? night.border : "#d6dfc9" },
+  subHeaderText: { color: dark ? night.ink : "#000", fontSize: 12, fontWeight: "900", textAlign: "center" },
   stackedHeaderCell: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
-  tableBody: { backgroundColor: "#efefef" },
+  tableBody: { backgroundColor: dark ? night.raised : "#efefef" },
   tableScroll: { flex: 1 },
   tableScrollContent: { flexGrow: 1 },
   tableState: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.md },
-  loadingText: { marginTop: spacing.sm, color: "#375c34", fontWeight: "900" },
-  rangeStatus: { minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm, paddingVertical: 6, backgroundColor: "#efefef" },
-  retryText: { marginTop: 2, color: "#375c34", fontSize: 11, lineHeight: 15, fontWeight: "900", textAlign: "center" },
-  bodyRow: { height: rowHeight, flexDirection: "row", backgroundColor: "#efefef" },
-  bodyCell: { borderTopWidth: 1, borderRightWidth: 1, borderColor: "#d6dfc9", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  loadingText: { marginTop: spacing.sm, color: dark ? night.green : "#375c34", fontWeight: "900" },
+  rangeStatus: { minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm, paddingVertical: 6, backgroundColor: dark ? night.raised : "#efefef" },
+  retryText: { marginTop: 2, color: dark ? night.green : "#375c34", fontSize: 11, lineHeight: 15, fontWeight: "900", textAlign: "center" },
+  bodyRow: { height: rowHeight, flexDirection: "row", backgroundColor: dark ? night.raised : "#efefef" },
+  bodyCell: { borderTopWidth: 1, borderRightWidth: 1, borderColor: dark ? night.border : "#d6dfc9", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   dateSubCol: { width: "50%" },
   fromCol: { width: "30%" },
   toCol: { width: "30%" },
   pratyantarCol: { width: "40%", borderRightWidth: 0 },
-  cellText: { color: "#000", fontSize: 12, lineHeight: 14, fontWeight: "900", textAlign: "center" },
-  accentText: { color: "#000" }
-});
+  cellText: { color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 14, fontWeight: "900", textAlign: "center" },
+  accentText: { color: dark ? night.ink : "#000" }
+}));

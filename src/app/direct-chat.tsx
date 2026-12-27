@@ -1,9 +1,10 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, IconButton, Text } from "react-native-paper";
+import { Button, IconButton, Text, useTheme } from "react-native-paper";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
@@ -20,6 +21,7 @@ const labels = {
 };
 
 function ChatTimer({ start, ended }: { start?: number; ended: boolean }) {
+  const styles = useStyles();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!start || ended) return;
@@ -47,6 +49,8 @@ function leave() {
 function ChatWindow({ room, appointmentId, name, image }: {
   room: string; appointmentId: string; name: string; image?: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const pageRefresh = usePageRefresh({ queries: ["voice-appointments"] });
   const { t } = useTranslation();
   const { phase, messages, startedAt, error, send, cancel, changeMessage, deleteForMe, peerTyping, notifyTyping, stopTyping, markSeen } = useDirectChat(appointmentId, room);
@@ -189,14 +193,14 @@ function ChatWindow({ room, appointmentId, name, image }: {
             {selection.mode === "menu" ? (
               <>
                 <Button disabled={sending} onPress={() => setSelection({ ...selection, mode: "edit" })}>{t("Edit")}</Button>
-                <Button textColor="#ac3131" onPress={() => setSelection({ ...selection, mode: "delete" })}>{t("Delete")}</Button>
+                <Button textColor={dark ? night.danger : "#ac3131"} onPress={() => setSelection({ ...selection, mode: "delete" })}>{t("Delete")}</Button>
               </>
             ) : selection.mode === "edit" ? (
               <Text style={styles.flex}>{t("Editing message")}</Text>
             ) : (
               <>
                 {selection.mine && (
-                  <Button textColor="#ac3131" loading={sending} disabled={sending} onPress={confirmDelete}>
+                  <Button textColor={dark ? night.danger : "#ac3131"} loading={sending} disabled={sending} onPress={confirmDelete}>
                     {t("Delete for everyone")}
                   </Button>
                 )}
@@ -230,7 +234,7 @@ function ChatWindow({ room, appointmentId, name, image }: {
                 event.preventDefault();
                 if (!key.repeat) void submit();
               } : undefined}
-              placeholder={t("Type a message")} placeholderTextColor="#55706e"
+              placeholder={t("Type a message")} placeholderTextColor={dark ? night.ink : "#55706e"}
               accessibilityLabel={t("Message")}
             />
             <IconButton icon={editing ? "check" : "send"} mode="contained" iconColor="white" containerColor="#11665f"
@@ -244,30 +248,30 @@ function ChatWindow({ room, appointmentId, name, image }: {
 
 const viewabilityConfig = { itemVisiblePercentThreshold: 50, minimumViewTime: 300 };
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#fffaf0" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  page: { flex: 1, backgroundColor: dark ? night.background[0] : "#fffaf0" },
   window: { flex: 1, width: "100%", maxWidth: 760, alignSelf: "center" },
   flex: { flex: 1 },
   controls: { alignItems: "center", maxWidth: "42%" },
   header: { backgroundColor: "#103b46", paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
   name: { color: "#fff", fontSize: 17, fontWeight: "700" },
-  status: { color: "#d8eeea", fontSize: 12 },
-  timer: { color: "#ffda89", fontVariant: ["tabular-nums"], fontSize: 18, fontWeight: "700" },
+  status: { color: dark ? night.ink : "#d8eeea", fontSize: 12 },
+  timer: { color: dark ? night.gold : "#ffda89", fontVariant: ["tabular-nums"], fontSize: 18, fontWeight: "700" },
   messages: { flexGrow: 1, padding: 16, gap: 10 },
-  empty: { textAlign: "center", color: "#456663", marginVertical: 28 },
-  bubble: { alignSelf: "flex-start", maxWidth: "84%", padding: 12, backgroundColor: "#e5efeb", borderRadius: 16, borderBottomLeftRadius: 3 },
+  empty: { textAlign: "center", color: dark ? night.ink : "#456663", marginVertical: 28 },
+  bubble: { alignSelf: "flex-start", maxWidth: "84%", padding: 12, backgroundColor: dark ? night.raised : "#e5efeb", borderRadius: 16, borderBottomLeftRadius: 3 },
   mine: { alignSelf: "flex-end", backgroundColor: "#11665f", borderBottomLeftRadius: 16, borderBottomRightRadius: 3 },
-  text: { color: "#103b46", fontSize: 16, lineHeight: 22 },
+  text: { color: dark ? night.ink : "#103b46", fontSize: 16, lineHeight: 22 },
   light: { color: "#fff" },
   deletedReceived: { backgroundColor: "#47545a" },
-  deleted: { fontStyle: "italic", color: "#d1d5db" },
+  deleted: { fontStyle: "italic", color: dark ? night.ink : "#d1d5db" },
   deleteActions: { flexDirection: "column", paddingVertical: 8 },
   more: { margin: 0, width: 32, height: 30 },
-  preview: { marginHorizontal: 16, padding: 8, borderLeftWidth: 3, borderColor: "#11665f", backgroundColor: "#e5efeb", color: "#103b46" },
+  preview: { marginHorizontal: 16, padding: 8, borderLeftWidth: 3, borderColor: dark ? night.border : "#11665f", backgroundColor: dark ? night.raised : "#e5efeb", color: dark ? night.ink : "#103b46" },
   actions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 12 },
   meta: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 4, marginTop: 4 },
-  time: { color: "#456663", fontSize: 10 },
-  error: { textAlign: "center", color: "#ac3131", padding: 12 },
-  composer: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, marginVertical: 6, borderRadius: 24, backgroundColor: "#fff", borderColor: "#b3ceca", borderWidth: 1 },
-  input: { flex: 1, color: "#103b46", paddingHorizontal: 16, paddingVertical: 10, maxHeight: 120, fontSize: 16 }
-});
+  time: { color: dark ? night.ink : "#456663", fontSize: 10 },
+  error: { textAlign: "center", color: dark ? night.danger : "#ac3131", padding: 12 },
+  composer: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, marginVertical: 6, borderRadius: 24, backgroundColor: dark ? night.surface : "#fff", borderColor: dark ? night.border : "#b3ceca", borderWidth: 1 },
+  input: { flex: 1, color: dark ? night.ink : "#103b46", paddingHorizontal: 16, paddingVertical: 10, maxHeight: 120, fontSize: 16 }
+}));

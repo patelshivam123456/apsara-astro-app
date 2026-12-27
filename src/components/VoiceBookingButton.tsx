@@ -1,9 +1,10 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { useRef, useState } from "react";
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
-import { Button, IconButton, Text } from "react-native-paper";
+import { Button, IconButton, Text, useTheme } from "react-native-paper";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { colors, spacing } from "@/constants/theme";
@@ -26,6 +27,8 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
   textColor?: string;
   labelStyle?: React.ComponentProps<typeof Button>["labelStyle"];
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const { signedIn, personId, isAstrologer } = useVoiceIdentity();
   const queryClient = useQueryClient();
@@ -146,7 +149,7 @@ export function VoiceBookingButton({ astrologerId, name, image, appointment, car
             icon="phone"
             size={largeCallButton ? 20 : 13}
             style={largeCallButton ? styles.largeCallButton : styles.callButton}
-            iconColor={colors.amber}
+            iconColor={dark ? night.gold : colors.amber}
             accessibilityLabel={t("Start direct call")}
             loading={directCall.isPending}
             disabled={booking.isPending || directCall.isPending || !astrologerId}
@@ -185,6 +188,7 @@ function BookingSlotDialog({ onClose, onSubmit, submitting }: {
   onSubmit: (slot: VoiceBookingSlot) => Promise<void>;
   submitting: boolean;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [date, setDate] = useState(() => dateOnly(new Date()));
   const [start, setStart] = useState<Date>();
@@ -315,18 +319,18 @@ function BookingSlotDialog({ onClose, onSubmit, submitting }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   overlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg, backgroundColor: "rgba(0,0,0,0.45)" },
-  dialog: { width: "100%", maxWidth: 420, maxHeight: "100%", borderRadius: 20, backgroundColor: colors.surface },
+  dialog: { width: "100%", maxWidth: 420, maxHeight: "100%", borderRadius: 20, backgroundColor: dark ? night.surface : colors.surface },
   dialogHeader: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg },
-  dialogTitle: { flex: 1, color: colors.ink },
+  dialogTitle: { flex: 1, color: dark ? night.ink : colors.ink },
   form: { padding: spacing.lg, paddingTop: 0, gap: spacing.md },
-  formError: { color: colors.danger },
+  formError: { color: dark ? night.danger : colors.danger },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   bookingInRow: { flex: 1 },
-  largeCallButton: { width: 44, height: 44, margin: 0, borderRadius: 14, backgroundColor: "#FCEFC7" },
+  largeCallButton: { width: 44, height: 44, margin: 0, borderRadius: 14, backgroundColor: dark ? night.raised : "#FCEFC7" },
   callButton: { margin: 0, width: 24, height: 28 },
-  cardButton: { alignSelf: "stretch", borderRadius: 8, borderColor: "#e0c88b" },
+  cardButton: { alignSelf: "stretch", borderRadius: 8, borderColor: dark ? night.border : "#e0c88b" },
   cardButtonContent: { minHeight: 44 },
   cardButtonLabel: { fontSize: 12, lineHeight: 16, fontWeight: "700", marginHorizontal: 6 }
-});
+}));

@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, router } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { LoadingState } from "@/components/StateViews";
 import { colors, homePalette as palette, spacing } from "@/constants/theme";
@@ -33,6 +34,8 @@ export function WalletScreen() {
 }
 
 function WalletRecharge() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const balance = useWalletBalance();
   const user = useAuthStore((state) => state.user);
@@ -83,11 +86,11 @@ function WalletRecharge() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <LinearGradient colors={palette.background} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.page}>
         <View style={styles.header}>
           <Pressable style={styles.iconButton} accessibilityRole="button" accessibilityLabel={t("Back")} onPress={goBack}>
-            <MaterialCommunityIcons name="arrow-left" size={26} color={palette.ink} />
+            <MaterialCommunityIcons name="arrow-left" size={26} color={dark ? night.ink : palette.ink} />
           </Pressable>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
@@ -99,15 +102,15 @@ function WalletRecharge() {
             accessibilityLabel={`${t("Wallet Balance")} ${balanceLabel}. ${t("Add Cash")}`}
             onPress={() => amountInput.current?.focus()}
           >
-            <MaterialCommunityIcons name="wallet-outline" size={17} color={colors.amber} />
+            <MaterialCommunityIcons name="wallet-outline" size={17} color={dark ? night.gold : colors.amber} />
             <View>
               <Text style={styles.addCash}>{t("Add Cash")}</Text>
               <Text style={styles.balanceText} accessibilityLiveRegion="polite">{balanceLabel}</Text>
             </View>
-            <MaterialCommunityIcons name="plus-circle" size={20} color={palette.green} />
+            <MaterialCommunityIcons name="plus-circle" size={20} color={dark ? night.green : palette.green} />
           </Pressable>
           <Pressable style={[styles.iconButton, styles.support]} accessibilityRole="button" accessibilityLabel={t("Customer Care")} onPress={() => router.push("/customer-care")}>
-            <MaterialCommunityIcons name="chat-outline" size={22} color={palette.ink} />
+            <MaterialCommunityIcons name="chat-outline" size={22} color={dark ? night.ink : palette.ink} />
           </Pressable>
         </View>
         <ScrollView
@@ -149,7 +152,7 @@ function WalletRecharge() {
             ))}
           </View>
           <View style={styles.offer}>
-            <MaterialCommunityIcons name="percent-circle" size={22} color={palette.green} />
+            <MaterialCommunityIcons name="percent-circle" size={22} color={dark ? night.green : palette.green} />
             <Text style={styles.offerText}>{t("Get ₹100 Extra on ₹100 recharge!")}</Text>
           </View>
           <View style={styles.grid}>
@@ -185,7 +188,7 @@ function WalletRecharge() {
           <Button
             mode="contained"
             buttonColor="#F6E11C"
-            textColor={palette.ink}
+            textColor={dark ? night.ink : palette.ink}
             style={styles.proceed}
             contentStyle={styles.proceedContent}
             labelStyle={styles.proceedLabel}
@@ -201,38 +204,38 @@ function WalletRecharge() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.background[2] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[2] },
   page: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 600 },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 66 },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  support: { borderWidth: 1, borderColor: palette.cardBorder, borderRadius: 22, backgroundColor: colors.surface },
-  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "#E29C38" },
+  support: { borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, borderRadius: 22, backgroundColor: dark ? night.surface : colors.surface },
+  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: dark ? night.raised : "#E29C38" },
   avatarText: { color: "#FFF", fontSize: 17, fontWeight: "700" },
-  greeting: { flex: 1, color: palette.ink, fontSize: 17, fontWeight: "600" },
-  balance: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: 22, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: colors.surface },
-  addCash: { color: palette.ink, fontWeight: "600" },
-  balanceText: { color: colors.cocoa, fontSize: 12 },
+  greeting: { flex: 1, color: dark ? night.ink : palette.ink, fontSize: 17, fontWeight: "600" },
+  balance: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: 22, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.surface : colors.surface },
+  addCash: { color: dark ? night.ink : palette.ink, fontWeight: "600" },
+  balanceText: { color: dark ? night.muted : colors.cocoa, fontSize: 12 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.xl },
-  amountLabel: { color: palette.ink, fontSize: 18 },
-  amountRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: palette.muted, paddingVertical: spacing.md },
-  amountInput: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 26, color: palette.ink, paddingVertical: 0 },
-  increment: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.muted, backgroundColor: colors.surface },
-  incrementText: { color: palette.ink, fontSize: 15 },
-  offer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, borderRadius: 12, backgroundColor: "#FBF2DA" },
-  offerText: { flex: 1, color: palette.ink, fontSize: 15 },
+  amountLabel: { color: dark ? night.ink : palette.ink, fontSize: 18 },
+  amountRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: dark ? night.border : palette.muted, paddingVertical: spacing.md },
+  amountInput: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 26, color: dark ? night.ink : palette.ink, paddingVertical: 0 },
+  increment: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: dark ? night.border : palette.muted, backgroundColor: dark ? night.surface : colors.surface },
+  incrementText: { color: dark ? night.ink : palette.ink, fontSize: 15 },
+  offer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, borderRadius: 12, backgroundColor: dark ? night.surface : "#FBF2DA" },
+  offerText: { flex: 1, color: dark ? night.ink : palette.ink, fontSize: 15 },
   grid: { gap: spacing.lg, marginTop: spacing.xxl },
   presetRow: { flexDirection: "row", gap: spacing.sm },
-  preset: { flex: 1, minWidth: 0, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  selected: { borderColor: palette.cardBorder },
+  preset: { flex: 1, minWidth: 0, borderRadius: 14, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface },
+  selected: { borderColor: dark ? night.border : palette.cardBorder },
   presetMain: { minHeight: 62, alignItems: "center", justifyContent: "center", borderTopLeftRadius: 13, borderTopRightRadius: 13 },
-  selectedMain: { backgroundColor: palette.background[1] },
-  presetAmount: { color: palette.ink, fontSize: 19, fontWeight: "600" },
-  bonus: { textAlign: "center", color: palette.green, backgroundColor: "#E6F5EC", paddingVertical: spacing.xs, borderBottomLeftRadius: 13, borderBottomRightRadius: 13 },
+  selectedMain: { backgroundColor: dark ? night.background[0] : palette.background[1] },
+  presetAmount: { color: dark ? night.ink : palette.ink, fontSize: 19, fontWeight: "600" },
+  bonus: { textAlign: "center", color: dark ? night.green : palette.green, backgroundColor: dark ? night.positive : "#E6F5EC", paddingVertical: spacing.xs, borderBottomLeftRadius: 13, borderBottomRightRadius: 13 },
   popular: { position: "absolute", top: -10, alignSelf: "center", borderRadius: 10, overflow: "hidden", backgroundColor: "#C94D25", color: "#FFF", fontSize: 10, paddingHorizontal: 6, paddingVertical: 2 },
-  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: colors.surface },
+  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: dark ? night.surface : colors.surface },
   proceed: { borderRadius: 14 },
   proceedContent: { minHeight: 54 },
   proceedLabel: { fontSize: 18 },
-  error: { color: colors.danger },
-});
+  error: { color: dark ? night.danger : colors.danger },
+}));

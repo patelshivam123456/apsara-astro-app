@@ -1,3 +1,4 @@
+import { createAppStyles } from "@/hooks/useAppStyles";
 import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { useEffect, useState } from "react";
 import { Alert, AppState, StyleSheet, View } from "react-native";
@@ -21,6 +22,7 @@ export function VoiceAppointmentAlerts() {
 }
 
 function AppointmentAlert({ personId, isAstrologer }: { personId: string; isAstrologer: boolean }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const inCall = useVoiceCallStore(state => !!state.session);
   const pathname = usePathname();
@@ -168,7 +170,7 @@ function IncomingRingtone() {
   return null;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   name: { flex: 1 }
-});
+}));

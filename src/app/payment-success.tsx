@@ -1,13 +1,16 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { Screen } from "@/components/Screen";
 import { colors, spacing } from "@/constants/theme";
 import { useSubscriptionStore } from "@/store/subscription.store";
 
 export default function PaymentSuccessScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const payment = useSubscriptionStore((state) => state.lastPayment);
   const subscription = payment?.subscription;
   const homeRoute = "/astrologer";
@@ -16,7 +19,7 @@ export default function PaymentSuccessScreen() {
     <Screen>
       <View style={styles.header}>
         <Pressable style={styles.backButton} onPress={() => router.replace("/subscription-plan")}>
-          <MaterialCommunityIcons name="arrow-left" size={22} color={colors.ink} />
+          <MaterialCommunityIcons name="arrow-left" size={22} color={dark ? night.ink : colors.ink} />
         </Pressable>
         <Text style={styles.headerTitle}>Payment Success</Text>
         <View style={styles.headerSpacer} />
@@ -61,6 +64,7 @@ function formatPaise(paise: number) {
 }
 
 function PaymentBreakdown({ amount }: { amount: number }) {
+  const styles = useStyles();
   const basePaise = Math.round(amount * 100);
   const gstPaise = Math.round(basePaise * 18 / 100);
 
@@ -77,6 +81,7 @@ function PaymentBreakdown({ amount }: { amount: number }) {
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -93,7 +98,7 @@ function formatDate(value: string) {
   });
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   header: {
     width: "100%",
     maxWidth: 560,
@@ -109,12 +114,12 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     alignItems: "center",
     justifyContent: "center"
   },
-  headerTitle: { flex: 1, color: colors.ink, textAlign: "center", fontSize: 18, lineHeight: 23, fontWeight: "900" },
+  headerTitle: { flex: 1, color: dark ? night.ink : colors.ink, textAlign: "center", fontSize: 18, lineHeight: 23, fontWeight: "900" },
   headerSpacer: { width: 40 },
   card: {
     width: "100%",
@@ -122,8 +127,8 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     padding: spacing.xl,
     gap: spacing.md,
     alignItems: "center"
@@ -136,22 +141,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  title: { color: colors.ink, textAlign: "center", fontWeight: "900" },
-  subtitle: { color: colors.cocoa, textAlign: "center", fontSize: 16, lineHeight: 22, fontWeight: "800" },
-  muted: { color: colors.cocoa, textAlign: "center", lineHeight: 20 },
+  title: { color: dark ? night.ink : colors.ink, textAlign: "center", fontWeight: "900" },
+  subtitle: { color: dark ? night.muted : colors.cocoa, textAlign: "center", fontSize: 16, lineHeight: 22, fontWeight: "800" },
+  muted: { color: dark ? night.muted : colors.cocoa, textAlign: "center", lineHeight: 20 },
   summary: {
     alignSelf: "stretch",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e8dff7",
-    backgroundColor: "#fbf8ff",
+    borderColor: dark ? night.border : "#e8dff7",
+    backgroundColor: dark ? night.surface : "#fbf8ff",
     padding: spacing.md,
     gap: spacing.sm
   },
-  breakdown: { borderTopWidth: 1, borderColor: "#e8dff7", paddingTop: spacing.md, marginTop: spacing.xs, gap: spacing.sm },
-  totalRow: { backgroundColor: "#eaf7f3", borderRadius: 8, padding: spacing.sm, flexWrap: "wrap" },
-  total: { color: "#103b46", fontSize: 16, fontWeight: "800" },
+  breakdown: { borderTopWidth: 1, borderColor: dark ? night.border : "#e8dff7", paddingTop: spacing.md, marginTop: spacing.xs, gap: spacing.sm },
+  totalRow: { backgroundColor: dark ? night.positive : "#eaf7f3", borderRadius: 8, padding: spacing.sm, flexWrap: "wrap" },
+  total: { color: dark ? night.ink : "#103b46", fontSize: 16, fontWeight: "800" },
   row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md },
-  label: { flex: 1, color: colors.cocoa },
-  value: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "right" }
-});
+  label: { flex: 1, color: dark ? night.muted : colors.cocoa },
+  value: { flex: 1, color: dark ? night.ink : colors.ink, fontWeight: "800", textAlign: "right" }
+}));

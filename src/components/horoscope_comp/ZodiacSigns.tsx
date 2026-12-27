@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useRef, useState } from "react";
 import { Image, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
@@ -10,6 +11,7 @@ export const rashiNames = ["Mesh", "Vrishabh", "Mithun", "Kark", "Singh", "Kanya
 export const signDates = ["Mar 21 – Apr 19", "Apr 20 – May 20", "May 21 – Jun 20", "Jun 21 – Jul 22", "Jul 23 – Aug 22", "Aug 23 – Sep 22", "Sep 23 – Oct 22", "Oct 23 – Nov 21", "Nov 22 – Dec 21", "Dec 22 – Jan 19", "Jan 20 – Feb 18", "Feb 19 – Mar 20"];
 
 export function ZodiacPortrait({ index, size }: { index: number; size: number }) {
+  const styles = useStyles();
   return (
     <View style={[styles.portrait, { width: size + 4, height: size + 4, borderRadius: (size + 4) / 2 }]}>
       <Image
@@ -25,6 +27,7 @@ const tileWidth = 86;
 const gap = 8;
 
 export function ZodiacSigns({ selectedIndex, onSelect }: { selectedIndex: number; onSelect: (index: number) => void }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const rail = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -63,12 +66,12 @@ export function ZodiacSigns({ selectedIndex, onSelect }: { selectedIndex: number
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   rail: { marginHorizontal: -16 },
   signs: { gap, paddingHorizontal: 16 },
-  signTile: { width: tileWidth, minHeight: 94, alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 14, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card },
-  signSelected: { backgroundColor: "#FFE4A3", borderColor: "#E87900" },
-  portrait: { overflow: "hidden", borderWidth: 2, borderColor: "#F1D886", backgroundColor: "#FFE4A3" },
-  signName: { color: palette.ink, fontSize: 12, fontWeight: "600" },
-  rashi: { color: palette.muted, fontSize: 11, fontWeight: "400" },
-});
+  signTile: { width: tileWidth, minHeight: 94, alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 14, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.raised : palette.card },
+  signSelected: { backgroundColor: dark ? night.raised : "#FFE4A3", borderColor: dark ? night.border : "#E87900" },
+  portrait: { overflow: "hidden", borderWidth: 2, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.raised : "#FFE4A3" },
+  signName: { color: dark ? night.ink : palette.ink, fontSize: 12, fontWeight: "600" },
+  rashi: { color: dark ? night.muted : palette.muted, fontSize: 11, fontWeight: "400" },
+}));

@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useRef, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -28,6 +29,7 @@ const otherSectionColumns: Record<string, string[]> = {
 };
 
 export function MatchMakingPdfResultScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const result = useMatchMakingStore((state) => state.result);
   const request = useMatchMakingStore((state) => state.request);
@@ -158,6 +160,7 @@ export function MatchMakingPdfResultScreen() {
 }
 
 function MatchSummary({ request }: { request: NonNullable<ReturnType<typeof useMatchMakingStore.getState>["request"]> }) {
+  const styles = useStyles();
   return (
     <View style={styles.summaryCard}>
       <PersonSummary
@@ -194,6 +197,7 @@ function PersonSummary({
   time: string;
   title: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.personSummary}>
       <Text style={styles.personKicker}>{title}</Text>
@@ -209,6 +213,7 @@ function formatMatchLine(request: NonNullable<ReturnType<typeof useMatchMakingSt
 }
 
 function OthersSectionContent({ title, value }: { title: string; value: unknown }) {
+  const styles = useStyles();
   const sectionType = normalizeSectionKey(title);
 
   if (sectionType.includes("basicastrodetails") || sectionType.includes("manglikdosha")) {
@@ -262,6 +267,7 @@ function VimshottariDashaContent({ value }: { value: unknown }) {
 }
 
 function PersonPairDashaTabs({ first, second }: { first: Record<string, unknown>; second: Record<string, unknown> }) {
+  const styles = useStyles();
   const [activePerson, setActivePerson] = useState<"p1" | "p2">("p1");
   const value = activePerson === "p1" ? first : second;
   const table = buildVimshottariTable(value);
@@ -282,6 +288,7 @@ function PersonPairDashaTabs({ first, second }: { first: Record<string, unknown>
 }
 
 function PersonPairTabs({ first, second }: { first: Record<string, unknown>; second: Record<string, unknown> }) {
+  const styles = useStyles();
   const [activePerson, setActivePerson] = useState<"p1" | "p2">("p1");
   const value = activePerson === "p1" ? first : second;
 
@@ -301,6 +308,7 @@ function PersonPairTabs({ first, second }: { first: Record<string, unknown>; sec
 }
 
 function PersonDetailCard({ title, value }: { title: string; value: Record<string, unknown> }) {
+  const styles = useStyles();
   const rows = Object.entries(value)
     .filter(([key, item]) => !isImageEntry(key, item));
 
@@ -367,6 +375,7 @@ function buildPlanetTables(value: unknown, columns: string[]) {
 }
 
 function ReportValue({ label, value }: { label?: string; value: unknown }) {
+  const styles = useStyles();
   const images = collectImages(value, label);
   const table = buildSingleSectionTable(value, label);
 
@@ -384,6 +393,7 @@ function ReportValue({ label, value }: { label?: string; value: unknown }) {
 }
 
 function HoroscopeChartSection({ title, value }: { title: string; value: unknown }) {
+  const styles = useStyles();
   const charts = collectPersonCharts(value);
 
   if (!charts.length) return <ReportValue label={title} value={value} />;
@@ -472,6 +482,7 @@ function personLabelFromKey(key: string) {
 }
 
 function SingleDataTable({ columns, rows }: { columns: string[]; rows: TableCell[][] }) {
+  const styles = useStyles();
   const widths = columns.map((column, index) => getMatchColumnWidth(column, rows.map((row) => cellText(row[index]))));
 
   return (
@@ -495,6 +506,7 @@ function SingleDataTable({ columns, rows }: { columns: string[]; rows: TableCell
 }
 
 function TableCellView({ value, width }: { value: TableCell | undefined; width: number }) {
+  const styles = useStyles();
   if (isImageCell(value)) {
     return (
       <View style={[styles.gridCell, styles.imageNameCell, { width }]}>
@@ -914,6 +926,7 @@ function isImageEntry(key: string, value: unknown) {
 }
 
 function RemoteImage({ compact = false, value }: { compact?: boolean; value: string }) {
+  const styles = useStyles();
   const [uri, setUri] = useState(() => normalizeImageUri(value));
 
   useEffect(() => {
@@ -1084,60 +1097,60 @@ function formatKey(value: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fbfbef" },
-  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : "#fbfbef" },
+  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: dark ? night.surface : colors.surface, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "center" },
+  headerTitle: { flex: 1, color: dark ? night.ink : colors.ink, fontWeight: "800", textAlign: "center" },
   content: { alignSelf: "center", width: "100%", maxWidth: 1160, paddingBottom: spacing.xxl, gap: spacing.lg },
   hero: { alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.xs },
-  title: { color: colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
-  subtitle: { color: colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  summaryCard: { marginHorizontal: spacing.lg, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
-  personSummary: { flex: 1, minWidth: 0, borderRadius: 8, backgroundColor: "#fffaf0", padding: spacing.md, gap: 3 },
-  personKicker: { color: colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "900" },
-  personName: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
-  personMeta: { color: "#8a5d00", fontSize: 11, lineHeight: 15, fontWeight: "800" },
-  personPlace: { color: colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "600" },
-  matchBadge: { width: 52, borderRadius: 8, backgroundColor: "#ffd45d", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  matchBadgeText: { color: "#5f3b00", fontSize: 10, lineHeight: 13, fontWeight: "900", textAlign: "center" },
-  tabs: { minHeight: 58, paddingHorizontal: spacing.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, alignItems: "center", gap: spacing.md },
+  title: { color: dark ? night.gold : colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
+  subtitle: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
+  summaryCard: { marginHorizontal: spacing.lg, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.md, flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
+  personSummary: { flex: 1, minWidth: 0, borderRadius: 8, backgroundColor: dark ? night.surface : "#fffaf0", padding: spacing.md, gap: 3 },
+  personKicker: { color: dark ? night.muted : colors.cocoa, fontSize: 10, lineHeight: 13, fontWeight: "900" },
+  personName: { color: dark ? night.ink : colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
+  personMeta: { color: dark ? night.gold : "#8a5d00", fontSize: 11, lineHeight: 15, fontWeight: "800" },
+  personPlace: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "600" },
+  matchBadge: { width: 52, borderRadius: 8, backgroundColor: dark ? night.raised : "#ffd45d", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  matchBadgeText: { color: dark ? night.ink : "#5f3b00", fontSize: 10, lineHeight: 13, fontWeight: "900", textAlign: "center" },
+  tabs: { minHeight: 58, paddingHorizontal: spacing.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : colors.border, alignItems: "center", gap: spacing.md },
   tab: { minWidth: 150, minHeight: 38, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  tabActive: { borderWidth: 1, borderColor: colors.lime, backgroundColor: "#ffffb8" },
-  tabText: { color: colors.cocoa, fontWeight: "800" },
-  tabTextActive: { color: colors.ink },
-  sectionTabs: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: "#fffdf4" },
-  sectionTab: { minHeight: 34, borderRadius: 10, backgroundColor: "#fff", paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
-  sectionTabActive: { backgroundColor: "#ff7f2a" },
-  sectionTabText: { color: "#6b5a28", fontSize: 12, lineHeight: 16, fontWeight: "900", letterSpacing: 0.5 },
+  tabActive: { borderWidth: 1, borderColor: dark ? night.border : colors.lime, backgroundColor: dark ? night.surface : "#ffffb8" },
+  tabText: { color: dark ? night.muted : colors.cocoa, fontWeight: "800" },
+  tabTextActive: { color: dark ? night.ink : colors.ink },
+  sectionTabs: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: dark ? night.surface : "#fffdf4" },
+  sectionTab: { minHeight: 34, borderRadius: 10, backgroundColor: dark ? night.surface : "#fff", paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  sectionTabActive: { backgroundColor: dark ? night.raised : "#ff7f2a" },
+  sectionTabText: { color: dark ? night.ink : "#6b5a28", fontSize: 12, lineHeight: 16, fontWeight: "900", letterSpacing: 0.5 },
   sectionTabTextActive: { color: "#fff" },
-  personTabs: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fffaf0", padding: 3, flexDirection: "row", gap: 3 },
+  personTabs: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fffaf0", padding: 3, flexDirection: "row", gap: 3 },
   personTab: { flex: 1, minHeight: 38, borderRadius: 6, alignItems: "center", justifyContent: "center" },
-  personTabActive: { backgroundColor: "#ffd45d" },
-  personTabText: { color: colors.cocoa, fontWeight: "800" },
-  personTabTextActive: { color: colors.ink },
-  card: { marginHorizontal: spacing.lg, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md },
-  cardTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
+  personTabActive: { backgroundColor: dark ? night.raised : "#ffd45d" },
+  personTabText: { color: dark ? night.muted : colors.cocoa, fontWeight: "800" },
+  personTabTextActive: { color: dark ? night.ink : colors.ink },
+  card: { marginHorizontal: spacing.lg, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.lg, gap: spacing.md },
+  cardTitle: { color: dark ? night.ink : colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
   valueGroup: { gap: spacing.sm },
-  personDetailCard: { flex: 1, minWidth: 290, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", padding: spacing.md, gap: spacing.md },
-  detailTile: { minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", padding: spacing.md, justifyContent: "center", gap: spacing.xs },
-  detailLabel: { color: "#8a6b00", fontSize: 10, lineHeight: 13, fontWeight: "900", letterSpacing: 0.9, textTransform: "uppercase" },
-  detailValue: { color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800" },
+  personDetailCard: { flex: 1, minWidth: 290, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fff", padding: spacing.md, gap: spacing.md },
+  detailTile: { minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fff", padding: spacing.md, justifyContent: "center", gap: spacing.xs },
+  detailLabel: { color: dark ? night.gold : "#8a6b00", fontSize: 10, lineHeight: 13, fontWeight: "900", letterSpacing: 0.9, textTransform: "uppercase" },
+  detailValue: { color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800" },
   planetGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  planetMiniCard: { flex: 1, minWidth: 310, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", padding: spacing.md, gap: spacing.sm },
-  planetBadge: { alignSelf: "flex-start", borderRadius: 12, backgroundColor: "#ff7f2a", color: "#fff", fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: spacing.md, paddingVertical: 5, textTransform: "uppercase" },
+  planetMiniCard: { flex: 1, minWidth: 310, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fff", padding: spacing.md, gap: spacing.sm },
+  planetBadge: { alignSelf: "flex-start", borderRadius: 12, backgroundColor: dark ? night.raised : "#ff7f2a", color: "#fff", fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.8, paddingHorizontal: spacing.md, paddingVertical: 5, textTransform: "uppercase" },
   chartBlock: { gap: spacing.sm },
   imageBlock: { gap: spacing.sm },
-  valueLabel: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "900" },
-  muted: { color: colors.cocoa },
-  errorText: { color: colors.danger, fontWeight: "700" },
-  gridTable: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
-  gridRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
-  gridHeadCell: { width: 132, backgroundColor: "#354f82", borderRightWidth: 1, borderRightColor: colors.border, color: "#fff", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlign: "center", textAlignVertical: "center", padding: spacing.sm },
-  gridCell: { width: 132, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "700", padding: spacing.sm },
+  valueLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "900" },
+  muted: { color: dark ? night.muted : colors.cocoa },
+  errorText: { color: dark ? night.danger : colors.danger, fontWeight: "700" },
+  gridTable: { borderWidth: 1, borderColor: dark ? night.border : colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: dark ? night.surface : "#fff" },
+  gridRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border },
+  gridHeadCell: { width: 132, backgroundColor: "#354f82", borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: "#fff", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlign: "center", textAlignVertical: "center", padding: spacing.sm },
+  gridCell: { width: 132, borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "700", padding: spacing.sm },
   imageNameCell: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   inlineIcon: { width: 24, height: 24 },
-  gridCellText: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "700" },
-  reportImage: { width: "100%", height: 320, borderRadius: 8, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  gridCellText: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "700" },
+  reportImage: { width: "100%", height: 320, borderRadius: 8, backgroundColor: dark ? night.surface : "#fff", borderWidth: 1, borderColor: dark ? night.border : colors.border },
   compactImage: { height: 170 }
-});
+}));

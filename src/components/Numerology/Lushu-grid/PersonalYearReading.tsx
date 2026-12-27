@@ -1,15 +1,18 @@
+import { night } from "@/hooks/useAppStyles";
 import { View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 
 import { useTranslation } from "@/context/LanguageContext";
 import type { PersonalYearResponse } from "@/services/numerology.service";
 
 import { personalYearNotes } from "./constants";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function PersonalYearReading({ reading }: { reading: PersonalYearResponse | null }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
 
   const value = reading?.personalYear;
@@ -30,7 +33,7 @@ export function PersonalYearReading({ reading }: { reading: PersonalYearResponse
     <View style={styles.readingBox}>
       <View style={styles.readingHeader}>
         <View style={styles.readingHeading}>
-          <MaterialCommunityIcons name="star-four-points" size={20} color="#f5d68c" />
+          <MaterialCommunityIcons name="star-four-points" size={20} color={dark ? night.ink : "#f5d68c"} />
           <Text accessibilityRole="header" style={styles.readingTitle}>{t("Personal Year reading")}</Text>
         </View>
         {reading && (

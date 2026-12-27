@@ -3,10 +3,11 @@ import { Text } from "react-native-paper";
 
 import { useTranslation } from "@/context/LanguageContext";
 
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function SectionLabel({ title }: { title: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionLabel}>
       <Text style={styles.sectionLabelText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.68}>
@@ -17,6 +18,7 @@ export function SectionLabel({ title }: { title: string }) {
 }
 
 export function GridIntro({ description, title }: { description?: string; title: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.gridIntro}>
       <View style={styles.gridIntroTitleWrap}>
@@ -34,6 +36,7 @@ export function GridIntro({ description, title }: { description?: string; title:
 }
 
 export function NumberCard({ label, value, note }: { label: string; value?: string | number; note?: string }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={styles.numberCard}>
@@ -51,6 +54,7 @@ type SummaryItem = {
 };
 
 export function NumberSummaryGrid({ rows }: { rows: SummaryItem[][] }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={styles.numberSummaryBox}>

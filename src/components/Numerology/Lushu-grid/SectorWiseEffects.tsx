@@ -6,10 +6,11 @@ import { useTranslation } from "@/context/LanguageContext";
 import { SectorWiseEffectsResponse } from "@/services/numerology.service";
 
 import { sectorEffectTabs } from "./constants";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function SectorWiseEffects({ effects }: { effects: SectorWiseEffectsResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
 
   return (

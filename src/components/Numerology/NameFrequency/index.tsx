@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -38,6 +39,7 @@ const EMPTY_NUMBER_FREQUENCY: NonNullable<ChaldeanNameLetterAnalysisChartRespons
 const FREQUENCY_LABELS = ["Once", "Twice", "Thrice", "Four", "Five", "Six", "Seven", "Eight", "Ninth"];
 
 export function NameFrequencyScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -191,6 +193,7 @@ export function NameFrequencyScreen() {
 }
 
 function NameChartTable({ data, relationships }: { data: NameFrequencyNameChartResponse | null; relationships: NumberRelationshipItem[] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = useMemo(
     () => [
@@ -230,6 +233,7 @@ function NameChartTable({ data, relationships }: { data: NameFrequencyNameChartR
 }
 
 function NameSummary({ dob, fullName }: { dob?: string; fullName?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.infoTable}>
@@ -240,6 +244,7 @@ function NameSummary({ dob, fullName }: { dob?: string; fullName?: string }) {
 }
 
 function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.infoRow, last && styles.lastRow]}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -249,6 +254,7 @@ function InfoRow({ label, value, last = false }: { label: string; value: string;
 }
 
 function SummaryGrid({ rows }: { rows: { label: string; value?: string | number; note?: string }[][] }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={styles.summaryTable}>
@@ -274,6 +280,7 @@ function SummaryGrid({ rows }: { rows: { label: string; value?: string | number;
 }
 
 function PairEventsTable({ data }: { data: ChaldeanNamePairEventsResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = data?.events?.length ? data.events : [];
   const columnFlexes = [0.7, 0.72, 1.22, 1.22, 1.5];
@@ -309,6 +316,7 @@ function PairEventsTable({ data }: { data: ChaldeanNamePairEventsResponse | null
 }
 
 function NumberFrequencyTable({ data }: { data: ChaldeanNameLetterAnalysisChartResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = data?.numberFrequency?.length ? data.numberFrequency : EMPTY_NUMBER_FREQUENCY;
   const frequencyRows = useMemo(() => buildNumberFrequencyRows(rows), [rows]);
@@ -334,6 +342,7 @@ function NumberFrequencyTable({ data }: { data: ChaldeanNameLetterAnalysisChartR
 }
 
 function NameFrequencyPredictionCards({ data, name }: { data: ChaldeanNameLetterAnalysisChartResponse | null; name: string }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = useMemo(() => getNameFrequencyPredictionItems(data), [data]);
   if (!rows.length) return null;
@@ -372,6 +381,7 @@ function NameFrequencyPredictionCards({ data, name }: { data: ChaldeanNameLetter
 }
 
 function RunningAgeAlphabetTable({ rows }: { rows: PythagoreanRunningAgeAlphabetItem[] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const tableRows = rows.length ? rows : [{ letter: "-", periodInYear: undefined, fromYear: undefined, toYear: undefined }];
 
@@ -397,6 +407,7 @@ function RunningAgeAlphabetTable({ rows }: { rows: PythagoreanRunningAgeAlphabet
 }
 
 function NameLettersTable({ data }: { data: ChaldeanNameLetterAnalysisChartResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = data?.nameLetters?.length ? data.nameLetters : EMPTY_NAME_LETTERS;
   const columns = useMemo(() => buildNameLetterChartColumns(rows), [rows]);
@@ -792,6 +803,7 @@ export function buildNameFrequencyExportSections({
 }
 
 function LetterAnalysisRow({ label, values, header = false, last = false }: { label: string; values: (string | number)[]; header?: boolean; last?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.letterAnalysisRow, last && styles.lastRow]}>
       <Text style={[styles.letterAnalysisLabel, header && styles.letterAnalysisLabelHeader]}>{label}</Text>
@@ -821,6 +833,7 @@ function TableRow({
   header?: boolean;
   noWrapLastColumn?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.tableRow}>
       {cells.map((cell, index) => {
@@ -847,6 +860,7 @@ function TableRow({
 }
 
 function EmptyTableRow({ label }: { label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.tableRow}>
       <Text style={[styles.tableCell, styles.emptyCell, styles.lastCell]}>{label}</Text>
@@ -855,6 +869,7 @@ function EmptyTableRow({ label }: { label: string }) {
 }
 
 function NameChartRow({ cells, header = false, relation }: { cells: string[]; header?: boolean; relation?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.nameChartRow}>
       {cells.map((cell, index) => (
@@ -934,74 +949,74 @@ function txRelation(value: string, tx: (text: string) => string) {
   return value === "-" ? value : tx(value);
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f8f7f2" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : "#f8f7f2" },
   header: {
     minHeight: 58,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     gap: spacing.sm
   },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: "700", fontSize: 12, lineHeight: 19, textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontWeight: "700", fontSize: 12, lineHeight: 19, textAlign: "center" },
   scroll: { flex: 1 },
-  content: { alignSelf: "center", width: "100%", maxWidth: 420, minHeight: "100%", backgroundColor: "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
-  infoTable: { borderWidth: 1, borderColor: "#d6d6d6", borderRadius: 6, backgroundColor: "#fff", overflow: "hidden" },
-  infoRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#d6d6d6" },
+  content: { alignSelf: "center", width: "100%", maxWidth: 420, minHeight: "100%", backgroundColor: dark ? night.surface : "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
+  infoTable: { borderWidth: 1, borderColor: dark ? night.border : "#d6d6d6", borderRadius: 6, backgroundColor: dark ? night.surface : "#fff", overflow: "hidden" },
+  infoRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6" },
   lastRow: { borderBottomWidth: 0 },
-  infoLabel: { flex: 1, borderRightWidth: 1, borderRightColor: "#d6d6d6", color: "#000", fontSize: 13, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 5 },
-  infoValue: { flex: 1.35, color: "#000", fontSize: 13, lineHeight: 16, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 5 },
+  infoLabel: { flex: 1, borderRightWidth: 1, borderRightColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 5 },
+  infoValue: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 16, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 5 },
   summaryTable: { gap: spacing.md },
   summaryRow: { minHeight: 68, flexDirection: "row", gap: spacing.md },
-  summaryCell: { flex: 1, minWidth: 0, minHeight: 68, borderWidth: 2, borderColor: "#5ee56a", borderRadius: 10, backgroundColor: "#fffdf8", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  cellRightBorder: { borderRightWidth: 1, borderRightColor: "#d6d6d6" },
-  summaryLabel: { color: "#707070", fontSize: 12, lineHeight: 15, fontWeight: "800", textAlign: "center" },
-  summaryValue: { color: "#008b20", fontSize: 24, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 2 },
-  summaryNote: { color: "#676767", fontSize: 8, lineHeight: 10, fontWeight: "700", textAlign: "center", marginTop: 1 },
-  tablePanel: { borderWidth: 1, borderColor: "#d6d6d6", borderRadius: 6, backgroundColor: "#fff", overflow: "hidden" },
-  tableTitle: { borderBottomWidth: 1, borderBottomColor: "#d6d6d6", color: "#000", fontSize: 16, lineHeight: 20, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingVertical: 9 },
-  numberFrequencyTitle: { color: "black", fontSize: 16, lineHeight: 24, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingTop: 9, paddingBottom: 9 },
-  letterAnalysisTitle: { color: "black", fontSize: 16, lineHeight: 25, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingTop: 8, paddingBottom: 9,borderBottomWidth: 1, borderBottomColor: "#d6d6d6" },
+  summaryCell: { flex: 1, minWidth: 0, minHeight: 68, borderWidth: 2, borderColor: dark ? night.border : "#5ee56a", borderRadius: 10, backgroundColor: dark ? night.surface : "#fffdf8", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  cellRightBorder: { borderRightWidth: 1, borderRightColor: dark ? night.border : "#d6d6d6" },
+  summaryLabel: { color: dark ? night.ink : "#707070", fontSize: 12, lineHeight: 15, fontWeight: "800", textAlign: "center" },
+  summaryValue: { color: dark ? night.ink : "#008b20", fontSize: 24, lineHeight: 29, fontWeight: "900", textAlign: "center", marginTop: 2 },
+  summaryNote: { color: dark ? night.ink : "#676767", fontSize: 8, lineHeight: 10, fontWeight: "700", textAlign: "center", marginTop: 1 },
+  tablePanel: { borderWidth: 1, borderColor: dark ? night.border : "#d6d6d6", borderRadius: 6, backgroundColor: dark ? night.surface : "#fff", overflow: "hidden" },
+  tableTitle: { borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 16, lineHeight: 20, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingVertical: 9 },
+  numberFrequencyTitle: { color: dark ? night.ink : "black", fontSize: 16, lineHeight: 24, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingTop: 9, paddingBottom: 9 },
+  letterAnalysisTitle: { color: dark ? night.ink : "black", fontSize: 16, lineHeight: 25, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingTop: 8, paddingBottom: 9,borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6" },
   wideTable: { width: "100%" },
   compactTable: { width: "100%" },
   tableRow: { minHeight: 37, flexDirection: "row" },
-  tableCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 14, lineHeight: 18, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
+  tableCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 18, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
   tableHeadCell: { backgroundColor: "#354f82",color:"white", fontSize: 14, lineHeight: 18, fontWeight: "900" },
   nameChartTable: { width: "100%" },
   nameChartRow: { minHeight: 43, flexDirection: "row" },
-  nameChartCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 14, lineHeight: 18, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
+  nameChartCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 18, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
   nameChartParticularCell: { flex: 1.45 },
   nameChartNumberCell: { flex: 0.95 },
-  enemyRelationCell: { color: "#d71920" },
+  enemyRelationCell: { color: dark ? night.danger : "#d71920" },
   lastCell: { borderRightWidth: 0 },
-  emptyCell: { flex: 1, color: "#777" },
+  emptyCell: { flex: 1, color: dark ? night.muted : "#777" },
   letterAnalysisTable: { alignSelf: "flex-start" },
-  letterAnalysisRow: { minHeight: 32, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#8c8c8c" },
-  letterAnalysisLabel: { width: 130, borderRightWidth: 1, borderRightColor: "#8c8c8c", backgroundColor: "#354f82", color: "#fff", fontSize: 13, lineHeight: 17, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  letterAnalysisRow: { minHeight: 32, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#8c8c8c" },
+  letterAnalysisLabel: { width: 130, borderRightWidth: 1, borderRightColor: dark ? night.border : "#8c8c8c", backgroundColor: "#354f82", color: "#fff", fontSize: 13, lineHeight: 17, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
   letterAnalysisLabelHeader: { fontWeight: "800" },
-  letterAnalysisCell: { width: 46, borderRightWidth: 1, borderRightColor: "#8c8c8c", color: "#000", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  letterAnalysisCell: { width: 46, borderRightWidth: 1, borderRightColor: dark ? night.border : "#8c8c8c", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
   letterAnalysisHeadCell: { fontWeight: "900" },
   runningAgePanel: {
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: dark ? night.border : "#d6d6d6",
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden"
   },
-  runningAgeTitle: { borderBottomWidth: 1, borderBottomColor: "#d6d6d6", color: "#000", fontSize: 16, lineHeight: 22, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingVertical: 8 },
+  runningAgeTitle: { borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 16, lineHeight: 22, fontWeight: "800", textAlign: "center", paddingHorizontal: 12, paddingVertical: 8 },
   runningAgeHeaderRow: { minHeight: 41, flexDirection: "row", backgroundColor: "#354f82" },
   runningAgeRow: { minHeight: 38, flexDirection: "row" },
-  runningAgeHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#fff", fontSize: 16, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
-  runningAgeCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 16, lineHeight: 19, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
-  nameNumberAnalysisHeading: { backgroundColor: "#ffc6d9", color: "#000", fontSize: 16, lineHeight: 20, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 9, marginBottom: spacing.sm },
-  predictionCard: { borderWidth: 1, borderColor: "#8f8f78", borderRadius: 3, backgroundColor: "#fffff8", overflow: "hidden" },
-  predictionRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#8f8f78" },
+  runningAgeHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: "#fff", fontSize: 16, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  runningAgeCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 16, lineHeight: 19, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
+  nameNumberAnalysisHeading: { backgroundColor: dark ? night.negative : "#ffc6d9", color: dark ? night.ink : "#000", fontSize: 16, lineHeight: 20, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 9, marginBottom: spacing.sm },
+  predictionCard: { borderWidth: 1, borderColor: dark ? night.border : "#8f8f78", borderRadius: 3, backgroundColor: dark ? night.surface : "#fffff8", overflow: "hidden" },
+  predictionRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#8f8f78" },
   predictionBodyRow: { minHeight: 58, flexDirection: "row" },
-  predictionLabel: { flex: 1, borderRightWidth: 1, borderRightColor: "#8f8f78", color: "#000", fontSize: 11, lineHeight: 14, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
-  predictionValue: { flex: 1.35, color: "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
-  predictionBody: { flex: 1.35, color: "#000", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left", textAlignVertical: "top", paddingHorizontal: 5, paddingVertical: 6 },
-  validation: { color: colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
-});
+  predictionLabel: { flex: 1, borderRightWidth: 1, borderRightColor: dark ? night.border : "#8f8f78", color: dark ? night.ink : "#000", fontSize: 11, lineHeight: 14, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  predictionValue: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  predictionBody: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left", textAlignVertical: "top", paddingHorizontal: 5, paddingVertical: 6 },
+  validation: { color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
+}));

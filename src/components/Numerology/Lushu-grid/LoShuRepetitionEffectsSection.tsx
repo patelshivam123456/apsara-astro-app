@@ -1,15 +1,18 @@
+import { night } from "@/hooks/useAppStyles";
 import { View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 
 import { useTranslation } from "@/context/LanguageContext";
 import { LoShuRepetitionEffectItem } from "@/services/numerology.service";
 
 import { defaultGridCells } from "./constants";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepetitionEffectItem[] }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const sortedEffects = [...effects].sort((first, second) => Number(first.loShuNumber || 0) - Number(second.loShuNumber || 0));
   const generalNote = sortedEffects.find((item) => item.generalNote?.trim())?.generalNote;
@@ -29,10 +32,10 @@ export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepet
         {sortedEffects.map((effect) => (
           <View key={`${effect.loShuNumber}-${effect.id || effect.repetitionCount}`} style={styles.repetitionCard}>
             <View style={styles.repetitionIcon}>
-              <MaterialCommunityIcons name={getRepetitionIcon(effect.repetitionCount)} size={30} color="#1255c8" />
+              <MaterialCommunityIcons name={getRepetitionIcon(effect.repetitionCount)} size={30} color={dark ? night.green : "#1255c8"} />
             </View>
             <View style={styles.repetitionCopy}>
-              <Text style={[styles.repetitionCardTitle, getRepetitionTitleStyle(effect.repetitionCount)]}>
+              <Text style={[styles.repetitionCardTitle, getRepetitionTitleStyle(styles, effect.repetitionCount)]}>
                 {effect.title || "-"}
               </Text>
               <Text style={styles.repetitionCardText}>{effect.meaning || t("No data available.")}</Text>
@@ -42,7 +45,7 @@ export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepet
       </View>
       {generalNote ? (
         <View style={styles.repetitionNoteRow}>
-          <MaterialCommunityIcons name="information-outline" size={20} color="#07225f" />
+          <MaterialCommunityIcons name="information-outline" size={20} color={dark ? night.green : "#07225f"} />
           <Text style={styles.repetitionNote}>{generalNote}</Text>
         </View>
       ) : null}
@@ -51,6 +54,7 @@ export function LoShuRepetitionEffectsSection({ effects }: { effects: LoShuRepet
 }
 
 function RepetitionGrid({ effects }: { effects: LoShuRepetitionEffectItem[] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const cells = Array.from({ length: 9 }, (_, index) => {
     const row = Math.floor(index / 3) + 1;
@@ -105,7 +109,7 @@ function getRepetitionIcon(count?: number): keyof typeof MaterialCommunityIcons.
   return "account-group-outline";
 }
 
-function getRepetitionTitleStyle(count?: number) {
+function getRepetitionTitleStyle(styles: ReturnType<typeof useStyles>, count?: number) {
   if (!count) return styles.repetitionTitleMissing;
   if (count === 1) return styles.repetitionTitleOnce;
   if (count === 2) return styles.repetitionTitleTwice;

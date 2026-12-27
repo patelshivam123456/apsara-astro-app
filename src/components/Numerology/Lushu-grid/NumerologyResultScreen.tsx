@@ -39,7 +39,7 @@ import { MatrixTable } from "./MatrixTable";
 import { PersonalYearReading } from "./PersonalYearReading";
 import { RelationTable } from "./RelationTable";
 import { SectorWiseEffects } from "./SectorWiseEffects";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useNumerologyReport } from "./useNumerologyReport";
 import {
   findRelationship,
@@ -51,6 +51,7 @@ import {
 } from "./utils";
 
 export function NumerologyResultScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -210,6 +211,7 @@ type LoShuArrowPredictionRow = {
 };
 
 function LoShuArrowPredictions({ data }: { data: ReturnType<typeof useNumerologyReport>["loShu"] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = useMemo(() => getLoShuArrowPredictionRows(data?.loShuArrowPredictions), [data?.loShuArrowPredictions]);
   if (!rows.length) return null;
@@ -237,6 +239,7 @@ function LoShuArrowPredictions({ data }: { data: ReturnType<typeof useNumerology
 }
 
 function LoShuArrowPredictionBullets({ prediction }: { prediction: string }) {
+  const styles = useStyles();
   const points = prediction
     .replace(/([.!?।॥])[^\S\r\n]+(?=\S)/g, "$1\n")
     .split(/[\r\n•]+/)

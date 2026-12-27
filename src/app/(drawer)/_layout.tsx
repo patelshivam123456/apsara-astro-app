@@ -1,3 +1,5 @@
+import { useTheme } from "react-native-paper";
+import { night } from "@/hooks/useAppStyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Drawer } from "expo-router/drawer";
 import { router } from "expo-router";
@@ -29,6 +31,7 @@ const drawerItems = [
 const customHeaderScreens = new Set(["my-horoscope", "about-us", "privacy-policy", "terms-and-conditions"]);
 
 export default function DrawerLayout() {
+  const { dark } = useTheme();
   const signOut = useAuthStore((state) => state.signOut);
   const { t } = useDrawerTranslation();
 
@@ -38,11 +41,11 @@ export default function DrawerLayout() {
       screenOptions={{
         headerShown: false,
         swipeEnabled: false,
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.ink,
-        drawerActiveTintColor: colors.amber,
-        drawerInactiveTintColor: colors.cocoa,
-        drawerStyle: { width: 0, backgroundColor: colors.cream },
+        headerStyle: { backgroundColor: dark ? night.surface : colors.surface },
+        headerTintColor: dark ? night.ink : colors.ink,
+        drawerActiveTintColor: dark ? night.gold : colors.amber,
+        drawerInactiveTintColor: dark ? night.muted : colors.cocoa,
+        drawerStyle: { width: 0, backgroundColor: dark ? night.background[0] : colors.cream },
         headerRight: () => <LanguageSelector />,
         headerRightContainerStyle: { paddingRight: 12 },
       }}

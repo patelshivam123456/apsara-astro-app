@@ -1,7 +1,6 @@
 import "react-native-gesture-handler";
 
 import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 
 import { VoiceAppointmentAlerts } from "@/components/VoiceAppointmentAlerts";
 import { VoiceCallHost } from "@/screens/voice/VoiceCallScreen";
@@ -10,7 +9,6 @@ import { AppProviders } from "@/context/AppProviders";
 export default function RootLayout() {
   return (
     <AppProviders>
-      <StatusBar style="auto" />
       <VoiceAppointmentAlerts />
 
       <Stack screenOptions={{ headerShown: false }}>

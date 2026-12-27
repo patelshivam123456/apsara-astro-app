@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useState } from "react";
 import { Image, ScrollView, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Controller, useForm } from "react-hook-form";
-import { Button, Dialog, HelperText, Portal, Snackbar, Text, TextInput } from "react-native-paper";
+import { Button, Dialog, HelperText, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { z } from "zod";
 
 import { LinearGradient } from "expo-linear-gradient";
@@ -25,9 +26,18 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function LoginScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const signedInRoute = next === "profile" ? "/client-profile" : "/astrologer";
+  function finishLogin() {
+    if (next === "settings") return router.replace({ pathname: "/(drawer)/settings", params: { account: "1" } });
+    if (next === "edit") {
+      const astrologer = useAuthStore.getState().roles.includes("ROLE_ASTROLOGER");
+      return router.replace({ pathname: astrologer ? "/astrologer/profile-me" : "/client-profile", params: { edit: "1" } });
+    }
+    router.replace(next === "profile" ? "/client-profile" : "/astrologer");
+  }
   const signIn = useAuthStore((state) => state.signIn);
   const [secure, setSecure] = useState(true);
   const [error, setError] = useState("");
@@ -49,11 +59,11 @@ export function LoginScreen() {
 
   const inputTheme = {
     colors: {
-      background: "#fff",
-      primary: "#116C3C",
-      onSurface: palette.ink,
-      onSurfaceVariant: "#56584F",
-      outline: "#CECEBE"
+      background: dark ? night.surface : "#fff",
+      primary: dark ? night.green : "#116C3C",
+      onSurface: dark ? night.ink : palette.ink,
+      onSurfaceVariant: dark ? night.muted : "#56584F",
+      outline: dark ? night.border : "#CECEBE"
     }
   };
 
@@ -61,7 +71,7 @@ export function LoginScreen() {
     setError("");
     try {
       await signIn(values.username, values.password, "email");
-      router.replace(signedInRoute);
+      finishLogin();
     } catch (err) {
       setError(getApiErrorMessage(err, "Login failed"));
     }
@@ -84,7 +94,7 @@ export function LoginScreen() {
       setMobileSubmitting(true);
       await signIn(mobileNo, "", "mobileNo", otp);
       setOtpOpen(false);
-      router.replace(signedInRoute);
+      finishLogin();
     } catch (err) { setError(getApiErrorMessage(err, "Login failed")); }
     finally { setMobileSubmitting(false); }
   };
@@ -111,7 +121,7 @@ export function LoginScreen() {
     <SafeAreaView style={styles.root}>
       <HomePageHeader home title={forgotOpen ? t("Reset Password") : t("Login")} onBack={() => router.replace("/astrologer")} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={styles.hero}>
+        <LinearGradient colors={dark ? night.banner : ["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={styles.hero}>
           <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} style={styles.zodiac} />
           <Image accessible={false} source={require("@/assets/new_logo_apsara.jpeg")} style={styles.logo} />
           <View style={styles.heroCopy}>
@@ -150,7 +160,7 @@ export function LoginScreen() {
             </Button>
 
             <Button
-              mode="outlined" textColor="#155F36"
+              mode="outlined" textColor={dark ? night.green : "#155F36"}
               onPress={() => {
                 setForgotOpen(false);
                 setError("");
@@ -168,7 +178,7 @@ export function LoginScreen() {
                   <Pressable key={channel} accessibilityRole="tab" accessibilityState={{ selected: active }}
                     onPress={() => { setLoginChannel(channel); setError(""); }}
                     style={[styles.channelChoice, active && styles.channelChoiceActive]}>
-                    <MaterialCommunityIcons name={channel === "mobileNo" ? "cellphone" : "email-outline"} size={20} color={active ? "#155F36" : palette.muted} />
+                    <MaterialCommunityIcons name={channel === "mobileNo" ? "cellphone" : "email-outline"} size={20} color={dark ? (active ? night.green : night.muted) : active ? "#155F36" : palette.muted} />
                     <Text style={[styles.channelChoiceText, active && styles.channelChoiceTextActive]}>{t(channel === "mobileNo" ? "Mobile" : "Email")}</Text>
                   </Pressable>
                 );
@@ -199,7 +209,7 @@ export function LoginScreen() {
               )}
             /> : <TextInput
               label={t("Mobile Number")}
-              left={<TextInput.Affix text="+91" textStyle={{ color: palette.ink }} />}
+              left={<TextInput.Affix text="+91" textStyle={{ color: dark ? night.ink : palette.ink }} />}
               value={mobileNo}
               onChangeText={(value) => setMobileNo(value.replace(/\D/g, "").slice(0, 10))}
               keyboardType="phone-pad"
@@ -253,7 +263,7 @@ export function LoginScreen() {
               {loginChannel === "email" ? t("Login") : t("Send OTP")}
             </Button>
 
-            <Button mode="text" textColor="#155F36" onPress={() => { setError(""); setForgotOpen(true); }}>
+            <Button mode="text" textColor={dark ? night.green : "#155F36"} onPress={() => { setError(""); setForgotOpen(true); }}>
               {t("Forgot Password")}
             </Button>
 
@@ -281,11 +291,11 @@ export function LoginScreen() {
         <Dialog visible={registerChoiceOpen} style={styles.dialog} onDismiss={() => setRegisterChoiceOpen(false)}>
           <Dialog.ScrollArea style={styles.scrollArea}>
             <ScrollView>
-              <LinearGradient colors={palette.background} style={styles.choiceList}>
+              <LinearGradient colors={dark ? night.background : palette.background} style={styles.choiceList}>
                 <View style={styles.dialogHeader}>
                   <Text accessibilityRole="header" style={styles.dialogTitle}>{t("Choose Registration Type")}</Text>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("Close")} style={styles.close} onPress={() => setRegisterChoiceOpen(false)}>
-                    <MaterialCommunityIcons name="close" size={22} color={palette.ink} />
+                    <MaterialCommunityIcons name="close" size={22} color={dark ? night.ink : palette.ink} />
                   </Pressable>
                 </View>
                 {(["client", "astrologer"] as const).map(type => (
@@ -296,10 +306,10 @@ export function LoginScreen() {
                     }}>
                     <View style={[styles.badge, type === "astrologer" && styles.gold]}>
                       <MaterialCommunityIcons name={type === "client" ? "account-outline" : "star-four-points-outline"} size={25}
-                        color={type === "client" ? "#155F36" : "#795100"} />
+                        color={dark ? night.gold : type === "client" ? "#155F36" : "#795100"} />
                     </View>
                     <Text style={styles.optionLabel}>{t(type === "client" ? "Register as a Client" : "Register as an Astrologer")}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={21} color={palette.muted} />
+                    <MaterialCommunityIcons name="chevron-right" size={21} color={dark ? night.muted : palette.muted} />
                   </Pressable>
                 ))}
               </LinearGradient>
@@ -314,38 +324,38 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background[0] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[0] },
   content: { width: "100%", maxWidth: 520, alignSelf: "center", padding: 16, paddingBottom: 32, gap: 18 },
   hero: { flexDirection: "row", gap: 14, padding: 18, borderRadius: 20, alignItems: "center", overflow: "hidden", minHeight: 142 },
   zodiac: { position: "absolute", width: 280, height: 187, right: -90, opacity: 0.2 },
-  logo: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: "#FFF9DB" },
+  logo: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: dark ? night.border : "#FFF9DB" },
   heroCopy: { flex: 1, gap: 6 },
-  mainTitle: { fontSize: 24, fontWeight: "500", color: palette.ink },
-  muted: { fontSize: 14, lineHeight: 21, color: "#514617" },
-  card: { padding: 18, gap: 14, borderRadius: 22, backgroundColor: "#fff", borderWidth: 1, borderColor: "#EDE7CB" },
-  channelChoices: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: palette.card },
+  mainTitle: { fontSize: 24, fontWeight: "500", color: dark ? night.ink : palette.ink },
+  muted: { fontSize: 14, lineHeight: 21, color: dark ? night.gold : "#514617" },
+  card: { padding: 18, gap: 14, borderRadius: 22, backgroundColor: dark ? night.surface : "#fff", borderWidth: 1, borderColor: dark ? night.border : "#EDE7CB" },
+  channelChoices: { flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: dark ? night.raised : palette.card },
   channelChoice: { flex: 1, flexDirection: "row", minHeight: 46, alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, padding: 6 },
-  channelChoiceActive: { backgroundColor: "#E2F5E7" },
-  channelChoiceText: { color: palette.muted, fontSize: 15, flexShrink: 1 },
-  channelChoiceTextActive: { color: "#155F36", fontWeight: "500" },
-  input: { backgroundColor: "#fff" },
+  channelChoiceActive: { backgroundColor: dark ? night.positive : "#E2F5E7" },
+  channelChoiceText: { color: dark ? night.muted : palette.muted, fontSize: 15, flexShrink: 1 },
+  channelChoiceTextActive: { color: dark ? night.green : "#155F36", fontWeight: "500" },
+  input: { backgroundColor: dark ? night.surface : "#fff" },
   inputOutline: { borderRadius: 13 },
   inputContent: { fontSize: 16, fontWeight: "400" },
   primaryBtn: { borderRadius: 14, marginTop: 4 },
   primaryBtnText: { fontSize: 16, fontWeight: "500", lineHeight: 24, marginVertical: 13 },
-  registerPrompt: { borderTopColor: "#ECE9DB", borderTopWidth: 1, paddingTop: 18, paddingBottom: 6 },
-  registerPromptText: { color: palette.muted, fontSize: 14, textAlign: "center", lineHeight: 22 },
-  registerPromptLink: { color: "#12673B", fontWeight: "500", textDecorationLine: "underline" },
-  dialog: { backgroundColor: palette.background[0], borderRadius: 24, overflow: "hidden", maxHeight: "85%", maxWidth: 460, alignSelf: "center", width: "90%", marginHorizontal: 0 },
+  registerPrompt: { borderTopColor: dark ? night.border : "#ECE9DB", borderTopWidth: 1, paddingTop: 18, paddingBottom: 6 },
+  registerPromptText: { color: dark ? night.muted : palette.muted, fontSize: 14, textAlign: "center", lineHeight: 22 },
+  registerPromptLink: { color: dark ? night.green : "#12673B", fontWeight: "500", textDecorationLine: "underline" },
+  dialog: { backgroundColor: dark ? night.background[0] : palette.background[0], borderRadius: 24, overflow: "hidden", maxHeight: "85%", maxWidth: 460, alignSelf: "center", width: "90%", marginHorizontal: 0 },
   scrollArea: { paddingHorizontal: 0, marginBottom: 0, borderWidth: 0, borderColor: "transparent" },
   choiceList: { padding: 18, gap: 12 },
   dialogHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dialogTitle: { flex: 1, fontSize: 20, lineHeight: 27, fontWeight: "500", color: palette.ink },
+  dialogTitle: { flex: 1, fontSize: 20, lineHeight: 27, fontWeight: "500", color: dark ? night.ink : palette.ink },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  option: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#EDE7CB" },
-  optionLabel: { flex: 1, fontWeight: "500", fontSize: 16, lineHeight: 22, color: palette.ink },
-  badge: { backgroundColor: "#E2F5E7", borderRadius: 22, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  gold: { backgroundColor: "#FFF1B3" },
-  pressed: { backgroundColor: palette.card }
-});
+  option: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: dark ? night.surface : "#fff", borderRadius: 16, borderWidth: 1, borderColor: dark ? night.border : "#EDE7CB" },
+  optionLabel: { flex: 1, fontWeight: "500", fontSize: 16, lineHeight: 22, color: dark ? night.ink : palette.ink },
+  badge: { backgroundColor: dark ? night.positive : "#E2F5E7", borderRadius: 22, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  gold: { backgroundColor: dark ? night.surface : "#FFF1B3" },
+  pressed: { backgroundColor: dark ? night.raised : palette.card }
+}));

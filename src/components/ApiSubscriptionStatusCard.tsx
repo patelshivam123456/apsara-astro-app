@@ -1,8 +1,9 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, StyleSheet, View } from "react-native";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { colors, homePalette as palette, spacing } from "@/constants/theme";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
@@ -12,6 +13,8 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
   compact?: boolean;
   onUpgrade?: () => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { data, isPending, isError, refetch } = useSubscriptionAccess(userPublicId);
   const upgrade = onUpgrade ?? (() => router.push("/subscription-plan"));
   const active = data?.kind === "active";
@@ -19,10 +22,10 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
   const status = active ? "Active" : trial ? "Free trial" : null;
   return (
     <View style={styles.card}>
-      <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }}
+      <LinearGradient colors={dark ? night.banner : ["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }}
         style={[styles.ribbon, compact && styles.compactRibbon]}>
         <Image accessible={false} source={require("@/assets/home-banner-zodiac.png")} resizeMode="contain" style={styles.zodiac} />
-        <MaterialCommunityIcons name="crown" size={22} color="#713508" />
+        <MaterialCommunityIcons name="crown" size={22} color={dark ? night.gold : "#713508"} />
         <Text accessibilityRole="header" style={styles.heading}>Your membership</Text>
         {status && !isError && (
           <View style={styles.statusBadge}>
@@ -35,7 +38,7 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
         {isPending ? <Text style={styles.text}>Loading subscription…</Text> : isError ? (
           <>
             <Text style={styles.text}>Unable to load your subscription.</Text>
-            <Button textColor={palette.green} onPress={() => void refetch()}>Retry</Button>
+            <Button textColor={dark ? night.green : palette.green} onPress={() => void refetch()}>Retry</Button>
           </>
         ) : data?.kind === "trial" ? (
           <>
@@ -64,7 +67,7 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
               <View style={styles.timeline}>
                 <View style={styles.start} />
                 <View style={styles.line} />
-                <MaterialCommunityIcons name="chevron-right" size={16} color={colors.amber} />
+                <MaterialCommunityIcons name="chevron-right" size={16} color={dark ? night.gold : colors.amber} />
               </View>
               <View style={[styles.dateColumn, styles.dateEnd]}>
                 <Text style={styles.dateLabel}>Expiry date</Text>
@@ -75,7 +78,7 @@ export function ApiSubscriptionStatusCard({ userPublicId, compact, onUpgrade }: 
               <Button
                 mode="text"
                 buttonColor="#E5EFDC"
-                textColor="#126735"
+                textColor={dark ? night.green : "#126735"}
                 style={styles.action}
                 contentStyle={styles.actionContent}
                 onPress={() => router.push("/subscription-details")}
@@ -120,33 +123,33 @@ function formatBadgeValue(value: unknown) {
   return String(value);
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: palette.card, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, overflow: "hidden" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  card: { backgroundColor: dark ? night.raised : palette.card, borderRadius: 24, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, overflow: "hidden" },
   ribbon: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 14, gap: spacing.sm, overflow: "hidden" },
   compactRibbon: { paddingVertical: 10, paddingHorizontal: spacing.md },
   zodiac: { position: "absolute", width: 220, height: 146, right: -36, top: -40, opacity: 0.3 },
-  heading: { flex: 1, fontSize: 17, fontWeight: "700", color: palette.ink },
-  statusBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: "#EFF8D9" },
+  heading: { flex: 1, fontSize: 17, fontWeight: "700", color: dark ? night.ink : palette.ink },
+  statusBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: dark ? night.raised : "#EFF8D9" },
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.green },
-  statusText: { color: "#126735", fontSize: 12, fontWeight: "700" },
+  statusText: { color: dark ? night.green : "#126735", fontSize: 12, fontWeight: "700" },
   body: { padding: spacing.lg, gap: 14 },
   compactBody: { padding: spacing.md, gap: 10 },
-  text: { color: palette.muted, lineHeight: 20 },
+  text: { color: dark ? night.muted : palette.muted, lineHeight: 20 },
   planHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   planCopy: { flexGrow: 1, flexBasis: 118, gap: 2 },
-  planTitle: { color: "#621D16", fontSize: 20, lineHeight: 25, fontWeight: "700" },
-  tenure: { color: palette.muted, fontSize: 13 },
-  price: { color: palette.ink, fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  dateRange: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
+  planTitle: { color: dark ? night.gold : "#621D16", fontSize: 20, lineHeight: 25, fontWeight: "700" },
+  tenure: { color: dark ? night.muted : palette.muted, fontSize: 13 },
+  price: { color: dark ? night.ink : palette.ink, fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  dateRange: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border, paddingTop: 10 },
   timeline: { flexDirection: "row", alignItems: "center", width: "18%", marginTop: 14 },
   start: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.amber },
-  line: { flex: 1, height: 1, backgroundColor: palette.cardBorder, marginRight: -6 },
+  line: { flex: 1, height: 1, backgroundColor: dark ? night.raised : palette.cardBorder, marginRight: -6 },
   dateColumn: { flex: 1, gap: 3 },
   dateEnd: { alignItems: "flex-end" },
-  dateLabel: { color: palette.muted, fontSize: 12 },
-  dateValue: { color: palette.ink, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  dateLabel: { color: dark ? night.muted : palette.muted, fontSize: 12 },
+  dateValue: { color: dark ? night.ink : palette.ink, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   primary: { borderRadius: 14 },
   action: { borderRadius: 14, flexBasis: 118, flexGrow: 1 },
   actionContent: { minHeight: 44 }
-});
+}));

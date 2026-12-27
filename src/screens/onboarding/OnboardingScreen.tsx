@@ -1,8 +1,9 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useState } from "react";
 import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -27,6 +28,8 @@ const slides = [
 ];
 
 export function OnboardingScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
@@ -63,14 +66,14 @@ export function OnboardingScreen() {
         </View>
         <View style={styles.actions}>
           {!isLast ? <Button mode="text" textColor={colors.surface} onPress={complete}>{t("Skip")}</Button> : <View />}
-          <Button mode="contained" buttonColor={colors.lime} textColor={colors.ink} onPress={next}>{t(slide.button)}</Button>
+          <Button mode="contained" buttonColor={colors.lime} textColor={dark ? night.ink : colors.ink} onPress={next}>{t(slide.button)}</Button>
         </View>
       </ScrollView>
     </ImageBackground>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   bg: { flex: 1 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(33, 23, 4, 0.56)" },
   content: { flexGrow: 1, padding: spacing.xl, justifyContent: "space-between" },
@@ -79,9 +82,9 @@ const styles = StyleSheet.create({
   progress: { color: colors.surface },
   copy: { gap: spacing.md, paddingBottom: spacing.xl },
   title: { color: colors.surface, fontWeight: "800" },
-  description: { color: "#fff7e8", lineHeight: 26 },
+  description: { color: dark ? night.gold : "#fff7e8", lineHeight: 26 },
   dots: { flexDirection: "row", gap: spacing.sm },
   dot: { width: 24, height: 5, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
-  activeDot: { width: 42, backgroundColor: colors.lime },
+  activeDot: { width: 42, backgroundColor: dark ? night.raised : colors.lime },
   actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }
-});
+}));

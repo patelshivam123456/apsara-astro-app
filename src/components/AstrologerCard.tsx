@@ -1,7 +1,8 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Avatar, Button, Chip, Text } from "react-native-paper";
+import { Avatar, Button, Chip, Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -25,6 +26,8 @@ function getName(astrologer: Astrologer) {
 }
 
 export function AstrologerCard({ astrologer, onChat, onCall, onView }: Props) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const name = getName(astrologer);
   const profileImage = getAstrologerProfileImage(astrologer);
@@ -63,25 +66,25 @@ export function AstrologerCard({ astrologer, onChat, onCall, onView }: Props) {
         {onChat ? <Button mode="outlined" icon="chat" compact onPress={onChat}>{t("Chat")}</Button> : <DirectChatButton astrologerId={astrologer.publicId} name={name} />}
         <Button mode="contained-tonal" icon="phone" compact disabled onPress={onCall}>{t("Call")}</Button>
         <Button mode="text" compact onPress={onView}>
-          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.amber} />
+          <MaterialCommunityIcons name="chevron-right" size={18} color={dark ? night.gold : colors.amber} />
         </Button>
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: dark ? night.border : colors.border,
     borderRadius: 8,
     padding: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: dark ? night.surface : colors.surface,
     gap: spacing.md
   },
   top: { flexDirection: "row", gap: spacing.md },
   avatar: { backgroundColor: colors.ink },
-  avatarImage: { backgroundColor: colors.surface },
+  avatarImage: { backgroundColor: dark ? night.surface : colors.surface },
   avatarLabel: { color: colors.lime },
   statusDot: {
     position: "absolute",
@@ -91,10 +94,10 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 2,
-    borderColor: colors.surface
+    borderColor: dark ? night.border : colors.surface
   },
   info: { flex: 1, minWidth: 0, gap: spacing.xs },
-  muted: { color: colors.cocoa, lineHeight: 19 },
+  muted: { color: dark ? night.muted : colors.cocoa, lineHeight: 19 },
   meta: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm }
-});
+}));

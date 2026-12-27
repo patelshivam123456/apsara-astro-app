@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useState } from "react";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -13,6 +14,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { getUserPublicId } from "@/utils/user";
 
 export default function SubscriptionDetailsScreen() {
+  const styles = useStyles();
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.accessToken);
   const userPublicId = getUserPublicId(user, token);
@@ -48,6 +50,7 @@ export default function SubscriptionDetailsScreen() {
 }
 
 function PlanDetails({ plan, active = false }: { plan: Record<string, unknown>; active?: boolean }) {
+  const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
   const catalog = typeof plan.planId === "string" ? subscriptionPlanDetails[plan.planId as SubscriptionPlanId] : undefined;
   const summary: [string, unknown][] = [
@@ -98,13 +101,13 @@ function displayDate(value: unknown) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-IN");
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm },
   content: { padding: spacing.lg, gap: spacing.md },
-  card: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
-  active: { color: colors.success, fontWeight: "800" },
+  card: { padding: spacing.lg, gap: spacing.md, backgroundColor: dark ? night.surface : colors.surface, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border },
+  active: { color: dark ? night.green : colors.success, fontWeight: "800" },
   row: { flexDirection: "row", gap: spacing.md, justifyContent: "space-between" },
-  label: { flex: 1, color: colors.cocoa },
-  value: { flex: 1, color: colors.ink, textAlign: "right" }
-});
+  label: { flex: 1, color: dark ? night.muted : colors.cocoa },
+  value: { flex: 1, color: dark ? night.ink : colors.ink, textAlign: "right" }
+}));

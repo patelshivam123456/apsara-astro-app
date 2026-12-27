@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -25,6 +26,7 @@ import {
 import { translateUniqueTexts } from "@/services/translation.service";
 
 export function CompatibilityRelationshipScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -319,6 +321,7 @@ function buildCompatibilityPersonExportRow(
 }
 
 function SectionLabel({ title }: { title: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionLabel}>
       <Text style={styles.sectionLabelText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.68}>{title}</Text>
@@ -339,6 +342,7 @@ function PersonReportSection({
   name: string;
   title: string;
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   return (
     <View style={styles.reportBlock}>
@@ -360,6 +364,7 @@ function PersonReportSection({
 }
 
 function NumberCard({ label, note, value }: { label: string; note: string; value?: number }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={styles.numberCard}>
@@ -371,6 +376,7 @@ function NumberCard({ label, note, value }: { label: string; note: string; value
 }
 
 function RelationshipChart({ data }: { data: CompatibilityGridResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = [
     [t("Personality"), data?.personA?.driverNumber, data?.personB?.driverNumber, data?.compatibility?.personalityStatus],
@@ -400,6 +406,7 @@ function RelationshipChart({ data }: { data: CompatibilityGridResponse | null })
 }
 
 function SynergicGridSection({ data }: { data: CompatibilityGridResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const arrows = buildCompletedSynergicArrowRows(getSynergicArrowCounts(data));
 
@@ -423,6 +430,7 @@ function SynergicGridSection({ data }: { data: CompatibilityGridResponse | null 
 }
 
 function CompatibilityAnalysisTable({ data }: { data: CompatibilityGridResponse | null }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const synergicCounts = getSynergicArrowCounts(data);
   const complementaryNumbers = getComplementaryNumbers(data);
@@ -448,6 +456,7 @@ function GridTable({
   emphasized?: boolean;
   grid?: LoShuGridResponse["grid"];
 }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const rows = buildGridRows(grid, counts);
   return (
@@ -485,6 +494,7 @@ function GridTable({
 }
 
 function InfoRow({ analysis = false, borderless = false, label, value, last = false }: { analysis?: boolean; borderless?: boolean; label: string; value: string; last?: boolean }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={[styles.infoRow, last && styles.lastRow]}>
@@ -495,6 +505,7 @@ function InfoRow({ analysis = false, borderless = false, label, value, last = fa
 }
 
 function TableRow({ cells, cellStyle, header = false }: { cells: string[]; cellStyle?: object; header?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.tableRow, header && styles.tableHeader]}>
       {cells.map((cell, index) => (
@@ -513,6 +524,7 @@ function TableRow({ cells, cellStyle, header = false }: { cells: string[]; cellS
 }
 
 function RelationshipRow({ cells, header = false }: { cells: string[]; header?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.relationshipRow}>
       {cells.map((cell, index) => (
@@ -635,63 +647,63 @@ function buildGridRows(grid?: LoShuGridResponse["grid"], counts?: Record<string,
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f8f7f2" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : "#f8f7f2" },
   header: {
     minHeight: 58,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     gap: spacing.sm
   },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: "700", fontSize: 15, lineHeight: 19, textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontWeight: "700", fontSize: 15, lineHeight: 19, textAlign: "center" },
   scroll: { flex: 1 },
-  content: { alignSelf: "center", width: "100%", maxWidth: 420, backgroundColor: "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
-  sectionLabel: { alignSelf: "center", width: "100%", minHeight: 40, borderRadius: 5, borderWidth: 1, borderColor: "#39a853", backgroundColor: "#bff2c6", alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, paddingVertical: 6 },
-  sectionLabelText: { width: "100%", color: "#145c24", fontSize: 18, lineHeight: 28, fontWeight: "900", textAlign: "center", writingDirection: "ltr", includeFontPadding: true },
-  reportBlock: { borderRadius: 8, backgroundColor: "#fff", padding: spacing.md, gap: spacing.md, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
-  blockTitle: { color: "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center" },
+  content: { alignSelf: "center", width: "100%", maxWidth: 420, backgroundColor: dark ? night.surface : "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
+  sectionLabel: { alignSelf: "center", width: "100%", minHeight: 40, borderRadius: 5, borderWidth: 1, borderColor: dark ? night.border : "#39a853", backgroundColor: dark ? night.positive : "#bff2c6", alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, paddingVertical: 6 },
+  sectionLabelText: { width: "100%", color: dark ? night.green : "#145c24", fontSize: 18, lineHeight: 28, fontWeight: "900", textAlign: "center", writingDirection: "ltr", includeFontPadding: true },
+  reportBlock: { borderRadius: 8, backgroundColor: dark ? night.surface : "#fff", padding: spacing.md, gap: spacing.md, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  blockTitle: { color: dark ? night.ink : "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center" },
   numberGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  numberCard: { width: "48.5%", minHeight: 72, borderWidth: 1.2, borderColor: "#39a853", borderRadius: 7, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 5, paddingVertical: 6 },
-  numberLabel: { color: "#777", fontSize: 10, lineHeight: 13, fontWeight: "900", textAlign: "center" },
-  numberValue: { color: "#136a28", fontSize: 20, lineHeight: 24, fontWeight: "900", textAlign: "center" },
-  numberNote: { color: "#777", fontSize: 8, lineHeight: 11, fontWeight: "700", textAlign: "center" },
-  tablePanel: { borderRadius: 8, backgroundColor: "#fff", padding: spacing.md, gap: spacing.sm, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
-  tableTitle: { color: "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center" },
-  relationshipTable: { alignSelf: "center", width: "100%", borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#111", backgroundColor: "#fff" },
-  relationshipTitle: { minHeight: 30, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", color: "#111", fontSize: 16, lineHeight: 19, fontWeight: "900", paddingHorizontal: 5, paddingVertical: 6 },
+  numberCard: { width: "48.5%", minHeight: 72, borderWidth: 1.2, borderColor: dark ? night.border : "#39a853", borderRadius: 7, backgroundColor: dark ? night.surface : "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 5, paddingVertical: 6 },
+  numberLabel: { color: dark ? night.muted : "#777", fontSize: 10, lineHeight: 13, fontWeight: "900", textAlign: "center" },
+  numberValue: { color: dark ? night.green : "#136a28", fontSize: 20, lineHeight: 24, fontWeight: "900", textAlign: "center" },
+  numberNote: { color: dark ? night.muted : "#777", fontSize: 8, lineHeight: 11, fontWeight: "700", textAlign: "center" },
+  tablePanel: { borderRadius: 8, backgroundColor: dark ? night.surface : "#fff", padding: spacing.md, gap: spacing.sm, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  tableTitle: { color: dark ? night.ink : "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center" },
+  relationshipTable: { alignSelf: "center", width: "100%", borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff" },
+  relationshipTitle: { minHeight: 30, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", color: dark ? night.ink : "#111", fontSize: 16, lineHeight: 19, fontWeight: "900", paddingHorizontal: 5, paddingVertical: 6 },
   relationshipRow: { flexDirection: "row", minHeight: 41 },
-  relationshipCell: { textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", color: "#111", fontSize: 13, lineHeight: 16, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 6 },
-  relationshipHeadCell: { color: "#111", fontSize: 12, lineHeight: 15, fontWeight: "900" },
+  relationshipCell: { textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", color: dark ? night.ink : "#111", fontSize: 13, lineHeight: 16, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 6 },
+  relationshipHeadCell: { color: dark ? night.ink : "#111", fontSize: 12, lineHeight: 15, fontWeight: "900" },
   relationshipParticularCell: { flex: 1.85 },
   relationshipGridCell: { flex: 0.58 },
   relationshipRelationCell: { flex: 0.95 },
-  relationshipRelationText: { color: "#d71920" },
-  redTableTitle: { borderWidth: 1, borderColor: "#f2b7b7", backgroundColor: "#ffc6d9", color: "#111", fontSize: 15, lineHeight: 19, fontWeight: "900", textAlign: "center", paddingHorizontal: 6, paddingVertical: 7 },
-  table: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#111", backgroundColor: "#fff" },
-  synergicArrowTable: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#111", backgroundColor: "#fff" },
+  relationshipRelationText: { color: dark ? night.danger : "#d71920" },
+  redTableTitle: { borderWidth: 1, borderColor: dark ? night.border : "#f2b7b7", backgroundColor: dark ? night.negative : "#ffc6d9", color: dark ? night.ink : "#111", fontSize: 15, lineHeight: 19, fontWeight: "900", textAlign: "center", paddingHorizontal: 6, paddingVertical: 7 },
+  table: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff" },
+  synergicArrowTable: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff" },
   tableRow: { flexDirection: "row", minHeight: 41 },
-  tableHeader: { backgroundColor: "#fff" },
-  tableCell: { flex: 1, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", color: "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", paddingHorizontal: 5, paddingVertical: 6 },
+  tableHeader: { backgroundColor: dark ? night.surface : "#fff" },
+  tableCell: { flex: 1, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", color: dark ? night.ink : "#111", fontSize: 14, lineHeight: 18, fontWeight: "900", paddingHorizontal: 5, paddingVertical: 6 },
   synergicArrowCell: { fontSize: 14, lineHeight: 18 },
   synergicSerialCell: { flex: 0.55 },
   synergicArrowNameCell: { flex: 1.45 },
-  tableHeadCell: { color: "#111", fontSize: 13, lineHeight: 16, fontWeight: "900" },
+  tableHeadCell: { color: dark ? night.ink : "#111", fontSize: 13, lineHeight: 16, fontWeight: "900" },
   lastCell: { borderRightWidth: 1 },
-  infoTable: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#111", backgroundColor: "#fff" },
+  infoTable: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff" },
   infoRow: { minHeight: 32, flexDirection: "row" },
   lastRow: {},
-  infoLabel: { flex: 0.75, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", backgroundColor: "#fff", color: "#111", fontSize: 11, lineHeight: 14, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 5 },
-  infoValue: { flex: 1.25, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", color: "#111", fontSize: 12, lineHeight: 15, fontWeight: "800", paddingHorizontal: 4, paddingVertical: 5 },
-  analysisTitle: { minHeight: 46, textAlign: "center", textAlignVertical: "center", borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#111", backgroundColor: "#ffc6d9", color: "#111", fontSize: 16, lineHeight: 20, fontWeight: "900", paddingHorizontal: 8, paddingVertical: 8 },
+  infoLabel: { flex: 0.75, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff", color: dark ? night.ink : "#111", fontSize: 11, lineHeight: 14, fontWeight: "900", paddingHorizontal: 4, paddingVertical: 5 },
+  infoValue: { flex: 1.25, textAlign: "center", textAlignVertical: "center", borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", color: dark ? night.ink : "#111", fontSize: 12, lineHeight: 15, fontWeight: "800", paddingHorizontal: 4, paddingVertical: 5 },
+  analysisTitle: { minHeight: 46, textAlign: "center", textAlignVertical: "center", borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.negative : "#ffc6d9", color: dark ? night.ink : "#111", fontSize: 16, lineHeight: 20, fontWeight: "900", paddingHorizontal: 8, paddingVertical: 8 },
   analysisLabel: { flex: 1.65, fontSize: 14, lineHeight: 17, paddingVertical: 7 },
   analysisValue: { flex: 0.85, fontSize: 15, lineHeight: 19, fontWeight: "900", paddingVertical: 7 },
-  countGrid: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#111", backgroundColor: "#fff" },
+  countGrid: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : "#111", backgroundColor: dark ? night.surface : "#fff" },
   borderlessAnalysisTitle: { borderWidth: 0 },
-  borderlessCountGrid: { backgroundColor: "#fff" },
+  borderlessCountGrid: { backgroundColor: dark ? night.surface : "#fff" },
   borderlessInfoCell: { borderRightWidth: 0, borderBottomWidth: 0 },
   gridShadowWrap: {
     alignSelf: "center",
@@ -708,8 +720,8 @@ const styles = StyleSheet.create({
     width: 204,
     height: 138,
     borderWidth: 1,
-    borderColor: "#d7d7d7",
-    backgroundColor: "#fff",
+    borderColor: dark ? night.border : "#d7d7d7",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden"
   },
   gridRow: { height: 45.33, flexDirection: "row" },
@@ -718,15 +730,15 @@ const styles = StyleSheet.create({
     height: 45.33,
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "#d7d7d7",
+    borderColor: dark ? night.border : "#d7d7d7",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     paddingHorizontal: 3
   },
   gridLastColumn: { borderRightWidth: 0 },
   gridLastRow: { borderBottomWidth: 0 },
-  gridCellText: { width: "100%", color: "#064b82", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center" },
-  gridCellEmphasizedText: { color: "#d71920" },
-  validation: { color: colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
-});
+  gridCellText: { width: "100%", color: dark ? night.blue : "#064b82", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center" },
+  gridCellEmphasizedText: { color: dark ? night.danger : "#d71920" },
+  validation: { color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
+}));

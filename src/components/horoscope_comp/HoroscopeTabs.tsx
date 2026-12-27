@@ -3,7 +3,7 @@ import { Text } from "react-native-paper";
 
 import { useTranslation } from "@/context/LanguageContext";
 import { horoscopeTabs } from "./constants";
-import { horoscopeStyles as styles } from "./styles";
+import { useStyles } from "./styles";
 import { ActiveHoroscopeTab } from "./types";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export function HoroscopeTabs({ activeTab, hasDivine, onChangeTab }: Props) {
+  const styles = useStyles();
   const { t } = useTranslation();
 
   return (

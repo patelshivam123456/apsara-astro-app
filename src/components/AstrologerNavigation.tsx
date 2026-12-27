@@ -1,9 +1,10 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useMemo } from "react";
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { router, usePathname } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, homePalette as palette } from "@/constants/theme";
@@ -44,6 +45,8 @@ const drawerSupportItems: DrawerItem[] = [
 ];
 
 export function AstrologerSideDrawer({ visible, onClose, name }: { visible: boolean; onClose: () => void; name: string }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const user = useAuthStore((state) => state.user);
   const roles = useAuthStore((state) => state.roles);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
@@ -77,14 +80,14 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
     <View style={styles.drawerLayer}>
       <Pressable style={styles.drawerDim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Close menu")} />
       <View style={styles.drawerPanel} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-        <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
         <View style={styles.drawerHeader}>
           <View style={styles.drawerLogoFrame}>
             <Image source={require("@/assets/apsra-astro-logo.png")} resizeMode="contain" style={styles.drawerLogo} />
           </View>
           <Text style={styles.drawerBrand} numberOfLines={1}>Apsra Astro</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("Close menu")} style={styles.closeBtn}>
-            <MaterialCommunityIcons name="close" size={21} color={palette.ink} />
+            <MaterialCommunityIcons name="close" size={21} color={dark ? night.ink : palette.ink} />
           </Pressable>
         </View>
 
@@ -103,7 +106,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
                 <Text style={styles.drawerName} numberOfLines={2}>{name}</Text>
                 {mobile ? <Text style={styles.phoneText} numberOfLines={1}>{mobile.startsWith("+") ? mobile : `+91 ${mobile}`}</Text> : null}
               </View>
-              <MaterialCommunityIcons name="pencil-outline" size={18} color={palette.green} />
+              <MaterialCommunityIcons name="pencil-outline" size={18} color={dark ? night.green : palette.green} />
             </Pressable>
           ) : null}
 
@@ -135,7 +138,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
             style={({ pressed }) => [styles.drawerAccountButton, pressed && styles.drawerPressed]}
             onPress={isLoggedIn ? handleLogout : () => { onClose(); router.push("/(auth)/login"); }}
           >
-            <MaterialCommunityIcons name={isLoggedIn ? "logout" : "login"} size={20} color={palette.green} />
+            <MaterialCommunityIcons name={isLoggedIn ? "logout" : "login"} size={20} color={dark ? night.green : palette.green} />
             <Text style={styles.drawerAccountText}>{t(isLoggedIn ? "Logout" : "Login")}</Text>
           </Pressable>
         </View>
@@ -145,6 +148,7 @@ export function AstrologerSideDrawer({ visible, onClose, name }: { visible: bool
 }
 
 function DrawerGroup({ title, items, onClose }: { title: string; items: DrawerItem[]; onClose: () => void }) {
+  const styles = useStyles();
   const { t } = useDrawerTranslation();
   return (
     <View style={styles.drawerGroup}>
@@ -181,6 +185,7 @@ type BottomNavProps = {
 };
 
 export function AstrologerBottomNav({ active = "home", respectSafeArea = false, homeDesign = false }: BottomNavProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const bottomInset = respectSafeArea ? insets.bottom : 0;
   const { t } = useTranslation();
@@ -213,7 +218,11 @@ export function AstrologerBottomNav({ active = "home", respectSafeArea = false, 
 }
 
 function NavItem({ icon, label, active, onPress, homeDesign }: { homeDesign: boolean; icon: IconName; label: string; active?: boolean; onPress?: () => void }) {
-  const color = homeDesign ? (active ? "#008940" : "rgba(102,102,102,0.65)") : (active ? colors.amber : colors.cocoa);
+  const styles = useStyles();
+  const { dark } = useTheme();
+  const color = dark
+    ? (active ? night.gold : night.muted)
+    : homeDesign ? (active ? "#008940" : "rgba(102,102,102,0.65)") : (active ? colors.amber : colors.cocoa);
 
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: active, disabled: !onPress }} disabled={!onPress} onPress={onPress} style={styles.navItem}>
@@ -223,43 +232,43 @@ function NavItem({ icon, label, active, onPress, homeDesign }: { homeDesign: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   drawerLayer: { ...StyleSheet.absoluteFill, flexDirection: "row", zIndex: 60 },
   drawerDim: { flex: 1, backgroundColor: "rgba(36,36,36,0.32)" },
-  drawerPanel: { position: "absolute", left: 0, top: 0, bottom: 0, width: "86%", maxWidth: 330, borderTopRightRadius: 22, borderBottomRightRadius: 22, overflow: "hidden", backgroundColor: palette.background[1] },
+  drawerPanel: { position: "absolute", left: 0, top: 0, bottom: 0, width: "86%", maxWidth: 330, borderTopRightRadius: 22, borderBottomRightRadius: 22, overflow: "hidden", backgroundColor: dark ? night.background[0] : palette.background[1] },
   drawerHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 6 },
   drawerLogoFrame: { width: 38, height: 34, overflow: "hidden", alignItems: "center" },
   drawerLogo: { width: 46, height: 41 },
-  drawerBrand: { flex: 1, color: "#A74B00", fontSize: 16, fontWeight: "700", textTransform: "uppercase" },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.card, alignItems: "center", justifyContent: "center" },
+  drawerBrand: { flex: 1, color: dark ? night.gold : "#A74B00", fontSize: 16, fontWeight: "700", textTransform: "uppercase" },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: dark ? night.raised : palette.card, alignItems: "center", justifyContent: "center" },
   drawerScroll: { flex: 1 },
   drawerContent: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 14, gap: 16 },
-  drawerHead: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, padding: 10 },
-  drawerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
-  drawerAvatarText: { color: "#621D16", fontSize: 19, fontWeight: "700" },
+  drawerHead: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.raised : palette.card, padding: 10 },
+  drawerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: dark ? night.raised : "#F1D886", alignItems: "center", justifyContent: "center" },
+  drawerAvatarText: { color: dark ? night.gold : "#621D16", fontSize: 19, fontWeight: "700" },
   drawerTitle: { flex: 1, minWidth: 0, gap: 2 },
-  drawerName: { fontSize: 16, lineHeight: 20, color: palette.ink, fontWeight: "700" },
-  phoneText: { fontSize: 12, color: palette.muted },
+  drawerName: { fontSize: 16, lineHeight: 20, color: dark ? night.ink : palette.ink, fontWeight: "700" },
+  phoneText: { fontSize: 12, color: dark ? night.muted : palette.muted },
   drawerGroup: { gap: 3 },
-  drawerGroupTitle: { fontSize: 12, fontWeight: "700", color: palette.muted, paddingHorizontal: 6, paddingBottom: 4 },
+  drawerGroupTitle: { fontSize: 12, fontWeight: "700", color: dark ? night.muted : palette.muted, paddingHorizontal: 6, paddingBottom: 4 },
   drawerItem: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 4 },
-  drawerItemSelected: { backgroundColor: "#EBF0E2" },
+  drawerItemSelected: { backgroundColor: dark ? night.raised : "#EBF0E2" },
   drawerPressed: { opacity: 0.72 },
-  drawerIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#FFF0CA", alignItems: "center", justifyContent: "center" },
-  drawerIconSelected: { backgroundColor: "#DBE9D3" },
-  drawerIconDisabled: { backgroundColor: "#F2EEE2" },
-  drawerText: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 17, color: palette.ink, fontWeight: "600" },
-  drawerTextSelected: { color: palette.green, fontWeight: "700" },
-  drawerTextDisabled: { color: palette.muted },
-  drawerFooter: { paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#E9DCA7" },
-  drawerAccountButton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#C9DFC8", borderRadius: 12, backgroundColor: "#F6FAF0" },
-  drawerAccountText: { color: palette.green, fontSize: 14, fontWeight: "700" },
-  navRow: { backgroundColor: "#fff", flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
-  bottomNav: { position: "absolute", left: 0, right: 0, bottom: 0, minHeight: 64, borderTopWidth: 1, borderTopColor: "#efefef" },
+  drawerIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: dark ? night.surface : "#FFF0CA", alignItems: "center", justifyContent: "center" },
+  drawerIconSelected: { backgroundColor: dark ? night.positive : "#DBE9D3" },
+  drawerIconDisabled: { backgroundColor: dark ? night.raised : "#F2EEE2" },
+  drawerText: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 17, color: dark ? night.ink : palette.ink, fontWeight: "600" },
+  drawerTextSelected: { color: dark ? night.green : palette.green, fontWeight: "700" },
+  drawerTextDisabled: { color: dark ? night.muted : palette.muted },
+  drawerFooter: { paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: dark ? night.border : "#E9DCA7" },
+  drawerAccountButton: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: dark ? night.border : "#C9DFC8", borderRadius: 12, backgroundColor: dark ? night.raised : "#F6FAF0" },
+  drawerAccountText: { color: dark ? night.green : palette.green, fontSize: 14, fontWeight: "700" },
+  navRow: { backgroundColor: dark ? night.surface : "#fff", flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
+  bottomNav: { position: "absolute", left: 0, right: 0, bottom: 0, minHeight: 64, borderTopWidth: 1, borderTopColor: dark ? night.border : "#efefef" },
   homeNavPosition: { position: "absolute", left: 0, right: 0, paddingHorizontal: 16, alignItems: "center" },
   homeNav: { width: "100%", maxWidth: 398, minHeight: 56, borderRadius: 14, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 },
   homeNavText: { minHeight: 14, fontSize: 10 },
   navItem: { width: "20%", minHeight: 56, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
-  navText: { width: "100%", minHeight: 28, textAlign: "center", fontSize: 11, lineHeight: 13, color: colors.cocoa, fontWeight: "700" },
-  navTextActive: { color: colors.amber, fontWeight: "900" }
-});
+  navText: { width: "100%", minHeight: 28, textAlign: "center", fontSize: 11, lineHeight: 13, color: dark ? night.muted : colors.cocoa, fontWeight: "700" },
+  navTextActive: { color: dark ? night.gold : colors.amber, fontWeight: "900" }
+}));

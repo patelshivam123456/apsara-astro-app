@@ -1,11 +1,12 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as FileSystem from "expo-file-system/legacy";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Avatar, Button, Checkbox, Chip, ProgressBar, Snackbar, Switch, Text, TextInput } from "react-native-paper";
+import { Avatar, Button, Checkbox, Chip, ProgressBar, Snackbar, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
@@ -94,11 +95,14 @@ function getDocumentIds(data: Astrologer, tab: DocumentTab) {
 }
 
 export function AstrologerProfileScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const profile = useQuery({ queryKey: ["astrologer-profile"], queryFn: getAstrologerProfile });
-  const [editing, setEditing] = useState(false);
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const [editing, setEditing] = useState(edit === "1");
   const [activeDoc, setActiveDoc] = useState<DocumentTab>("aadhaar");
   const pageRefresh = usePageRefresh({ onRefresh: () => profile.refetch(), disabled: editing });
   const [form, setForm] = useState<FormState>(() => profile.data ? makeForm(profile.data) : {});
@@ -222,7 +226,7 @@ export function AstrologerProfileScreen() {
               onPress={() => setEditing((value) => !value)}
               style={[styles.roundAction, editing && styles.roundActionActive]}
             >
-              <MaterialCommunityIcons name={editing ? "close" : "pencil"} size={18} color={colors.ink} />
+              <MaterialCommunityIcons name={editing ? "close" : "pencil"} size={18} color={dark ? night.ink : colors.ink} />
             </Pressable>
           </View>
         </View>
@@ -266,7 +270,7 @@ export function AstrologerProfileScreen() {
                 <Text style={styles.smallLabel}>{t("Profile completion")}</Text>
                 <Text style={styles.progressValue}>{completion}%</Text>
               </View>
-              <ProgressBar progress={completion / 100} color="#e68a22" style={styles.progress} />
+              <ProgressBar progress={completion / 100} color={dark ? night.ink : "#e68a22"} style={styles.progress} />
               <Text style={styles.hint}>{t("Profile values are currently available from the account data.")}</Text>
               <Button
                 mode="outlined"
@@ -346,7 +350,7 @@ export function AstrologerProfileScreen() {
                   documentIds.map((fileId, index) => (
                     <View key={`${fileId}-${index}`} style={styles.documentRow}>
                       <View style={styles.documentInfo}>
-                        <MaterialCommunityIcons name="file-document-outline" size={22} color={colors.amber} />
+                        <MaterialCommunityIcons name="file-document-outline" size={22} color={dark ? night.gold : colors.amber} />
                         <Text style={styles.documentId} numberOfLines={1}>{fileId}</Text>
                       </View>
                       <Button
@@ -394,6 +398,7 @@ export function AstrologerProfileScreen() {
 }
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.section}>
@@ -405,6 +410,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle: strin
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.statCard}>
@@ -431,6 +437,8 @@ function ProfileInput({
   grayWhenDisabled?: boolean;
   onChangeText?: (value: string) => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const displayValue = !editable && translateValue && value ? t(value) : value;
   return (
@@ -446,7 +454,7 @@ function ProfileInput({
       style={[styles.input, grayWhenDisabled && !editable && styles.disabledInput, multiline && styles.multilineInput]}
       outlineStyle={styles.inputOutline}
       contentStyle={[styles.inputContent, grayWhenDisabled && !editable && styles.disabledInputContent]}
-      theme={{ colors: { background: grayWhenDisabled && !editable ? "#eeeeee" : "#fffdf8", primary: colors.amber, outline: colors.border } }}
+      theme={{ colors: { background: grayWhenDisabled && !editable ? "#eeeeee" : "#fffdf8", primary: dark ? night.gold : colors.amber, outline: dark ? night.border : colors.border } }}
     />
   );
 }
@@ -468,6 +476,8 @@ function AddableListInput({
   onAdd: () => void;
   onRemove: (value: string) => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.addableWrap}>
@@ -482,7 +492,7 @@ function AddableListInput({
             style={[styles.input, styles.addInput]}
             outlineStyle={styles.inputOutline}
             contentStyle={styles.inputContent}
-            theme={{ colors: { background: "#fffdf8", primary: colors.amber, outline: colors.border } }}
+            theme={{ colors: { background: dark ? night.surface : "#fffdf8", primary: dark ? night.gold : colors.amber, outline: dark ? night.border : colors.border } }}
           />
           <Button mode="contained-tonal" compact onPress={onAdd} style={styles.addButton}>
             {t("Add")}
@@ -505,6 +515,7 @@ function ConsultationModeSelector({
   editable: boolean;
   onToggle: (mode: string) => void;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.checkboxBlock}>
@@ -538,6 +549,7 @@ function TagRow({
   editable?: boolean;
   onRemove?: (value: string) => void;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (!values.length) return null;
   return (
@@ -655,76 +667,76 @@ function getDownloadErrorMessage(base64: string) {
   }
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
-  fixedHeaderSafe: { backgroundColor: colors.cream, borderBottomWidth: 1, borderBottomColor: "#f0dfae", zIndex: 40 },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
+  fixedHeaderSafe: { backgroundColor: dark ? night.background[0] : colors.cream, borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#f0dfae", zIndex: 40 },
   scrollContent: { padding: spacing.lg, gap: spacing.md },
   content: { gap: spacing.md },
   header: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.blue : colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
   headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, zIndex: 45 },
-  roundAction: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#ffad43", alignItems: "center", justifyContent: "center" },
-  roundActionActive: { backgroundColor: "#f7e2b6" },
-  heroCard: { flexDirection: "row", gap: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: "#e9c65e", backgroundColor: "#fff8e7", padding: spacing.md },
-  avatar: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#f0bf36" },
-  avatarLabel: { color: colors.amber, fontWeight: "900" },
+  roundAction: { width: 40, height: 40, borderRadius: 20, backgroundColor: dark ? night.raised : "#ffad43", alignItems: "center", justifyContent: "center" },
+  roundActionActive: { backgroundColor: dark ? night.raised : "#f7e2b6" },
+  heroCard: { flexDirection: "row", gap: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : "#e9c65e", backgroundColor: dark ? night.surface : "#fff8e7", padding: spacing.md },
+  avatar: { backgroundColor: dark ? night.surface : "#fff", borderWidth: 1, borderColor: dark ? night.border : "#f0bf36" },
+  avatarLabel: { color: dark ? night.gold : colors.amber, fontWeight: "900" },
   heroCopy: { flex: 1, minWidth: 0, gap: 4 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  name: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 19, lineHeight: 24, fontWeight: "900" },
-  approved: { color: colors.success, backgroundColor: "#dff5ea", borderRadius: 6, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 3, fontSize: 10, lineHeight: 13, fontWeight: "900" },
-  location: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "600" },
-  about: { color: colors.cocoa, marginTop: 7, fontSize: 13, lineHeight: 19 },
-  availabilityCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md },
-  smallLabel: { color: colors.cocoa, fontSize: 11, lineHeight: 14, fontWeight: "700" },
-  statusText: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
+  name: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontSize: 19, lineHeight: 24, fontWeight: "900" },
+  approved: { color: dark ? night.green : colors.success, backgroundColor: dark ? night.positive : "#dff5ea", borderRadius: 6, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 3, fontSize: 10, lineHeight: 13, fontWeight: "900" },
+  location: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "600" },
+  about: { color: dark ? night.muted : colors.cocoa, marginTop: 7, fontSize: 13, lineHeight: 19 },
+  availabilityCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.md },
+  smallLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  statusText: { color: dark ? night.ink : colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
   statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  statCard: { width: "48.5%", minHeight: 66, justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md },
-  statValue: { color: colors.ink, marginTop: 4, fontSize: 14, lineHeight: 18, fontWeight: "900" },
-  completionCard: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.xs },
+  statCard: { width: "48.5%", minHeight: 66, justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.md },
+  statValue: { color: dark ? night.ink : colors.ink, marginTop: 4, fontSize: 14, lineHeight: 18, fontWeight: "900" },
+  completionCard: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.md, gap: spacing.xs },
   progressTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  progressValue: { color: colors.amber, fontSize: 12, fontWeight: "900" },
-  progress: { height: 8, borderRadius: 8, backgroundColor: "#f3e1b6" },
-  hint: { color: colors.cocoa, fontSize: 11, lineHeight: 15 },
-  changePasswordButton: { marginTop: spacing.sm, borderRadius: 6, borderColor: colors.amber },
-  changePasswordText: { color: colors.amber, fontWeight: "900" },
-  section: { borderRadius: 8, borderWidth: 1, borderColor: "#e9c65e", backgroundColor: colors.surface, padding: spacing.md },
-  sectionTitle: { color: colors.ink, fontSize: 16, lineHeight: 20, fontWeight: "900" },
-  sectionSub: { color: colors.cocoa, marginTop: 3, fontSize: 12, lineHeight: 16 },
+  progressValue: { color: dark ? night.gold : colors.amber, fontSize: 12, fontWeight: "900" },
+  progress: { height: 8, borderRadius: 8, backgroundColor: dark ? night.raised : "#f3e1b6" },
+  hint: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 15 },
+  changePasswordButton: { marginTop: spacing.sm, borderRadius: 6, borderColor: dark ? night.border : colors.amber },
+  changePasswordText: { color: dark ? night.gold : colors.amber, fontWeight: "900" },
+  section: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : "#e9c65e", backgroundColor: dark ? night.surface : colors.surface, padding: spacing.md },
+  sectionTitle: { color: dark ? night.ink : colors.ink, fontSize: 16, lineHeight: 20, fontWeight: "900" },
+  sectionSub: { color: dark ? night.muted : colors.cocoa, marginTop: 3, fontSize: 12, lineHeight: 16 },
   sectionBody: { marginTop: spacing.md, gap: spacing.sm },
-  input: { backgroundColor: "#fffdf8", minHeight: 48 },
-  disabledInput: { backgroundColor: "#eeeeee" },
+  input: { backgroundColor: dark ? night.surface : "#fffdf8", minHeight: 48 },
+  disabledInput: { backgroundColor: dark ? night.raised : "#eeeeee" },
   multilineInput: { minHeight: 104 },
-  inputOutline: { borderColor: "#f0dfae", borderRadius: 6 },
-  inputContent: { color: colors.ink, fontSize: 13, lineHeight: 18 },
-  disabledInputContent: { color: "#777777" },
+  inputOutline: { borderColor: dark ? night.border : "#f0dfae", borderRadius: 6 },
+  inputContent: { color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 18 },
+  disabledInputContent: { color: dark ? night.muted : "#777777" },
   addableWrap: { gap: spacing.sm },
   addRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   addInput: { flex: 1, minWidth: 0 },
   addButton: { minWidth: 76, borderRadius: 6 },
-  readOnlyListLabel: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "700" },
+  readOnlyListLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "700" },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  tag: { backgroundColor: "#fff4dd", borderWidth: 1, borderColor: "#efc56d" },
-  tagText: { color: colors.amber, fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  tag: { backgroundColor: dark ? night.surface : "#fff4dd", borderWidth: 1, borderColor: dark ? night.border : "#efc56d" },
+  tagText: { color: dark ? night.gold : colors.amber, fontSize: 11, lineHeight: 14, fontWeight: "700" },
   checkboxBlock: { gap: spacing.sm },
   checkboxRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  checkboxItem: { minHeight: 42, flexDirection: "row", alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: "#efc56d", backgroundColor: "#fffaf0", paddingRight: spacing.md },
-  checkboxItemChecked: { backgroundColor: "#fff2d3", borderColor: colors.amber },
+  checkboxItem: { minHeight: 42, flexDirection: "row", alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : "#efc56d", backgroundColor: dark ? night.surface : "#fffaf0", paddingRight: spacing.md },
+  checkboxItemChecked: { backgroundColor: dark ? night.surface : "#fff2d3", borderColor: dark ? night.border : colors.amber },
   checkboxItemDisabled: { opacity: 0.78 },
-  checkboxText: { color: colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "800" },
+  checkboxText: { color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "800" },
   docTabs: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  docTab: { minHeight: 34, alignItems: "center", justifyContent: "center", borderRadius: 6, borderWidth: 1, borderColor: "#efc56d", backgroundColor: "#fffaf0", paddingHorizontal: spacing.sm },
-  docTabActive: { backgroundColor: "#fff2d3", borderColor: colors.amber },
-  docTabText: { color: colors.ink, fontSize: 11, lineHeight: 14, fontWeight: "800" },
-  docTabTextActive: { color: colors.amber },
-  documentPanel: { borderTopWidth: 1, borderTopColor: "#f0dfae", marginTop: spacing.xs, paddingTop: spacing.md, gap: spacing.sm },
-  documentTitle: { color: colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "900" },
+  docTab: { minHeight: 34, alignItems: "center", justifyContent: "center", borderRadius: 6, borderWidth: 1, borderColor: dark ? night.border : "#efc56d", backgroundColor: dark ? night.surface : "#fffaf0", paddingHorizontal: spacing.sm },
+  docTabActive: { backgroundColor: dark ? night.surface : "#fff2d3", borderColor: dark ? night.border : colors.amber },
+  docTabText: { color: dark ? night.ink : colors.ink, fontSize: 11, lineHeight: 14, fontWeight: "800" },
+  docTabTextActive: { color: dark ? night.gold : colors.amber },
+  documentPanel: { borderTopWidth: 1, borderTopColor: dark ? night.border : "#f0dfae", marginTop: spacing.xs, paddingTop: spacing.md, gap: spacing.sm },
+  documentTitle: { color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "900" },
   documentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   documentInfo: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  documentId: { flex: 1, minWidth: 0, color: colors.cocoa, fontSize: 12, lineHeight: 16 },
-  emptyDoc: { color: colors.cocoa, fontSize: 13, lineHeight: 18 },
-  updateBar: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: "#fffaf0", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, zIndex: 30 },
-  updateHint: { color: colors.cocoa, fontSize: 12, lineHeight: 16 },
+  documentId: { flex: 1, minWidth: 0, color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16 },
+  emptyDoc: { color: dark ? night.muted : colors.cocoa, fontSize: 13, lineHeight: 18 },
+  updateBar: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fffaf0", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, zIndex: 30 },
+  updateHint: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16 },
   updateButton: { borderRadius: 6, backgroundColor: colors.amber },
   updateButtonText: { color: "#fff", fontWeight: "900" },
   errorSnack: { backgroundColor: colors.danger }
-});
+}));

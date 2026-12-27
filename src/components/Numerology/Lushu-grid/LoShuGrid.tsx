@@ -5,10 +5,11 @@ import { useTranslation } from "@/context/LanguageContext";
 import { LoShuGridResponse } from "@/services/numerology.service";
 
 import { defaultGrid } from "./constants";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { localizeDigitsInText } from "./utils";
 
 export function LoShuGrid({ grid, large, showEmptyDash = true }: { grid?: LoShuGridResponse["grid"]; large?: boolean; showEmptyDash?: boolean }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const rows = [grid?.topRow, grid?.middleRow, grid?.bottomRow].map((row, index) => row || Object.values(defaultGrid)[index]);
   return (

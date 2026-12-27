@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams, usePathname } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IRtcEngine, IRtcEngineEventHandler } from "react-native-agora";
 
@@ -20,6 +21,7 @@ import { endVoiceAppointment, getVoiceCredentials, updateVoiceInvitation } from 
 type CallState = "connecting" | "waiting" | "connected" | "reconnecting" | "ended" | "failed";
 
 export function VoiceCallScreen() {
+  const styles = useStyles();
   const { room, name, image, invite, appointmentId, direct } = useLocalSearchParams<VoiceCallParams>();
   const { personId } = useVoiceIdentity();
   useLayoutEffect(() => {
@@ -47,6 +49,8 @@ function VoiceRoom({ session, visible, role }: {
   visible: boolean;
   role: "client" | "astrologer";
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { personId, params } = session;
   const { room, name, image, invite } = params;
   const appointmentId = params.appointmentId || invite;
@@ -365,7 +369,7 @@ function VoiceRoom({ session, visible, role }: {
         <Text accessibilityLiveRegion="polite">{t(status[state])}</Text>
         {state === "connected" && peerMuted ? (
           <View style={styles.muteNotice} accessibilityLiveRegion="polite">
-            <MaterialCommunityIcons name="microphone-off" size={16} color={colors.cocoa} />
+            <MaterialCommunityIcons name="microphone-off" size={16} color={dark ? night.muted : colors.cocoa} />
             <Text>{name ? `${name} · ${t("Microphone muted")}` : t("The other participant’s microphone is muted.")}</Text>
           </View>
         ) : null}
@@ -406,12 +410,12 @@ function VoiceRoom({ session, visible, role }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   banner: { position: "absolute", right: spacing.lg, elevation: 6 },
   minimize: { alignSelf: "flex-start", margin: spacing.sm },
-  safe: { flex: 1, backgroundColor: colors.cream },
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
   content: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, gap: spacing.md },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.md },
   muteNotice: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
-  error: { color: colors.danger, textAlign: "center" }
-});
+  error: { color: dark ? night.danger : colors.danger, textAlign: "center" }
+}));

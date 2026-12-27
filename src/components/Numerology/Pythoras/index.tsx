@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -27,6 +28,7 @@ import {
 import { translateUniqueTexts } from "@/services/translation.service";
 
 export function PythagorasGridScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -156,6 +158,7 @@ export function PythagorasGridScreen() {
 }
 
 function PythagorasGrid({ grid }: { grid?: PythagoreanGridResponse["grid"] }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const rows = [grid?.topRow, grid?.middleRow, grid?.bottomRow].map((row) => row || ["", "", ""]);
 
@@ -178,6 +181,7 @@ function PythagorasGrid({ grid }: { grid?: PythagoreanGridResponse["grid"] }) {
 }
 
 function StatRow({ items, emphasized = false }: { items: { label: string; value?: string | number; note?: string }[]; emphasized?: boolean }) {
+  const styles = useStyles();
   const { language } = useTranslation();
 
   return (
@@ -205,6 +209,7 @@ function MissingRepeatedPanel({
   missingNumbers?: number[];
   repeatedNumbers?: number[];
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
 
   return (
@@ -231,6 +236,7 @@ function MissingRepeatedPanel({
 }
 
 function SoulNumberCard({ name, soulNumber }: { name: string; soulNumber?: number }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
 
   return (
@@ -258,6 +264,7 @@ function ChallengePinnacleTable({
   pinnacleNumber?: PythagoreanGridResponse["pinnacleNumber"];
   runningAge?: number;
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = [
     {
@@ -345,6 +352,7 @@ function PythagorasPredictionCards({
   pythagorasGrid: PythagoreanGridResponse | null;
   soulNumber?: number;
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = useMemo(() => getPythagorasPredictionItems(pythagorasGrid), [pythagorasGrid]);
   if (!rows.length) return null;
@@ -623,6 +631,7 @@ function getTrailingNumber(value: unknown): string | undefined {
 }
 
 function NameValueTable({ table }: { table?: PythagoreanNameTable }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const columnCount = Math.max(table?.letters?.length || 0, table?.tableRows?.[0]?.length || 0);
   const columns = columnCount ? Array.from({ length: columnCount }) : [];
@@ -652,6 +661,7 @@ function NameValueTable({ table }: { table?: PythagoreanNameTable }) {
 }
 
 function YearSequenceSeries({ sequence }: { sequence?: PythagoreanNameTableResponse["runningYearSequence"] }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const rows = getSequenceRows(sequence);
 
@@ -682,6 +692,7 @@ function getSequenceRows(sequence?: PythagoreanNameTableResponse["runningYearSeq
 }
 
 function CountRow({ counts }: { counts?: Record<string, number> }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
 
   return (
@@ -931,28 +942,28 @@ function buildNameTableExportRows(table: PythagoreanNameTable | undefined, langu
   ];
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f8f7f2" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : "#f8f7f2" },
   header: {
     minHeight: 58,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     gap: spacing.sm
   },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: "700", fontSize: 12, lineHeight: 19, textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontWeight: "700", fontSize: 12, lineHeight: 19, textAlign: "center" },
   headerButtonLabel: { fontWeight: "700" },
   scroll: { flex: 1 },
-  content: { alignSelf: "center", width: "100%", maxWidth: 420, minHeight: "100%", backgroundColor: "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
+  content: { alignSelf: "center", width: "100%", maxWidth: 420, minHeight: "100%", backgroundColor: dark ? night.surface : "#ffffc9", padding: spacing.lg, paddingBottom: 104, gap: spacing.lg },
   pythagorasGrid: {
     alignSelf: "center",
     width: 241,
     height: 183,
     borderRadius: 0,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     flexDirection: "row",
     flexWrap: "wrap",
     padding: 6,
@@ -968,8 +979,8 @@ const styles = StyleSheet.create({
     height: 54.4,
     borderRadius: 0,
     borderWidth: 1,
-    borderColor: "#d9d9d9",
-    backgroundColor: "#f8fff6",
+    borderColor: dark ? night.border : "#d9d9d9",
+    backgroundColor: dark ? night.surface : "#f8fff6",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 5,
@@ -979,13 +990,13 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1
   },
-  gridCellEmpty: { backgroundColor: "#eeeeee", borderColor: "#d7d7d7" },
-  gridText: { color: "#111", fontSize: 20, fontWeight: "900", textAlign: "center" },
-  gridTextEmpty: { color: "#9a9a9a" },
+  gridCellEmpty: { backgroundColor: dark ? night.raised : "#eeeeee", borderColor: dark ? night.border : "#d7d7d7" },
+  gridText: { color: dark ? night.ink : "#111", fontSize: 20, fontWeight: "900", textAlign: "center" },
+  gridTextEmpty: { color: dark ? night.ink : "#9a9a9a" },
   statPanel: {
     minHeight: 112,
     borderRadius: 8,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",
@@ -1003,16 +1014,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 8
   },
-  statDivider: { width: 1, alignSelf: "stretch", backgroundColor: "#e1e1e1" },
-  statLabel: { color: "#777", fontSize: 10, lineHeight: 15, fontWeight: "900", textAlign: "center" },
-  statLabelEmphasis: { color: "#111", fontSize: 14, lineHeight: 18, fontWeight: "700" },
-  statValue: { color: "#136a28", fontSize: 13, lineHeight: 28, fontWeight: "600", textAlign: "center", marginTop: 3 },
+  statDivider: { width: 1, alignSelf: "stretch", backgroundColor: dark ? night.raised : "#e1e1e1" },
+  statLabel: { color: dark ? night.muted : "#777", fontSize: 10, lineHeight: 15, fontWeight: "900", textAlign: "center" },
+  statLabelEmphasis: { color: dark ? night.ink : "#111", fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  statValue: { color: dark ? night.green : "#136a28", fontSize: 13, lineHeight: 28, fontWeight: "600", textAlign: "center", marginTop: 3 },
   statValueEmphasis: { fontSize: 30, lineHeight: 36, fontWeight: "900" },
-  statNote: { color: "#777", fontSize: 10, lineHeight: 13, fontWeight: "800", textAlign: "center", marginTop: 1 },
+  statNote: { color: dark ? night.muted : "#777", fontSize: 10, lineHeight: 13, fontWeight: "800", textAlign: "center", marginTop: 1 },
   countPanel: {
     minHeight: 58,
     borderRadius: 8,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden",
     shadowColor: "#0d3440",
     shadowOffset: { width: 0, height: 3 },
@@ -1023,14 +1034,14 @@ const styles = StyleSheet.create({
   countHeadingBox: {
     width: "100%",
     borderBottomWidth: 1,
-    borderBottomColor: "#e1e1e1",
+    borderBottomColor: dark ? night.border : "#e1e1e1",
     // alignItems: "flex-start",
     justifyContent: "center",
     paddingHorizontal: spacing.md,
     paddingVertical: 7
   },
   countHeading: {
-    color: "#145c24",
+    color: dark ? night.green : "#145c24",
     fontSize: 14,
     lineHeight: 18,
     fontWeight: "700",
@@ -1044,12 +1055,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 10
   },
-  countDivider: { width: 1, alignSelf: "stretch", backgroundColor: "#e1e1e1" },
-  countNumber: { color: "#777", fontSize: 14, lineHeight: 13, fontWeight: "700", textAlign: "center" },
-  countValue: { color: "#136a28", fontSize: 14, lineHeight: 21, fontWeight: "800", textAlign: "center", marginTop: 10 },
+  countDivider: { width: 1, alignSelf: "stretch", backgroundColor: dark ? night.raised : "#e1e1e1" },
+  countNumber: { color: dark ? night.muted : "#777", fontSize: 14, lineHeight: 13, fontWeight: "700", textAlign: "center" },
+  countValue: { color: dark ? night.green : "#136a28", fontSize: 14, lineHeight: 21, fontWeight: "800", textAlign: "center", marginTop: 10 },
   missingRepeatedPanel: {
     borderRadius: 8,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     shadowColor: "#0d3440",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
@@ -1058,57 +1069,57 @@ const styles = StyleSheet.create({
   },
   missingRepeatedRow: { minHeight: 62, flexDirection: "row" },
   missingRepeatedCell: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8 },
-  missingRepeatedDivider: { width: 1, backgroundColor: "#d6d6d6" },
-  missingRepeatedValueDivider: { width: "100%", height: 1, backgroundColor: "#d6d6d6", marginTop: 7, marginBottom: 6 },
-  missingRepeatedLabel: { color: "#000", fontSize: 14, lineHeight: 17, fontWeight: "800", textAlign: "center" },
-  missingRepeatedValue: { color: "#000", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center" },
+  missingRepeatedDivider: { width: 1, backgroundColor: dark ? night.raised : "#d6d6d6" },
+  missingRepeatedValueDivider: { width: "100%", height: 1, backgroundColor: dark ? night.raised : "#d6d6d6", marginTop: 7, marginBottom: 6 },
+  missingRepeatedLabel: { color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 17, fontWeight: "800", textAlign: "center" },
+  missingRepeatedValue: { color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center" },
   soulCard: {
     borderRadius: 8,
-    backgroundColor: "#fffdf5",
+    backgroundColor: dark ? night.surface : "#fffdf5",
     shadowColor: "#0d3440",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 7,
     elevation: 5
   },
-  soulRow: { minHeight: 42, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#d6d6d6" },
-  soulLabel: { flex: 1, borderRightWidth: 1, borderRightColor: "#d6d6d6", color: "#000", fontSize: 14, lineHeight: 17, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  soulName: { flex: 1.35, color: "#000", fontSize: 14, lineHeight: 17, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  soulValue: { flex: 1.35, color: "#000", fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  nameNumberSectionHeading: { backgroundColor: "#ffc6d9", color: "#000", fontSize: 15, lineHeight: 19, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 8 },
-  predictionCard: { borderWidth: 1, borderColor: "#8f8f78", borderRadius: 3, backgroundColor: "#fffff8", overflow: "hidden" },
-  predictionRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#8f8f78" },
+  soulRow: { minHeight: 42, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6" },
+  soulLabel: { flex: 1, borderRightWidth: 1, borderRightColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 17, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  soulName: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 17, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  soulValue: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  nameNumberSectionHeading: { backgroundColor: dark ? night.negative : "#ffc6d9", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 19, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 8 },
+  predictionCard: { borderWidth: 1, borderColor: dark ? night.border : "#8f8f78", borderRadius: 3, backgroundColor: dark ? night.surface : "#fffff8", overflow: "hidden" },
+  predictionRow: { minHeight: 34, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#8f8f78" },
   predictionBodyRow: { minHeight: 58, flexDirection: "row" },
-  predictionLabel: { flex: 1, borderRightWidth: 1, borderRightColor: "#8f8f78", color: "#000", fontSize: 11, lineHeight: 14, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
-  predictionValue: { flex: 1.35, color: "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
-  predictionBody: { flex: 1.35, color: "#000", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left", textAlignVertical: "top", paddingHorizontal: 5, paddingVertical: 6 },
+  predictionLabel: { flex: 1, borderRightWidth: 1, borderRightColor: dark ? night.border : "#8f8f78", color: dark ? night.ink : "#000", fontSize: 11, lineHeight: 14, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  predictionValue: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  predictionBody: { flex: 1.35, color: dark ? night.ink : "#000", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left", textAlignVertical: "top", paddingHorizontal: 5, paddingVertical: 6 },
   challengeBlock: {
     borderRadius: 8,
     padding: 0
   },
   challengeTable: {
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: dark ? night.border : "#d6d6d6",
     borderRadius: 6,
     overflow: "hidden"
   },
   challengeRow: { minHeight: 38, flexDirection: "row" },
-  challengeHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", backgroundColor: "#d8f4d1", color: "#000", fontSize: 15, lineHeight: 17, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
-  challengeCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 15, lineHeight: 17, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
-  challengeOrderCell: { backgroundColor: "#efffc8" },
-  challengeNumberCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", backgroundColor: "#fbffac", color: "#000", fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
-  challengePeriodCell: { flex: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", backgroundColor: "#fbffac", color: "#000", fontSize: 14, lineHeight: 17, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  challengeHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", backgroundColor: dark ? night.positive : "#d8f4d1", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 17, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  challengeCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 17, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  challengeOrderCell: { backgroundColor: dark ? night.positive : "#efffc8" },
+  challengeNumberCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", backgroundColor: dark ? night.surface : "#fbffac", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  challengePeriodCell: { flex: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", backgroundColor: dark ? night.surface : "#fbffac", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 17, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
   orderCell: { flex: 0.75 },
-  challengeSummary: { marginTop: 12, borderWidth: 1, borderColor: "#d6d6d6", borderRadius: 6, overflow: "hidden" },
+  challengeSummary: { marginTop: 12, borderWidth: 1, borderColor: dark ? night.border : "#d6d6d6", borderRadius: 6, overflow: "hidden" },
   challengeFooterRow: { minHeight: 34, flexDirection: "row" },
-  challengeFooterLabel: { flex: 3, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 15, lineHeight: 17, fontWeight: "800", textAlignVertical: "center", paddingHorizontal: 9, paddingVertical: 6 },
-  challengeFooterValue: { flex: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
-  nameTableSectionHeading: { backgroundColor: "#ffc6d9", color: "#000", fontSize: 15, lineHeight: 19, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 8 },
+  challengeFooterLabel: { flex: 3, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 17, fontWeight: "800", textAlignVertical: "center", paddingHorizontal: 9, paddingVertical: 6 },
+  challengeFooterValue: { flex: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 6 },
+  nameTableSectionHeading: { backgroundColor: dark ? night.negative : "#ffc6d9", color: dark ? night.ink : "#000", fontSize: 15, lineHeight: 19, fontWeight: "800", textAlign: "center", paddingHorizontal: 10, paddingVertical: 8 },
   nameTablePanel: {
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: dark ? night.border : "#d6d6d6",
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden",
     shadowColor: "#0d3440",
     shadowOffset: { width: 0, height: 3 },
@@ -1116,16 +1127,16 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4
   },
-  nameTableTitle: { color: "#000", fontSize: 13, lineHeight: 17, fontWeight: "700", textAlign: "center", paddingVertical: 6 },
+  nameTableTitle: { color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 17, fontWeight: "700", textAlign: "center", paddingVertical: 6 },
   nameValueTable: { width: "100%" },
   nameValueRow: { minHeight: 25, flexDirection: "row" },
-  nameValueHeadCell: { flex: 1, borderTopWidth: 1, borderRightWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 13, lineHeight: 15, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 2, paddingVertical: 4 },
-  nameValueCell: { flex: 1, borderTopWidth: 1, borderRightWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 12, lineHeight: 14, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 2, paddingVertical: 4 },
+  nameValueHeadCell: { flex: 1, borderTopWidth: 1, borderRightWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 15, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 2, paddingVertical: 4 },
+  nameValueCell: { flex: 1, borderTopWidth: 1, borderRightWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 14, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 2, paddingVertical: 4 },
   sequencePanel: {
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: dark ? night.border : "#d6d6d6",
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden",
     shadowColor: "#0d3440",
     shadowOffset: { width: 0, height: 3 },
@@ -1133,10 +1144,10 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4
   },
-  sequenceTitle: { borderBottomWidth: 1, borderBottomColor: "#d6d6d6", color: "#000", fontSize: 14, lineHeight: 18, fontWeight: "700", textAlign: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  sequenceTitle: { borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 18, fontWeight: "700", textAlign: "center", paddingHorizontal: 6, paddingVertical: 6 },
   sequenceHeadRow: { minHeight: 28, flexDirection: "row" },
-  sequenceHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 13, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
+  sequenceHeadCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
   sequenceRow: { minHeight: 27, flexDirection: "row" },
-  sequenceCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d6d6d6", color: "#000", fontSize: 12, lineHeight: 15, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
-  validation: { color: colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
-});
+  sequenceCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d6d6d6", color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 15, fontWeight: "600", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
+  validation: { color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "800", lineHeight: 17 }
+}));

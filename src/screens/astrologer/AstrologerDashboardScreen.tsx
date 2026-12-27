@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
@@ -7,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Badge, IconButton, Text } from "react-native-paper";
+import { Badge, IconButton, Text, useTheme } from "react-native-paper";
 import Svg, { Image as SvgImage } from "react-native-svg";
 
 import {
@@ -64,6 +65,8 @@ const fallbackExperts: Astrologer[] = [
 ];
 
 export function AstrologerDashboardScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const requireFeature = useFeatureAccess();
   const { width } = useWindowDimensions();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -129,14 +132,14 @@ export function AstrologerDashboardScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.phone}>
         <LinearGradient
-          colors={palette.background}
+          colors={dark ? night.background : palette.background}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0.85 }}
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("Menu")} style={styles.iconTap} onPress={() => setDrawerOpen(true)}>
-            <MaterialCommunityIcons name="menu" size={27} color={palette.ink} />
+            <MaterialCommunityIcons name="menu" size={27} color={dark ? night.ink : palette.ink} />
           </Pressable>
           <View style={styles.brand} accessible accessibilityLabel="Apsra Astro">
             <View style={styles.logoFrame}>
@@ -150,14 +153,14 @@ export function AstrologerDashboardScreen() {
           </View>
           {walletAccess ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("Wallet Balance")} ${balanceLabel}`} style={styles.wallet} onPress={() => router.push("/wallet")}>
-              <MaterialCommunityIcons name="wallet-outline" size={17} color="#621D16" />
+              <MaterialCommunityIcons name="wallet-outline" size={17} color={dark ? night.gold : "#621D16"} />
               <Text style={styles.walletText} numberOfLines={1} adjustsFontSizeToFit>{balanceLabel}</Text>
-              <MaterialCommunityIcons name="plus-circle" size={19} color={palette.green} />
+              <MaterialCommunityIcons name="plus-circle" size={19} color={dark ? night.green : palette.green} />
             </Pressable>
           ) : null}
           <LanguageSelector compact />
           <View style={styles.notification} accessible accessibilityLabel={t("Notifications")}>
-            <MaterialCommunityIcons name="bell-outline" size={25} color={palette.ink} />
+            <MaterialCommunityIcons name="bell-outline" size={25} color={dark ? night.ink : palette.ink} />
             <View style={styles.notificationDot} />
           </View>
         </View>
@@ -176,14 +179,14 @@ export function AstrologerDashboardScreen() {
 
           {showAstrologerList ? (
             <Pressable accessibilityRole="button" style={styles.search} onPress={openDirectory}>
-              <MaterialCommunityIcons name="magnify" size={18} color={palette.muted} />
+              <MaterialCommunityIcons name="magnify" size={18} color={dark ? night.muted : palette.muted} />
               <Text style={styles.searchLabel}>{t("Find astrologers")}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={17} color={palette.muted} />
+              <MaterialCommunityIcons name="chevron-right" size={17} color={dark ? night.muted : palette.muted} />
             </Pressable>
           ) : null}
 
           <LinearGradient
-            colors={["#F6D605", "#FAE244", "#FCE865"]}
+            colors={dark ? night.banner : ["#F6D605", "#FAE244", "#FCE865"]}
             locations={[0.0009, 0.4904, 0.9991]}
             start={{ x: 0, y: 0.498 }}
             end={{ x: 1, y: 0.502 }}
@@ -274,6 +277,7 @@ export function AstrologerDashboardScreen() {
 }
 
 function BannerAction({ icon, label, onPress }: { icon: IconName; label: string; onPress?: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" disabled={!onPress} onPress={onPress} style={[styles.bannerAction, !onPress && styles.bannerActionDisabled]}>
       <MaterialCommunityIcons name={icon} size={15} color="#FFFFFF" />
@@ -325,6 +329,8 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
   onViewAll: () => void;
   onFilter: () => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const { personId, isAstrologer } = useVoiceIdentity();
   const { data: appointments } = useVoiceAppointments(isAstrologer ? "" : personId);
@@ -338,13 +344,13 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
             <Text style={styles.sectionText}>{t(title)}</Text>
             {sectionIndex === 0 ? (
               <View>
-                <IconButton accessibilityLabel={t("Filters")} icon="tune-variant" iconColor={palette.ink} size={16} onPress={onFilter} style={styles.sectionFilter} />
+                <IconButton accessibilityLabel={t("Filters")} icon="tune-variant" iconColor={dark ? night.ink : palette.ink} size={16} onPress={onFilter} style={styles.sectionFilter} />
                 {activeFilterCount ? <Badge style={styles.sectionFilterBadge}>{activeFilterCount}</Badge> : null}
               </View>
             ) : null}
             <Pressable accessibilityRole="button" onPress={onViewAll} style={styles.viewAllButton}>
               <Text style={styles.viewAll}>{t("View all")}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={15} color={palette.muted} />
+              <MaterialCommunityIcons name="chevron-right" size={15} color={dark ? night.muted : palette.muted} />
             </Pressable>
           </View>
           {experts.length ? (
@@ -379,7 +385,7 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
                         ) : null}
                         {showRating ? (
                           <View style={styles.ratingBadge}>
-                            <MaterialCommunityIcons name="star" size={12} color="#F6D605" />
+                            <MaterialCommunityIcons name="star" size={12} color={dark ? night.gold : "#F6D605"} />
                             <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
                           </View>
                         ) : null}
@@ -392,7 +398,7 @@ function ExpertSections({ sections, activeFilterCount, onViewAll, onFilter }: {
                       </View>
                     </Pressable>
                     <DirectChatButton astrologerId={astrologer.publicId} name={name} mode="text"
-                      style={styles.chatPill} contentStyle={styles.bookingContent} labelStyle={styles.bookingLabel} textColor={palette.green} />
+                      style={styles.chatPill} contentStyle={styles.bookingContent} labelStyle={styles.bookingLabel} textColor={dark ? night.green : palette.green} />
                     {astrologer.publicId ? (
                       <VoiceBookingButton
                         astrologerId={astrologer.publicId}
@@ -430,10 +436,12 @@ function formatExperience(experience: number | string) {
 }
 
 function TrustItem({ icon, label }: { icon: IconName; label: string }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   return (
     <View style={styles.trustItem}>
       <View style={styles.trustCircle}>
-        <MaterialCommunityIcons name={icon} size={28} color={palette.ink} />
+        <MaterialCommunityIcons name={icon} size={28} color={dark ? night.ink : palette.ink} />
       </View>
       <Text style={styles.trustText} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
     </View>
@@ -441,6 +449,7 @@ function TrustItem({ icon, label }: { icon: IconName; label: string }) {
 }
 
 function StatPill({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.statPill}>
       <Text style={styles.statValue}>{value}</Text>
@@ -454,8 +463,8 @@ const homeSectionGap = 14;
 const homeContentInset = 16;
 const serviceIconSize = 56;
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FFFDD6" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : "#FFFDD6" },
   phone: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 430 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: homeContentInset, paddingBottom: 88, gap: homeSectionGap },
@@ -466,23 +475,23 @@ const styles = StyleSheet.create({
   headerLogo: { width: 44, height: 40 },
   wordmarkFrame: { flex: 1, minWidth: 0, maxWidth: 128, height: 20, mixBlendMode: "multiply" },
   notification: { width: 32, height: 44, justifyContent: "center", alignItems: "center" },
-  notificationDot: { position: "absolute", top: 11, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: "#F40000", borderWidth: 1, borderColor: "#FEFEF6" },
-  wallet: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 33, maxWidth: 106, borderWidth: 1, borderColor: "#F1D886", borderRadius: 10, paddingHorizontal: 7, backgroundColor: "#FFFDF6" },
-  walletText: { flexShrink: 1, color: palette.ink, fontSize: 13, fontWeight: "700" },
+  notificationDot: { position: "absolute", top: 11, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: "#F40000", borderWidth: 1, borderColor: dark ? night.border : "#FEFEF6" },
+  wallet: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 33, maxWidth: 106, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", borderRadius: 10, paddingHorizontal: 7, backgroundColor: dark ? night.surface : "#FFFDF6" },
+  walletText: { flexShrink: 1, color: dark ? night.ink : palette.ink, fontSize: 13, fontWeight: "700" },
   profileRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   profileCopy: { flex: 1 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#621D16", fontSize: 15, fontWeight: "800" },
-  welcome: { color: palette.muted, fontSize: 12 },
-  name: { color: palette.ink, fontSize: 17, fontWeight: "700" },
-  search: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "#E8E5D9", backgroundColor: "#FFFFFF" },
-  searchLabel: { flex: 1, color: palette.muted, fontSize: 14 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: dark ? night.raised : "#F1D886", alignItems: "center", justifyContent: "center" },
+  avatarText: { color: dark ? night.gold : "#621D16", fontSize: 15, fontWeight: "800" },
+  welcome: { color: dark ? night.muted : palette.muted, fontSize: 12 },
+  name: { color: dark ? night.ink : palette.ink, fontSize: 17, fontWeight: "700" },
+  search: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: dark ? night.border : "#E8E5D9", backgroundColor: dark ? night.surface : "#FFFFFF" },
+  searchLabel: { flex: 1, color: dark ? night.muted : palette.muted, fontSize: 14 },
   banner: { position: "relative", overflow: "hidden", borderRadius: 20, minHeight: 142, padding: 12, justifyContent: "center", gap: 6 },
   bannerZodiac: { position: "absolute", width: 260, height: 173, right: -32, top: -26, opacity: 0.55 },
   bannerPortrait: { position: "absolute", width: 158, height: 158, right: -10, bottom: 0 },
-  bannerTitle: { color: palette.ink, fontFamily: "serif", fontSize: 23, fontWeight: "700", width: "77%" },
+  bannerTitle: { color: dark ? night.ink : palette.ink, fontFamily: "serif", fontSize: 23, fontWeight: "700", width: "77%" },
   bannerTitleCompact: { fontSize: 19 },
-  bannerDescription: { color: "#514617", fontSize: 12, lineHeight: 16, maxWidth: "65%" },
+  bannerDescription: { color: dark ? night.gold : "#514617", fontSize: 12, lineHeight: 16, maxWidth: "65%" },
   bannerActions: { flexDirection: "row", gap: 7, marginTop: 6 },
   bannerAction: { flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: palette.green, paddingHorizontal: 6, paddingVertical: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   bannerActionDisabled: { backgroundColor: "#426F41" },
@@ -494,41 +503,41 @@ const styles = StyleSheet.create({
   firstServiceItem: { width: serviceIconSize },
   compatibilityItem: { width: "auto", minWidth: 80, flexShrink: 0 },
   serviceCircle: { width: serviceIconSize, height: serviceIconSize, borderRadius: serviceIconSize / 2, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 },
-  serviceText: { color: palette.ink, fontSize: 13, lineHeight: 17, textAlign: "center", fontWeight: "600" },
+  serviceText: { color: dark ? night.ink : palette.ink, fontSize: 13, lineHeight: 17, textAlign: "center", fontWeight: "600" },
   pressed: { opacity: 0.75 },
   expertSections: { gap: homeSectionGap },
   sectionTitle: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36 },
-  sectionText: { flex: 1, fontSize: 15, fontWeight: "700", color: palette.ink },
+  sectionText: { flex: 1, fontSize: 15, fontWeight: "700", color: dark ? night.ink : palette.ink },
   sectionFilter: { width: 36, height: 36, margin: 0 },
   sectionFilterBadge: { position: "absolute", top: 0, right: -2, backgroundColor: colors.danger },
   viewAllButton: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
-  viewAll: { fontSize: 11, color: palette.muted },
+  viewAll: { fontSize: 11, color: dark ? night.muted : palette.muted },
   expertCarousel: { gap: 10, paddingHorizontal: homeContentInset, paddingVertical: 5 },
-  expertCard: { width: 132, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: 12, gap: 6, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
+  expertCard: { width: 132, borderRadius: 24, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.raised : palette.card, padding: 12, gap: 6, shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
   expertProfile: { flexGrow: 1, gap: 4 },
-  expertPhoto: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, marginBottom: 4, backgroundColor: "#F5E4AC", alignItems: "center", justifyContent: "center" },
-  onlineBorder: { borderWidth: 2, borderColor: palette.green },
+  expertPhoto: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, marginBottom: 4, backgroundColor: dark ? night.raised : "#F5E4AC", alignItems: "center", justifyContent: "center" },
+  onlineBorder: { borderWidth: 2, borderColor: dark ? night.border : palette.green },
   expertAvatarImage: { width: "100%", height: "100%", borderRadius: 36 },
-  expertInitial: { color: "#621D16", fontSize: 24, fontWeight: "600" },
-  onlineDot: { position: "absolute", bottom: 1, right: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: palette.green, borderWidth: 1, borderColor: palette.card },
+  expertInitial: { color: dark ? night.gold : "#621D16", fontSize: 24, fontWeight: "600" },
+  onlineDot: { position: "absolute", bottom: 1, right: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: palette.green, borderWidth: 1, borderColor: dark ? night.border : palette.card },
   offlineDot: { backgroundColor: "#888888" },
-  ratingBadge: { position: "absolute", right: -12, top: 0, borderRadius: 9, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FBF1D8" },
-  ratingText: { fontSize: 10, color: palette.ink },
-  expertName: { textAlign: "center", fontSize: 14, lineHeight: 18, color: palette.ink, fontWeight: "600" },
-  expertRole: { textAlign: "center", fontSize: 12, lineHeight: 16, color: "#621D16", fontWeight: "400" },
+  ratingBadge: { position: "absolute", right: -12, top: 0, borderRadius: 9, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: dark ? night.surface : "#FBF1D8" },
+  ratingText: { fontSize: 10, color: dark ? night.ink : palette.ink },
+  expertName: { textAlign: "center", fontSize: 14, lineHeight: 18, color: dark ? night.ink : palette.ink, fontWeight: "600" },
+  expertRole: { textAlign: "center", fontSize: 12, lineHeight: 16, color: dark ? night.gold : "#621D16", fontWeight: "400" },
   expertMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6, marginBottom: 3, gap: 4 },
-  expertMeta: { flexShrink: 1, fontSize: 12, lineHeight: 16, color: palette.ink },
-  price: { fontSize: 11, lineHeight: 16, color: palette.ink, fontWeight: "600" },
-  chatPill: { height: expertActionHeight, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: "#EBF0E2" },
-  bookingButton: { borderRadius: 8, borderColor: palette.green },
+  expertMeta: { flexShrink: 1, fontSize: 12, lineHeight: 16, color: dark ? night.ink : palette.ink },
+  price: { fontSize: 11, lineHeight: 16, color: dark ? night.ink : palette.ink, fontWeight: "600" },
+  chatPill: { height: expertActionHeight, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: dark ? night.raised : "#EBF0E2" },
+  bookingButton: { borderRadius: 8, borderColor: dark ? night.border : palette.green },
   bookingContent: { minHeight: expertActionHeight, height: expertActionHeight },
   bookingLabel: { fontSize: 11, lineHeight: 14, fontWeight: "500", marginHorizontal: 2, marginVertical: 0 },
   profileStats: { flexDirection: "row", gap: 8 },
-  statPill: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: palette.card, borderWidth: 1, borderColor: "#F1D886", alignItems: "center", justifyContent: "center" },
-  statValue: { color: palette.ink, fontSize: 17, fontWeight: "800" },
-  statLabel: { color: palette.muted, fontSize: 11 },
+  statPill: { flex: 1, minHeight: 54, borderRadius: 12, backgroundColor: dark ? night.raised : palette.card, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", alignItems: "center", justifyContent: "center" },
+  statValue: { color: dark ? night.ink : palette.ink, fontSize: 17, fontWeight: "800" },
+  statLabel: { color: dark ? night.muted : palette.muted, fontSize: 11 },
   trustRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
   trustItem: { width: "31%", alignItems: "center", gap: 8 },
-  trustCircle: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
-  trustText: { textAlign: "center", fontSize: 12, lineHeight: 15, color: palette.ink, fontWeight: "700" }
-});
+  trustCircle: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: dark ? night.surface : "#FFFFFF", shadowColor: "#000000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 2 },
+  trustText: { textAlign: "center", fontSize: 12, lineHeight: 15, color: dark ? night.ink : palette.ink, fontWeight: "700" }
+}));

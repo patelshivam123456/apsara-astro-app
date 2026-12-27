@@ -1,11 +1,12 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Button, Snackbar, Switch, Text, TextInput } from "react-native-paper";
+import { Button, Snackbar, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
@@ -76,6 +77,8 @@ function parseDate(value?: string) {
 }
 
 export function ProfileScreen({ accountId }: { accountId: string }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const signOut = useAuthStore((state) => state.signOut);
@@ -87,6 +90,15 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
   const [showDobPicker, setShowDobPicker] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const startEditing = useRef(edit === "1");
+  useEffect(() => {
+    if (!startEditing.current || !profile.data) return;
+    startEditing.current = false;
+    const data = profile.data;
+    setDraft({ ...data, mobileNo: data.mobileNo || data.phone || "" });
+  }, [profile.data]);
 
   const editing = draft !== null;
   const data = draft ?? profile.data ?? {};
@@ -146,10 +158,10 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
   return (
     <View style={styles.root}>
       <View style={styles.page}>
-        <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
         <SafeAreaView edges={["top"]} style={styles.fixedHeaderSafe}>
           <View style={styles.header}>
-            <Button mode="text" textColor={palette.green} icon="arrow-left" compact onPress={() => router.replace("/astrologer")}>
+            <Button mode="text" textColor={dark ? night.green : palette.green} icon="arrow-left" compact onPress={() => router.replace("/astrologer")}>
               {t("Back")}
             </Button>
             <Text style={styles.headerTitle}>{t("Profile & Settings")}</Text>
@@ -161,7 +173,7 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
                 onPress={toggleEditing}
                 style={[styles.roundAction, editing && styles.roundActionActive]}
               >
-                <MaterialCommunityIcons name={editing ? "close" : "pencil"} size={18} color={colors.ink} />
+                <MaterialCommunityIcons name={editing ? "close" : "pencil"} size={18} color={dark ? night.ink : colors.ink} />
               </Pressable>
             </View>
           </View>
@@ -296,6 +308,7 @@ export function ProfileScreen({ accountId }: { accountId: string }) {
 }
 
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.section}>
@@ -321,6 +334,8 @@ function ProfileInput({
   translateValue?: boolean;
   onChangeText?: (value: string) => void;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const displayValue = editable ? value : value ? (translateValue ? t(value) : value) : "-";
   if (!editable) {
@@ -344,12 +359,14 @@ function ProfileInput({
       style={[styles.input, multiline && styles.multilineInput]}
       outlineStyle={styles.inputOutline}
       contentStyle={styles.inputContent}
-      theme={{ colors: { background: "#fffdf8", primary: palette.green, outline: palette.cardBorder } }}
+      theme={{ colors: { background: dark ? night.surface : "#fffdf8", primary: dark ? night.green : palette.green, outline: dark ? night.border : palette.cardBorder } }}
     />
   );
 }
 
 function DateField({ label, value, editable, onPress }: { label: string; value: string; editable: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <Pressable disabled={!editable} onPress={onPress}>
@@ -364,13 +381,14 @@ function DateField({ label, value, editable, onPress }: { label: string; value: 
         style={styles.input}
         outlineStyle={styles.inputOutline}
         contentStyle={styles.inputContent}
-        theme={{ colors: { background: "#fffdf8", primary: palette.green, outline: palette.cardBorder } }}
+        theme={{ colors: { background: dark ? night.surface : "#fffdf8", primary: dark ? night.green : palette.green, outline: dark ? night.border : palette.cardBorder } }}
       />
     </Pressable>
   );
 }
 
 function PreferenceRow({ label, value }: { label: string; value: boolean }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.preferenceRow}>
@@ -380,50 +398,50 @@ function PreferenceRow({ label, value }: { label: string; value: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background[1] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[1] },
   page: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 430 },
   fill: { flex: 1 },
-  detailRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#E7DDB9", gap: 2 },
-  detailLabel: { color: palette.muted, fontSize: 12 },
-  detailValue: { color: palette.ink, fontSize: 15, lineHeight: 21, fontWeight: "500" },
+  detailRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: dark ? night.border : "#E7DDB9", gap: 2 },
+  detailLabel: { color: dark ? night.muted : palette.muted, fontSize: 12 },
+  detailValue: { color: dark ? night.ink : palette.ink, fontSize: 15, lineHeight: 21, fontWeight: "500" },
   fixedHeaderSafe: { zIndex: 40 },
   header: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm },
-  headerTitle: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 16, lineHeight: 20, fontWeight: "700", textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.ink : palette.ink, fontSize: 16, lineHeight: 20, fontWeight: "700", textAlign: "center" },
   headerActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, zIndex: 45 },
-  roundAction: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
-  roundActionActive: { backgroundColor: "#f7e2b6" },
+  roundAction: { width: 40, height: 40, borderRadius: 20, backgroundColor: dark ? night.raised : "#F1D886", alignItems: "center", justifyContent: "center" },
+  roundActionActive: { backgroundColor: dark ? night.raised : "#f7e2b6" },
   scrollContent: { padding: spacing.lg, gap: 14 },
-  profileCard: { borderRadius: 20, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, overflow: "hidden" },
+  profileCard: { borderRadius: 20, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.raised : palette.card, overflow: "hidden" },
   avatarRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
-  avatar: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#F1D886", alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#621D16", fontSize: 20, lineHeight: 24, fontWeight: "700" },
+  avatar: { width: 62, height: 62, borderRadius: 31, backgroundColor: dark ? night.raised : "#F1D886", alignItems: "center", justifyContent: "center" },
+  avatarText: { color: dark ? night.gold : "#621D16", fontSize: 20, lineHeight: 24, fontWeight: "700" },
   profileCopy: { flex: 1, minWidth: 0 },
-  profileName: { color: palette.ink, fontSize: 22, lineHeight: 28, fontWeight: "700" },
-  profileHint: { color: palette.muted, marginTop: 4, fontSize: 12, lineHeight: 17 },
+  profileName: { color: dark ? night.ink : palette.ink, fontSize: 22, lineHeight: 28, fontWeight: "700" },
+  profileHint: { color: dark ? night.muted : palette.muted, marginTop: 4, fontSize: 12, lineHeight: 17 },
   actionRow: { flexDirection: "row",justifyContent: "space-between", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  passwordButton: { borderRadius: 18, borderColor: "#e3c472" },
-  passwordButtonText: { color: palette.green, fontSize: 12, fontWeight: "700" },
-  progressCard: { alignItems: "center", backgroundColor: "#fff6d8", borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.lg, gap: spacing.xs, borderRadius:100 },
-  progressPercent: { color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: "700" },
-  progressLabel: { color: palette.muted, fontSize: 8, lineHeight: 12, fontWeight: "700", textTransform: "uppercase" },
-  section: { borderRadius: 18, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: spacing.md },
-  sectionTitle: { color: palette.ink, fontSize: 16, lineHeight: 20, fontWeight: "700" },
-  sectionSub: { color: palette.muted, marginTop: 3, fontSize: 12, lineHeight: 16 },
+  passwordButton: { borderRadius: 18, borderColor: dark ? night.border : "#e3c472" },
+  passwordButtonText: { color: dark ? night.green : palette.green, fontSize: 12, fontWeight: "700" },
+  progressCard: { alignItems: "center", backgroundColor: dark ? night.surface : "#fff6d8", borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border, padding: spacing.lg, gap: spacing.xs, borderRadius:100 },
+  progressPercent: { color: dark ? night.ink : palette.ink, fontSize: 18, lineHeight: 24, fontWeight: "700" },
+  progressLabel: { color: dark ? night.muted : palette.muted, fontSize: 8, lineHeight: 12, fontWeight: "700", textTransform: "uppercase" },
+  section: { borderRadius: 18, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.raised : palette.card, padding: spacing.md },
+  sectionTitle: { color: dark ? night.ink : palette.ink, fontSize: 16, lineHeight: 20, fontWeight: "700" },
+  sectionSub: { color: dark ? night.muted : palette.muted, marginTop: 3, fontSize: 12, lineHeight: 16 },
   sectionBody: { marginTop: spacing.md, gap: spacing.sm },
-  input: { backgroundColor: "#fffdf8", minHeight: 50 },
+  input: { backgroundColor: dark ? night.surface : "#fffdf8", minHeight: 50 },
   multilineInput: { minHeight: 92 },
-  inputOutline: { borderRadius: 10, borderColor: "#F1D886" },
-  inputContent: { color: palette.ink, fontSize: 13, lineHeight: 18 },
-  preferenceRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 10, borderWidth: 1, borderColor: "#F1D886", backgroundColor: "#fffdf8", paddingHorizontal: spacing.md },
-  preferenceLabel: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: "800" },
-  accountActions: { borderRadius: 12, borderWidth: 1, borderColor: "#f4bdc0", backgroundColor: "#fff1f2", padding: spacing.md, gap: spacing.sm },
-  dangerText: { color: colors.danger, fontSize: 12, lineHeight: 17 },
-  logoutButton: { borderRadius: 18, borderColor: colors.danger },
-  logoutButtonText: { color: colors.danger, fontWeight: "700" },
-  updateBar: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: "#fffaf0", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, zIndex: 30 },
-  updateHint: { color: palette.muted, fontSize: 12, lineHeight: 16 },
+  inputOutline: { borderRadius: 10, borderColor: dark ? night.border : "#F1D886" },
+  inputContent: { color: dark ? night.ink : palette.ink, fontSize: 13, lineHeight: 18 },
+  preferenceRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 10, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.surface : "#fffdf8", paddingHorizontal: spacing.md },
+  preferenceLabel: { color: dark ? night.ink : palette.ink, fontSize: 13, lineHeight: 18, fontWeight: "800" },
+  accountActions: { borderRadius: 12, borderWidth: 1, borderColor: dark ? night.border : "#f4bdc0", backgroundColor: dark ? night.surface : "#fff1f2", padding: spacing.md, gap: spacing.sm },
+  dangerText: { color: dark ? night.danger : colors.danger, fontSize: 12, lineHeight: 17 },
+  logoutButton: { borderRadius: 18, borderColor: dark ? night.border : colors.danger },
+  logoutButtonText: { color: dark ? night.danger : colors.danger, fontWeight: "700" },
+  updateBar: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : "#fffaf0", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, zIndex: 30 },
+  updateHint: { color: dark ? night.muted : palette.muted, fontSize: 12, lineHeight: 16 },
   updateButton: { borderRadius: 8, backgroundColor: palette.green },
   updateButtonText: { color: "#fff", fontWeight: "700" },
   errorSnack: { backgroundColor: colors.danger }
-});
+}));

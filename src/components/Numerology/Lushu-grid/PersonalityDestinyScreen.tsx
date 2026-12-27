@@ -12,10 +12,11 @@ import { useTranslation } from "@/context/LanguageContext";
 import { PersonalityDestinyType } from "@/services/numerology.service";
 
 import { PersonalityDestinyDetails } from "./PersonalityDestinyDetails";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { usePersonalityDestinyReport } from "./usePersonalityDestinyReport";
 
 export function PersonalityDestinyScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{ personalityNumber?: string; destinyNumber?: string; tab?: PersonalityDestinyType }>();
   const [activeTab, setActiveTab] = useState<PersonalityDestinyType>(params.tab === "DESTINY" ? "DESTINY" : "PERSONALITY");

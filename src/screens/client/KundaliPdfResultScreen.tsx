@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { Image } from "expo-image";
 import { SvgCss, SvgCssUri } from "react-native-svg/css";
 import { getChartSvg, prepareChartSvg } from "@/utils/chartSvg";
 import { router } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KundaliBanner, KundaliHeader } from "@/components/KundaliHeader";
@@ -36,6 +37,7 @@ const reportKeys: Record<Exclude<KundaliTab, "Basic">, keyof NonNullable<ReturnT
 };
 
 export function KundaliPdfResultScreen() {
+  const styles = useStyles();
   const requireFeature = useFeatureAccess();
   const { language, t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -218,6 +220,7 @@ function safeFileName(value: string) {
 }
 
 function KundaliReportTab({ title, value, onNavigate }: { onNavigate: () => void; title: KundaliTab; value?: KundaliReportResponse }) {
+  const styles = useStyles();
   const { t, language } = useTranslation();
   const reportValue = unwrapSingleSection(value);
 
@@ -263,6 +266,7 @@ function KundaliReportTab({ title, value, onNavigate }: { onNavigate: () => void
 }
 
 function JaiminiReport({ value }: { value: unknown }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const source = isRecord(value) && isRecord(value.jaimini) ? value.jaimini : value;
   const karakamshaChart = findNamedImage(source, ["karakamsha"]);
@@ -303,6 +307,7 @@ function JaiminiReport({ value }: { value: unknown }) {
 }
 
 function InfoCard({ rows, title }: { rows: { label: string; value?: string | number }[]; title: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.card}>
@@ -318,6 +323,7 @@ function InfoCard({ rows, title }: { rows: { label: string; value?: string | num
 }
 
 function PlanetaryPositions({ planets }: { planets: KundaliPlanet[] }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const columns = getPlanetColumns(planets);
   const tableWidth = getPlanetTableWidth(columns);
@@ -413,6 +419,7 @@ function getPlanetTableWidth(columns: string[]) {
 }
 
 function PlanetCell({ column, last = false, value }: { column: string; last?: boolean; value?: string | number }) {
+  const styles = useStyles();
   return (
     <Text style={[styles.planetCell, { width: getPlanetColumnWidth(column) }, last && styles.lastCell]} numberOfLines={2}>
       {value ?? "-"}
@@ -421,6 +428,7 @@ function PlanetCell({ column, last = false, value }: { column: string; last?: bo
 }
 
 function BalaReport({ value }: { value: unknown }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const source = isRecord(value) && isRecord(value.dashas) ? value.dashas : value;
   const entries = isRecord(source) ? Object.entries(source) : [];
@@ -499,6 +507,7 @@ function buildDashaPeriods(source: Record<string, unknown>) {
 type DashaView = { maha?: string; antar?: string; all?: boolean };
 
 function DashaReport({ value, onNavigate }: { value: unknown; onNavigate: () => void }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [history, setHistory] = useState<DashaView[]>([{}]);
   const source = isRecord(value) && isRecord(value.dashas) ? value.dashas : value;
@@ -572,6 +581,8 @@ function DashaReport({ value, onNavigate }: { value: unknown; onNavigate: () => 
 }
 
 function PeriodTable({ periods, onSelect }: { periods: DashaPeriod[]; onSelect: (name: string) => void }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.miniDashaTable}>
@@ -588,7 +599,7 @@ function PeriodTable({ periods, onSelect }: { periods: DashaPeriod[]; onSelect: 
               <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect(period.name)}
                 style={({ pressed }) => [styles.periodButton, pressed && styles.periodPressed]}>
                 <Text style={styles.periodLink}>{label}</Text>
-                <MaterialCommunityIcons name="chevron-right" size={16} color="#11663C" />
+                <MaterialCommunityIcons name="chevron-right" size={16} color={dark ? night.green : "#11663C"} />
               </Pressable>
             ) : <Text style={[styles.dataCell, styles.simpleDataCell]}>{label}</Text>}
             <Text style={[styles.dataCell, styles.simpleDataCell]}>{period.start || "--"}</Text>
@@ -601,6 +612,7 @@ function PeriodTable({ periods, onSelect }: { periods: DashaPeriod[]; onSelect: 
 }
 
 function BhavBalaCard({ house, value }: { house: string; value: Record<string, unknown> }) {
+  const styles = useStyles();
   const rows: [string, unknown][] = [
     ["Bhavadhipati Bala", value.bhavadhipati_bala],
     ["Disha Bala", value.disha_bala],
@@ -652,6 +664,7 @@ type ReportSection = {
 };
 
 function FlatReportTable({ rows }: { rows: FlatReportRow[] }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const availableWidth = containerWidth || Math.max(1, width - spacing.lg * 4 - 2);
@@ -701,6 +714,7 @@ function FlatReportTable({ rows }: { rows: FlatReportRow[] }) {
 }
 
 function YogaTable({ rows }: { rows: YogaReportRow[] }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const availableWidth = containerWidth || Math.max(1, width - spacing.lg * 4 - 2);
@@ -745,6 +759,7 @@ function YogaTable({ rows }: { rows: YogaReportRow[] }) {
 }
 
 function DataTable({ columns, forceScroll = false, rows }: { columns: string[]; forceScroll?: boolean; rows: string[][] }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const availableWidth = containerWidth || Math.max(1, width - spacing.lg * 4 - 2);
@@ -1187,6 +1202,7 @@ function flattenReportRows(value: unknown, prefix = ""): FlatReportRow[] {
   });
 }
 function RemoteImage({ value }: { value: string }) {
+  const styles = useStyles();
   const uri = normalizeImageUri(value);
   const svg = getChartSvg(value);
   const [failedValue, setFailedValue] = useState<string | null>(null);
@@ -1349,66 +1365,66 @@ function formatTime(details?: KundaliBasicAstroDetails, request?: ReturnType<typ
   return [hour, minute].filter(Boolean).join(":");
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background[1] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[1] },
   content: { gap: spacing.md, paddingTop: spacing.sm },
   bannerWrap: { marginHorizontal: spacing.lg },
-  tabsSticky: { backgroundColor: palette.background[1], zIndex: 20 },
+  tabsSticky: { backgroundColor: dark ? night.background[0] : palette.background[1], zIndex: 20 },
   tabs: { paddingHorizontal: spacing.lg, paddingVertical: 6, alignItems: "center", gap: spacing.sm },
-  tab: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
-  tabActive: { borderColor: "#FFAD3B", backgroundColor: "#FFAD3B" },
-  tabText: { color: colors.cocoa, fontWeight: "600" },
-  tabTextActive: { color: palette.ink, fontWeight: "700" },
-  card: { marginHorizontal: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: spacing.lg, gap: spacing.sm },
-  cardTitle: { color: "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
+  tab: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.raised : palette.card, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
+  tabActive: { borderColor: dark ? night.border : "#FFAD3B", backgroundColor: dark ? night.raised : "#FFAD3B" },
+  tabText: { color: dark ? night.muted : colors.cocoa, fontWeight: "600" },
+  tabTextActive: { color: dark ? night.ink : palette.ink, fontWeight: "700" },
+  card: { marginHorizontal: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.raised : palette.card, padding: spacing.lg, gap: spacing.sm },
+  cardTitle: { color: dark ? night.gold : "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
   imageBlock: { gap: spacing.sm },
-  valueLabel: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "900" },
-  infoRow: { minHeight: 40, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  infoLabel: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 14, fontWeight: "600" },
-  infoValue: { flex: 1.2, color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800", textAlign: "right" },
-  table: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
-  tableRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
-  tableKeyCell: { flex: 0.8, backgroundColor: "#FFF0CA", borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
+  valueLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "900" },
+  infoRow: { minHeight: 40, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  infoLabel: { flex: 1, color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 14, fontWeight: "600" },
+  infoValue: { flex: 1.2, color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 18, fontWeight: "800", textAlign: "right" },
+  table: { borderWidth: 1, borderColor: dark ? night.border : colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: dark ? night.surface : "#fff" },
+  tableRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border },
+  tableKeyCell: { flex: 0.8, backgroundColor: dark ? night.surface : "#FFF0CA", borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
   tableValueCell: { flex: 1.4, minWidth: 0, justifyContent: "center", padding: spacing.sm },
-  tableText: { color: colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "600" },
-  tableHeadCell: { backgroundColor: "#FFE4A3", borderRightWidth: 1, borderRightColor: colors.border },
-  tableHeadText: { color: "#621D16", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center" },
-  yogaNameCell: { flex: 0.9, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
-  yogaValidCell: { flex: 0.45, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800", textAlign: "center", textAlignVertical: "center", padding: spacing.sm },
+  tableText: { color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 18, fontWeight: "600" },
+  tableHeadCell: { backgroundColor: dark ? night.raised : "#FFE4A3", borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border },
+  tableHeadText: { color: dark ? night.gold : "#621D16", fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center" },
+  yogaNameCell: { flex: 0.9, borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "900", textAlignVertical: "center", padding: spacing.sm },
+  yogaValidCell: { flex: 0.45, borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800", textAlign: "center", textAlignVertical: "center", padding: spacing.sm },
   yogaContentCell: { flex: 1.65, minWidth: 0, justifyContent: "center", padding: spacing.sm },
-  dataTable: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
-  dataRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
-  dataCell: { width: 112, borderRightWidth: 1, borderRightColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  dataTable: { borderWidth: 1, borderColor: dark ? night.border : colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: dark ? night.surface : "#fff" },
+  dataRow: { minHeight: 38, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border },
+  dataCell: { width: 112, borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
   simpleDataCell: { flex: 1, width: undefined },
-  dataHeadCell: { backgroundColor: "#FFE4A3", color: "#621D16", fontWeight: "900" },
+  dataHeadCell: { backgroundColor: dark ? night.raised : "#FFE4A3", color: dark ? night.gold : "#621D16", fontWeight: "900" },
   bhavGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  bhavCard: { flexGrow: 1, flexShrink: 1, flexBasis: 290, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fffef8", padding: spacing.md, gap: spacing.md },
+  bhavCard: { flexGrow: 1, flexShrink: 1, flexBasis: 290, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: dark ? night.border : "#eadf8b", backgroundColor: dark ? night.surface : "#fffef8", padding: spacing.md, gap: spacing.md },
   bhavHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  bhavTitle: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
-  rankPill: { minWidth: 64, borderRadius: 16, backgroundColor: "#ffffb8", color: "#9a7a00", fontSize: 12, lineHeight: 18, fontWeight: "900", textAlign: "center", paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  bhavTitle: { color: dark ? night.ink : colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
+  rankPill: { minWidth: 64, borderRadius: 16, backgroundColor: dark ? night.surface : "#ffffb8", color: dark ? night.ink : "#9a7a00", fontSize: 12, lineHeight: 18, fontWeight: "900", textAlign: "center", paddingHorizontal: spacing.sm, paddingVertical: 3 },
   bhavMetricGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  bhavMetric: { width: "31%", minWidth: 96, minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: "#eadf8b", backgroundColor: "#fff", padding: spacing.sm, justifyContent: "center", gap: 5 },
-  bhavMetricLabel: { color: "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "600" },
-  bhavMetricValue: { color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "900" },
+  bhavMetric: { width: "31%", minWidth: 96, minHeight: 74, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : "#eadf8b", backgroundColor: dark ? night.surface : "#fff", padding: spacing.sm, justifyContent: "center", gap: 5 },
+  bhavMetricLabel: { color: dark ? night.gold : "#8a6b00", fontSize: 12, lineHeight: 13, fontWeight: "600" },
+  bhavMetricValue: { color: dark ? night.ink : colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "900" },
   dashaNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  periodButton: { flex: 1, minHeight: 44, paddingHorizontal: 6, borderRightWidth: 1, borderRightColor: colors.border, flexDirection: "row", justifyContent: "center", alignItems: "center", backgroundColor: "#F1FAF3" },
-  periodPressed: { backgroundColor: "#D8F1DF" },
-  periodLink: { flexShrink: 1, fontSize: 13, fontWeight: "500", color: "#11663C", textAlign: "center" },
-  dashaCardTitle: { color: colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
-  dashaDate: { color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "800" },
-  miniDashaTable: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: "#fff" },
-  planetTable: { width: 720, borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.border },
+  periodButton: { flex: 1, minHeight: 44, paddingHorizontal: 6, borderRightWidth: 1, borderRightColor: dark ? night.border : colors.border, flexDirection: "row", justifyContent: "center", alignItems: "center", backgroundColor: dark ? night.raised : "#F1FAF3" },
+  periodPressed: { backgroundColor: dark ? night.positive : "#D8F1DF" },
+  periodLink: { flexShrink: 1, fontSize: 13, fontWeight: "500", color: dark ? night.green : "#11663C", textAlign: "center" },
+  dashaCardTitle: { color: dark ? night.ink : colors.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
+  dashaDate: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "800" },
+  miniDashaTable: { borderWidth: 1, borderColor: dark ? night.border : colors.border, borderRadius: 8, overflow: "hidden", backgroundColor: dark ? night.surface : "#fff" },
+  planetTable: { width: 720, borderTopWidth: 1, borderLeftWidth: 1, borderColor: dark ? night.border : colors.border },
   planetRow: { minHeight: 40, flexDirection: "row" },
-  planetCell: { width: 108, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.border, color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
-  planetHeadCell: { backgroundColor: "#FFE4A3", color: "#621D16", fontWeight: "900" },
+  planetCell: { width: 108, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : colors.border, color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 6, paddingVertical: 6 },
+  planetHeadCell: { backgroundColor: dark ? night.raised : "#FFE4A3", color: dark ? night.gold : "#621D16", fontWeight: "900" },
   planetNameCell: { width: 150, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   planetIcon: { width: 22, height: 22, borderRadius: 11 },
-  planetNameText: { color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800" },
+  planetNameText: { color: dark ? night.ink : colors.ink, fontSize: 12, lineHeight: 16, fontWeight: "800" },
   lastCell: { borderRightWidth: 0 },
-  reportImage: { width: "100%", aspectRatio: 1, borderRadius: 8, backgroundColor: "#fff" },
-  muted: { marginHorizontal: spacing.lg, color: colors.cocoa },
-  mutedInline: { color: colors.cocoa },
-  errorText: { marginHorizontal: spacing.lg, color: colors.danger, fontWeight: "700" },
+  reportImage: { width: "100%", aspectRatio: 1, borderRadius: 8, backgroundColor: dark ? night.surface : "#fff" },
+  muted: { marginHorizontal: spacing.lg, color: dark ? night.muted : colors.cocoa },
+  mutedInline: { color: dark ? night.muted : colors.cocoa },
+  errorText: { marginHorizontal: spacing.lg, color: dark ? night.danger : colors.danger, fontWeight: "700" },
   downloadBar: {
     position: "absolute",
     left: 0,
@@ -1416,10 +1432,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: dark ? night.surface : colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.border
+    borderTopColor: dark ? night.border : colors.border
   },
   downloadButton: { borderRadius: 15, marginBottom: spacing.sm },
   downloadContent: { minHeight: 52 }
-});
+}));

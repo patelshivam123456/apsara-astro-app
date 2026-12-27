@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Button, Text, TextInput } from "react-native-paper";
+import { Button, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -61,6 +62,7 @@ const initialForm: FormState = {
 };
 
 export function MatchMakingPdfScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const setResult = useMatchMakingStore((state) => state.setResult);
   const [form, setForm] = useState<FormState>(initialForm);
@@ -306,6 +308,7 @@ function PersonCard({
   submitted: boolean;
   title: string;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const errorKey = (key: keyof PersonForm) => `${personKey}.${key}`;
 
@@ -409,6 +412,7 @@ function LabeledInput({
   right?: React.ReactNode;
   value: string;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.fieldBlock}>
@@ -443,12 +447,14 @@ function PickerField({
   required?: boolean;
   value: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.fieldBlock}>
       <Text style={styles.fieldLabel}>{t(label)} {required ? <Text style={styles.required}>*</Text> : null}</Text>
       <Pressable style={[styles.pickerField, error && styles.pickerFieldError]} onPress={onPress}>
-        <MaterialCommunityIcons name={icon} size={18} color={colors.cocoa} style={styles.pickerIcon} />
+        <MaterialCommunityIcons name={icon} size={18} color={dark ? night.muted : colors.cocoa} style={styles.pickerIcon} />
         <Text style={[styles.pickerText, !value && styles.placeholderText]} numberOfLines={1}>
           {value || t(placeholder)}
         </Text>
@@ -458,6 +464,7 @@ function PickerField({
 }
 
 function FieldError({ visible, message }: { visible: boolean; message?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (!visible || !message) return null;
   return <Text style={styles.fieldError}>{t(message)}</Text>;
@@ -571,43 +578,43 @@ function titleCase(value: string) {
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fbfbef" },
-  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : "#fbfbef" },
+  header: { minHeight: 58, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: dark ? night.surface : colors.surface, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "center" },
+  headerTitle: { flex: 1, color: dark ? night.ink : colors.ink, fontWeight: "800", textAlign: "center" },
   formScroller: { flex: 1 },
   content: { alignSelf: "center", width: "100%", maxWidth: 1160, padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
   hero: { alignItems: "center", gap: spacing.xs },
-  heroTitle: { color: colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
-  heroSubtitle: { color: colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  formCard: { width: "100%", borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.lg },
-  cardTitle: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
-  personSection: { gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
-  personTitle: { color: colors.ink, fontSize: 14, lineHeight: 20, fontWeight: "900" },
+  heroTitle: { color: dark ? night.gold : colors.amber, fontWeight: "900", lineHeight: 31, textAlign: "center" },
+  heroSubtitle: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 17, textAlign: "center" },
+  formCard: { width: "100%", borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.lg, gap: spacing.lg },
+  cardTitle: { color: dark ? night.ink : colors.ink, fontSize: 16, lineHeight: 22, fontWeight: "900", marginBottom: spacing.xs },
+  personSection: { gap: spacing.sm, borderTopWidth: 1, borderTopColor: dark ? night.border : colors.border, paddingTop: spacing.md },
+  personTitle: { color: dark ? night.ink : colors.ink, fontSize: 14, lineHeight: 20, fontWeight: "900" },
   twoColumnRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   column: { flex: 1, minWidth: 210, gap: spacing.xs },
   fieldBlock: { gap: spacing.xs },
-  fieldLabel: { color: colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
-  required: { color: colors.danger },
-  input: { backgroundColor: colors.surface },
-  inputOutline: { borderRadius: 8, borderColor: colors.border },
-  pickerField: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
+  fieldLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 11, lineHeight: 15, fontWeight: "900", letterSpacing: 0.6, textTransform: "uppercase" },
+  required: { color: dark ? night.danger : colors.danger },
+  input: { backgroundColor: dark ? night.surface : colors.surface },
+  inputOutline: { borderRadius: 8, borderColor: dark ? night.border : colors.border },
+  pickerField: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
   pickerIcon: { width: 20, textAlign: "center" },
-  pickerFieldError: { borderColor: colors.danger },
-  pickerText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
-  placeholderText: { color: colors.cocoa, fontSize: 12, fontWeight: "600" },
+  pickerFieldError: { borderColor: dark ? night.border : colors.danger },
+  pickerText: { flex: 1, color: dark ? night.ink : colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  placeholderText: { color: dark ? night.muted : colors.cocoa, fontSize: 12, fontWeight: "600" },
   genderRow: { flexDirection: "row", gap: spacing.sm },
-  genderButton: { flex: 1, minHeight: 43, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  genderButtonActive: { borderColor: colors.lime, backgroundColor: colors.lime },
-  genderText: { color: colors.ink, fontWeight: "800" },
-  genderTextActive: { color: colors.ink },
-  suggestions: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
-  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
-  suggestionTitle: { color: colors.ink, fontWeight: "800" },
-  muted: { color: colors.cocoa },
-  fieldError: { color: colors.danger, fontSize: 12, fontWeight: "700" },
-  errorText: { color: colors.danger, fontWeight: "700" },
+  genderButton: { flex: 1, minHeight: 43, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  genderButtonActive: { borderColor: dark ? night.border : colors.lime, backgroundColor: dark ? night.raised : colors.lime },
+  genderText: { color: dark ? night.ink : colors.ink, fontWeight: "800" },
+  genderTextActive: { color: dark ? night.ink : colors.ink },
+  suggestions: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, overflow: "hidden" },
+  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, gap: 2 },
+  suggestionTitle: { color: dark ? night.ink : colors.ink, fontWeight: "800" },
+  muted: { color: dark ? night.muted : colors.cocoa },
+  fieldError: { color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "700" },
+  errorText: { color: dark ? night.danger : colors.danger, fontWeight: "700" },
   submitButton: { alignSelf: "center", minWidth: 190, borderRadius: 24, marginTop: spacing.sm },
   submitContent: { minHeight: 48, flexDirection: "row-reverse" }
-});
+}));

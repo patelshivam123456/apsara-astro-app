@@ -1,14 +1,15 @@
+import { night } from "@/hooks/useAppStyles";
 import { useEffect, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { View } from "react-native";
-import { Text } from "react-native-paper";
+import { Text, useTheme } from "react-native-paper";
 
 import { ErrorState } from "@/components/StateViews";
 import { LanguageCode, useTranslation } from "@/context/LanguageContext";
 import { HoroscopePredictionMap } from "@/services/horoscope.service";
 import { translateUniqueTexts } from "@/services/translation.service";
 import { toTitle } from "./helpers";
-import { horoscopeStyles as styles } from "./styles";
+import { useStyles } from "./styles";
 
 const sectionIcons: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
   personal: "account-outline", love: "heart-outline", relationship: "heart-outline",
@@ -25,6 +26,8 @@ type Props = {
 };
 
 export function PredictionPanel({ title, meta, prediction, colorCodes, percentages }: Props) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
   const translatedPrediction = useTranslatedPrediction(prediction, language);
   const entries = Object.entries(translatedPrediction || {}).filter(([, value]) => value !== undefined && value !== "");
@@ -42,7 +45,7 @@ export function PredictionPanel({ title, meta, prediction, colorCodes, percentag
         <View key={key} style={styles.readingCard}>
           <View style={styles.sectionHeading}>
             <View style={styles.sectionIcon}>
-              <MaterialCommunityIcons name={sectionIcons[key.toLowerCase()] ?? "star-four-points"} size={19} color="#A74B00" />
+              <MaterialCommunityIcons name={sectionIcons[key.toLowerCase()] ?? "star-four-points"} size={19} color={dark ? night.gold : "#A74B00"} />
             </View>
             <Text accessibilityRole="header" style={styles.cardTitle}>{t(toTitle(key))}</Text>
           </View>

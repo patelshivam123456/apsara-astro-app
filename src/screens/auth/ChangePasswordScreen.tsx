@@ -1,8 +1,9 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffectEvent, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Dialog, HelperText, Portal, Text, TextInput } from "react-native-paper";
+import { Button, Dialog, HelperText, Portal, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -14,6 +15,8 @@ import { useAuthStore } from "@/store/auth.store";
 import { decodeAccessToken } from "@/utils/jwt";
 
 export function ChangePasswordScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const pageRefresh = usePageRefresh();
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
@@ -32,9 +35,9 @@ export function ChangePasswordScreen() {
   const [countdown, setCountdown] = useState(3);
   const inputTheme = {
     colors: {
-      background: "#fffaf0",
-      primary: "#b6f000",
-      outline: "#ead27a"
+      background: dark ? night.surface : "#fffaf0",
+      primary: dark ? night.ink : "#b6f000",
+      outline: dark ? night.border : "#ead27a"
     }
   };
 
@@ -159,7 +162,7 @@ export function ChangePasswordScreen() {
 
       <Portal>
         <Dialog visible={successOpen} dismissable={false} style={styles.dialog}>
-          <Dialog.Icon icon="check-circle" color={colors.success} />
+          <Dialog.Icon icon="check-circle" color={dark ? night.green : colors.success} />
           <Dialog.Title>{t("Password Changed Successfully")}</Dialog.Title>
           <Dialog.Content>
             <Text style={styles.subtitle}>
@@ -180,11 +183,11 @@ export function ChangePasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
-  fixedHeaderSafe: { backgroundColor: colors.cream, borderBottomWidth: 1, borderBottomColor: "#f0dfae", zIndex: 40 },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
+  fixedHeaderSafe: { backgroundColor: dark ? night.background[0] : colors.cream, borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#f0dfae", zIndex: 40 },
   header: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, gap: spacing.sm },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.blue : colors.blue, fontSize: 16, lineHeight: 20, fontWeight: "900", textAlign: "center" },
   headerActions: { width: 72, flexDirection: "row", justifyContent: "flex-end", zIndex: 45 },
   page: {
     flexGrow: 1,
@@ -195,19 +198,19 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: 12,
-    borderColor: "#ead27a",
+    borderColor: dark ? night.border : "#ead27a",
     borderWidth: 1,
-    backgroundColor: "#fffaf0",
+    backgroundColor: dark ? night.surface : "#fffaf0",
     padding: spacing.lg,
     gap: spacing.sm
   },
-  subtitle: { color: colors.cocoa, lineHeight: 22, fontSize: 13 },
-  stepLabel: { color: "#b94717", fontWeight: "900" },
+  subtitle: { color: dark ? night.muted : colors.cocoa, lineHeight: 22, fontSize: 13 },
+  stepLabel: { color: dark ? night.danger : "#b94717", fontWeight: "900" },
   input: { backgroundColor: "transparent" },
   inputOutline: { borderRadius: 12 },
   inputContent: { paddingVertical: 2 },
-  primaryBtn: { borderRadius: 14, backgroundColor: colors.lime },
-  primaryBtnText: { color: colors.ink, fontWeight: "900" },
-  dialog: { borderRadius: 12, backgroundColor: "#fffdf8" },
-  countdown: { color: "#b94717", fontWeight: "900", marginTop: spacing.md }
-});
+  primaryBtn: { borderRadius: 14, backgroundColor: dark ? night.raised : colors.lime },
+  primaryBtnText: { color: dark ? night.ink : colors.ink, fontWeight: "900" },
+  dialog: { borderRadius: 12, backgroundColor: dark ? night.surface : "#fffdf8" },
+  countdown: { color: dark ? night.danger : "#b94717", fontWeight: "900", marginTop: spacing.md }
+}));

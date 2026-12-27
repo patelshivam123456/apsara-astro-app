@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -19,6 +20,7 @@ import { translateUniqueTexts } from "@/services/translation.service";
 import { localizeDigitsInText } from "../Lushu-grid/utils";
 
 export function MobileNumerologyScreen() {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -140,6 +142,7 @@ export function MobileNumerologyScreen() {
 }
 
 function SectionTitle({ title }: { title: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionTitle}>
       <Text style={styles.sectionTitleText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>{title}</Text>
@@ -160,6 +163,7 @@ function DetailsTable({
   report: MobileNumerologyResponse | null;
   tx: (text: string) => string;
 }) {
+  const styles = useStyles();
   const { language } = useTranslation();
 
   return (
@@ -172,6 +176,7 @@ function DetailsTable({
 }
 
 function NumberCards({ report, tx }: { report: MobileNumerologyResponse | null; tx: (text: string) => string }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const cards = [
     { label: tx("Personality Number"), value: report?.personalityNumber, note: tx("P") },
@@ -196,6 +201,7 @@ function NumberCards({ report, tx }: { report: MobileNumerologyResponse | null; 
 }
 
 function SingleDigitCard({ tx, value }: { tx: (text: string) => string; value?: number }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   return (
     <View style={styles.singleDigitCard}>
@@ -206,6 +212,7 @@ function SingleDigitCard({ tx, value }: { tx: (text: string) => string; value?: 
 }
 
 function RelationshipTable({ report, tx }: { report: MobileNumerologyResponse | null; tx: (text: string) => string }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const mt = report?.mobileTotal ?? "-";
   const rows = [
@@ -237,6 +244,7 @@ function RelationshipTable({ report, tx }: { report: MobileNumerologyResponse | 
 }
 
 function PairAnalysisTable({ pairs, tx }: { pairs: MobileNumerologyPair[]; tx: (text: string) => string }) {
+  const styles = useStyles();
   const { language } = useTranslation();
 
   return (
@@ -265,6 +273,7 @@ function PairAnalysisTable({ pairs, tx }: { pairs: MobileNumerologyPair[]; tx: (
 }
 
 function LastDigitsTable({ report, tx }: { report: MobileNumerologyResponse | null; tx: (text: string) => string }) {
+  const styles = useStyles();
   const { language } = useTranslation();
   const digits = report?.mobileLastPairDigitsDto;
   const rows = [
@@ -288,6 +297,7 @@ function LastDigitsTable({ report, tx }: { report: MobileNumerologyResponse | nu
 }
 
 function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.infoRow, last && styles.lastRow]}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -309,6 +319,7 @@ function TableRow({
   large?: boolean;
   tall?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.tableRow, large && styles.largeTableRow, tall && styles.tallTableRow]}>
       {cells.map((cell, index) => (
@@ -486,26 +497,26 @@ function scaleText(value: number) {
   return Number((value * 0.97).toFixed(2));
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#fff" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : "#fff" },
   header: {
     minHeight: 58,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     gap: spacing.sm
   },
-  headerTitle: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: "500", fontSize: 14, lineHeight: scaleText(23), textAlign: "center" },
+  headerTitle: { flex: 1, minWidth: 0, color: dark ? night.ink : colors.ink, fontWeight: "500", fontSize: 14, lineHeight: scaleText(23), textAlign: "center" },
   scroll: { flex: 1 },
   content: {
     alignSelf: "center",
     width: "100%",
     maxWidth: 420,
     minHeight: "100%",
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     padding: spacing.lg,
     paddingBottom: 104,
     gap: spacing.md
@@ -515,9 +526,9 @@ const styles = StyleSheet.create({
     width: "100%",
     minHeight: 40,
     borderWidth: 1,
-    borderColor: "#39a853",
+    borderColor: dark ? night.border : "#39a853",
     borderRadius: 5,
-    backgroundColor: "#bff2c6",
+    backgroundColor: dark ? night.positive : "#bff2c6",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.sm,
@@ -526,7 +537,7 @@ const styles = StyleSheet.create({
   },
   sectionTitleText: {
     width: "100%",
-    color: "#145c24",
+    color: dark ? night.green : "#145c24",
     fontSize: 17,
     lineHeight: scaleText(34),
     fontWeight: "700",
@@ -536,9 +547,9 @@ const styles = StyleSheet.create({
   },
   infoTable: {
     borderWidth: 1,
-    borderColor: "#d7d7d7",
+    borderColor: dark ? night.border : "#d7d7d7",
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     overflow: "hidden",
     shadowColor: "#777",
     shadowOffset: { width: 0, height: 2 },
@@ -546,16 +557,16 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2
   },
-  infoRow: { minHeight: 35, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#d7d7d7" },
+  infoRow: { minHeight: 35, flexDirection: "row", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#d7d7d7" },
   lastRow: { borderBottomWidth: 0 },
-  infoLabel: { flex: 1, borderRightWidth: 1, borderRightColor: "#d7d7d7", color: "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
-  infoValue: { flex: 1.45, color: "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  infoLabel: { flex: 1, borderRightWidth: 1, borderRightColor: dark ? night.border : "#d7d7d7", color: dark ? night.ink : "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
+  infoValue: { flex: 1.45, color: dark ? night.ink : "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 5, paddingVertical: 5 },
   numberGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   numberCard: {
     width: "48.5%",
     minHeight: 92,
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.sm,
@@ -565,13 +576,13 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3
   },
-  numberCardLabel: { color: "#000", fontSize: scaleText(13), lineHeight: scaleText(17), fontWeight: "700", textAlign: "center" },
-  numberCardValue: { color: "#000", fontSize: scaleText(29), lineHeight: scaleText(35), fontWeight: "700", textAlign: "center", marginTop: 3 },
-  numberCardNote: { color: "#000", fontSize: scaleText(11), lineHeight: scaleText(14), fontWeight: "600", textAlign: "center", marginTop: 2 },
+  numberCardLabel: { color: dark ? night.ink : "#000", fontSize: scaleText(13), lineHeight: scaleText(17), fontWeight: "700", textAlign: "center" },
+  numberCardValue: { color: dark ? night.ink : "#000", fontSize: scaleText(29), lineHeight: scaleText(35), fontWeight: "700", textAlign: "center", marginTop: 3 },
+  numberCardNote: { color: dark ? night.ink : "#000", fontSize: scaleText(11), lineHeight: scaleText(14), fontWeight: "600", textAlign: "center", marginTop: 2 },
   singleDigitCard: {
     minHeight: 56,
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.md,
@@ -582,12 +593,12 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3
   },
-  singleDigitLabel: { color: "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center" },
-  singleDigitValue: { color: "#000", fontSize: scaleText(26), lineHeight: scaleText(32), fontWeight: "700", textAlign: "center" },
+  singleDigitLabel: { color: dark ? night.ink : "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center" },
+  singleDigitValue: { color: dark ? night.ink : "#000", fontSize: scaleText(26), lineHeight: scaleText(32), fontWeight: "700", textAlign: "center" },
   panel: {
     gap: spacing.sm,
     borderRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     padding: spacing.sm,
     shadowColor: "#777",
     shadowOffset: { width: 0, height: 2 },
@@ -595,16 +606,16 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3
   },
-  table: { borderWidth: 1, borderColor: "#d7d7d7", borderRadius: 5, backgroundColor: "#fff", overflow: "hidden" },
-  pairTable: { width: 520, borderWidth: 1, borderColor: "#d7d7d7", borderRadius: 5, backgroundColor: "#fff", overflow: "hidden" },
+  table: { borderWidth: 1, borderColor: dark ? night.border : "#d7d7d7", borderRadius: 5, backgroundColor: dark ? night.surface : "#fff", overflow: "hidden" },
+  pairTable: { width: 520, borderWidth: 1, borderColor: dark ? night.border : "#d7d7d7", borderRadius: 5, backgroundColor: dark ? night.surface : "#fff", overflow: "hidden" },
   tableRow: { minHeight: 34, flexDirection: "row" },
   largeTableRow: { minHeight: 78 },
   tallTableRow: { minHeight: 41 },
-  tableCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#d7d7d7", color: "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
+  tableCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#d7d7d7", color: dark ? night.ink : "#000", fontSize: scaleText(14), lineHeight: scaleText(18), fontWeight: "700", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
   tableHeadCell: { backgroundColor: "#354f82",color:"white", fontSize: 12, lineHeight: scaleText(18), fontWeight: "700" },
   largeTableCell: { fontSize: 12, lineHeight: scaleText(17), fontWeight: "700" },
   tallTableCell: { fontSize: 14, lineHeight: scaleText(22), paddingHorizontal: 5, paddingVertical: 6 },
   traitsCell: { textAlign: "left" },
   lastCell: { borderRightWidth: 0 },
-  validation: { color: colors.danger, fontSize: scaleText(14), fontWeight: "700", lineHeight: scaleText(20) }
-});
+  validation: { color: dark ? night.danger : colors.danger, fontSize: scaleText(14), fontWeight: "700", lineHeight: scaleText(20) }
+}));

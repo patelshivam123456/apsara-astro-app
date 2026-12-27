@@ -1,6 +1,7 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Button, Chip, Text } from "react-native-paper";
+import { Button, Chip, Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -83,6 +84,8 @@ export function AstrologerFilterModal({
   options: ReturnType<typeof getAstrologerFilterOptions>;
   visible: boolean;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const activeFilterCount = getActiveAstrologerFilterCount(filters);
   const update = (patch: Partial<AstrologerFilterState>) => onChange({ ...filters, ...patch });
@@ -94,7 +97,7 @@ export function AstrologerFilterModal({
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <View style={styles.titleRow}>
-              <MaterialCommunityIcons name="tune-variant" size={20} color={colors.amber} />
+              <MaterialCommunityIcons name="tune-variant" size={20} color={dark ? night.gold : colors.amber} />
               <Text style={styles.sheetTitle}>{t("Filters")}</Text>
             </View>
             <Button mode="text" compact onPress={onClose}>{t("Done")}</Button>
@@ -120,6 +123,7 @@ export function AstrologerFilterModal({
 }
 
 function FilterGroup({ title, options, selected, onSelect }: { title: string; options: string[]; selected: string; onSelect: (value: string) => void }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.filterGroup}>
@@ -158,30 +162,30 @@ function unique(values: string[]) {
   return [...new Set(values.filter(Boolean))];
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(33,23,4,0.38)" },
   sheet: {
     maxHeight: "82%",
     borderTopLeftRadius: 8,
     borderTopRightRadius: 8,
-    backgroundColor: "#fffbd8",
+    backgroundColor: dark ? night.surface : "#fffbd8",
     borderWidth: 1,
-    borderColor: "#d4bd22",
+    borderColor: dark ? night.border : "#d4bd22",
     padding: spacing.md,
     gap: spacing.sm
   },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  sheetTitle: { color: colors.ink, fontSize: 18, lineHeight: 23, fontWeight: "900" },
+  sheetTitle: { color: dark ? night.ink : colors.ink, fontSize: 18, lineHeight: 23, fontWeight: "900" },
   sheetContent: { gap: spacing.md, paddingVertical: spacing.sm },
   filterGroup: { gap: spacing.xs },
-  filterLabel: { color: colors.amber, fontSize: 11, lineHeight: 14, fontWeight: "900", letterSpacing: 0 },
+  filterLabel: { color: dark ? night.gold : colors.amber, fontSize: 11, lineHeight: 14, fontWeight: "900", letterSpacing: 0 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: 36, backgroundColor: "#fffef0", borderWidth: 1, borderColor: "#d4bd22", borderRadius: 20 },
+  chip: { minHeight: 36, backgroundColor: dark ? night.surface : "#fffef0", borderWidth: 1, borderColor: dark ? night.border : "#d4bd22", borderRadius: 20 },
   activeChip: { backgroundColor: "#c5a500" },
-  chipText: { color: colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "800" },
-  activeChipText: { color: "#111", fontWeight: "900" },
+  chipText: { color: dark ? night.ink : colors.ink, fontSize: 13, lineHeight: 17, fontWeight: "800" },
+  activeChipText: { color: dark ? night.ink : "#111", fontWeight: "900" },
   footer: { flexDirection: "row", gap: spacing.sm, paddingTop: spacing.sm },
   footerButton: { flex: 1, borderRadius: 28 }
-});
+}));

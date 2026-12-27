@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,6 +11,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { resetPassword } from "@/services/auth.service";
 
 export function ResetPasswordScreen() {
+  const styles = useStyles();
   const { t } = useTranslation();
   const { resetToken = "" } = useLocalSearchParams<{ resetToken?: string }>();
   const [password, setPassword] = useState("");
@@ -46,7 +48,7 @@ export function ResetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { borderRadius: 8, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md },
-  title: { color: colors.ink, lineHeight: 30 }
-});
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  card: { borderRadius: 8, borderColor: dark ? night.border : colors.border, borderWidth: 1, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.lg, gap: spacing.md },
+  title: { color: dark ? night.ink : colors.ink, lineHeight: 30 }
+}));

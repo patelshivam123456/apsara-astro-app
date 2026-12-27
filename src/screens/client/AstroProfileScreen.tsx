@@ -1,9 +1,10 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Button, Menu, Text, TextInput } from "react-native-paper";
+import { Button, Menu, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -43,6 +44,8 @@ const initialForm: FormState = {
 };
 
 export function AstroProfileScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
   const setResult = useAstroProfileStore((state) => state.setResult);
   const [form, setForm] = useState<FormState>(initialForm);
@@ -175,7 +178,7 @@ export function AstroProfileScreen() {
             <Pressable style={styles.selectBox} onPress={() => setGenderMenuOpen(true)}>
               <Text style={styles.selectLabel}>{t("Gender")}</Text>
               <Text style={styles.selectValue}>{t(form.gender)}</Text>
-              <MaterialCommunityIcons name="chevron-down" size={22} color={colors.cocoa} />
+              <MaterialCommunityIcons name="chevron-down" size={22} color={dark ? night.muted : colors.cocoa} />
             </Pressable>
           }
         >
@@ -218,11 +221,13 @@ export function AstroProfileScreen() {
 }
 
 function SmallInput({ label, value, onChangeText, error }: { label: string; value: string; onChangeText: (value: string) => void; error?: boolean }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   return <TextInput style={styles.smallInput} label={t(label)} value={value} onChangeText={onChangeText} mode="outlined" keyboardType="number-pad" error={error} />;
 }
 
 function FieldError({ visible, message }: { visible: boolean; message?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (!visible || !message) return null;
   return <Text style={styles.fieldError}>{t(message)}</Text>;
@@ -251,24 +256,24 @@ function inRange(value: string, min: number, max: number) {
   return Number.isInteger(parsed) && parsed >= min && parsed <= max;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
-  header: { minHeight: 56, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : colors.cream },
+  header: { minHeight: 56, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, backgroundColor: dark ? night.surface : colors.surface, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   headerAction: { width: 86, marginLeft: -8 },
-  headerTitle: { flex: 1, color: colors.ink, fontWeight: "800", textAlign: "center" },
+  headerTitle: { flex: 1, color: dark ? night.ink : colors.ink, fontWeight: "800", textAlign: "center" },
   formScroller: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  intro: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.xs },
-  introTitle: { color: colors.ink, fontWeight: "900", lineHeight: 30 },
-  muted: { color: colors.cocoa },
+  intro: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.lg, gap: spacing.xs },
+  introTitle: { color: dark ? night.ink : colors.ink, fontWeight: "900", lineHeight: 30 },
+  muted: { color: dark ? night.muted : colors.cocoa },
   row: { flexDirection: "row", gap: spacing.sm },
   smallInput: { flex: 1 },
-  selectBox: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  selectLabel: { color: colors.cocoa, fontSize: 12, fontWeight: "800" },
-  selectValue: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: "900", textTransform: "capitalize" },
-  suggestions: { borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
-  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
-  suggestionTitle: { color: colors.ink, fontWeight: "800" },
-  fieldError: { marginTop: -spacing.sm, color: colors.danger, fontSize: 12, fontWeight: "700" },
-  errorText: { color: colors.danger, fontWeight: "700" }
-});
+  selectBox: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  selectLabel: { color: dark ? night.muted : colors.cocoa, fontSize: 12, fontWeight: "800" },
+  selectValue: { flex: 1, color: dark ? night.ink : colors.ink, fontSize: 15, fontWeight: "900", textTransform: "capitalize" },
+  suggestions: { borderRadius: 8, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, overflow: "hidden" },
+  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, gap: 2 },
+  suggestionTitle: { color: dark ? night.ink : colors.ink, fontWeight: "800" },
+  fieldError: { marginTop: -spacing.sm, color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "700" },
+  errorText: { color: dark ? night.danger : colors.danger, fontWeight: "700" }
+}));

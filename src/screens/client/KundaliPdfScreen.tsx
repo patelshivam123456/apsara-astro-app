@@ -1,10 +1,11 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Button, Text, TextInput } from "react-native-paper";
+import { Button, Text, TextInput, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -51,6 +52,8 @@ const initialForm: FormState = {
 };
 
 export function KundaliPdfScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
   const setResult = useKundaliStore((state) => state.setResult);
   const signedIn = useAuthStore(state => state.isLoggedIn);
@@ -190,7 +193,7 @@ export function KundaliPdfScreen() {
                         style={[styles.genderButton, form.gender === gender && styles.genderButtonActive]}
                         onPress={() => update("gender", gender)}
                       >
-                        <MaterialCommunityIcons name={gender === "male" ? "gender-male" : "gender-female"} size={18} color={palette.ink} />
+                        <MaterialCommunityIcons name={gender === "male" ? "gender-male" : "gender-female"} size={18} color={dark ? night.ink : palette.ink} />
                         <Text style={[styles.genderText, form.gender === gender && styles.genderTextActive]}>{t(titleCase(gender))}</Text>
                       </Pressable>
                     ))}
@@ -284,12 +287,12 @@ export function KundaliPdfScreen() {
 
           {!signedIn && (
             <View style={styles.savedCard}>
-              <MaterialCommunityIcons name="bookmark-multiple-outline" size={24} color={colors.amber} />
+              <MaterialCommunityIcons name="bookmark-multiple-outline" size={24} color={dark ? night.gold : colors.amber} />
               <View style={styles.savedCopy}>
                 <Text style={styles.savedTitle}>{t("Saved Kundali")}</Text>
                 <Text style={styles.muted}>{t("Please log in to see your saved horoscopes")}</Text>
               </View>
-              <Button compact textColor={palette.green} onPress={() => router.push("/(auth)/login")}>{t("Login")}</Button>
+              <Button compact textColor={dark ? night.green : palette.green} onPress={() => router.push("/(auth)/login")}>{t("Login")}</Button>
             </View>
           )}
         </View>
@@ -323,7 +326,7 @@ export function KundaliPdfScreen() {
                   minimumDate={showDatePicker ? minimumBirthDate : undefined}
                   maximumDate={showDatePicker ? new Date() : undefined}
                   themeVariant="light"
-                  textColor={colors.ink}
+                  textColor={dark ? night.ink : colors.ink}
                   accentColor={colors.amber}
                   style={styles.iosPicker}
                   onValueChange={(_, selectedDate) => setPickerValue(selectedDate)}
@@ -352,6 +355,8 @@ function LabeledInput({
   right?: React.ReactNode;
   value: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.fieldBlock}>
@@ -361,10 +366,10 @@ function LabeledInput({
         onChangeText={onChangeText}
         mode="outlined"
         error={error}
-        left={<TextInput.Icon icon={label === "Name" ? "account-outline" : "map-marker-outline"} color={colors.amber} />}
-        textColor={palette.ink}
-        outlineColor={colors.border}
-        activeOutlineColor={palette.green}
+        left={<TextInput.Icon icon={label === "Name" ? "account-outline" : "map-marker-outline"} color={dark ? night.gold : colors.amber} />}
+        textColor={dark ? night.ink : palette.ink}
+        outlineColor={dark ? night.ink : colors.border}
+        activeOutlineColor={dark ? night.green : palette.green}
         right={right}
         outlineStyle={styles.inputOutline}
         style={styles.input}
@@ -390,12 +395,14 @@ function PickerField({
   required?: boolean;
   value: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.fieldBlock}>
       <Text style={styles.fieldLabel}>{t(label)} {required ? <Text style={styles.required}>*</Text> : null}</Text>
       <Pressable style={[styles.pickerField, error && styles.pickerFieldError]} onPress={onPress}>
-        <MaterialCommunityIcons name={icon} size={18} color={colors.cocoa} style={styles.pickerIcon} />
+        <MaterialCommunityIcons name={icon} size={18} color={dark ? night.muted : colors.cocoa} style={styles.pickerIcon} />
         <Text style={[styles.pickerText, !value && styles.placeholderText]} numberOfLines={1}>
           {value || t(placeholder)}
         </Text>
@@ -405,6 +412,7 @@ function PickerField({
 }
 
 function FieldError({ visible, message }: { visible: boolean; message?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   if (!visible || !message) return null;
   return <Text style={styles.fieldError}>{t(message)}</Text>;
@@ -492,45 +500,45 @@ function inRange(value: string, min: number, max: number) {
 
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background[1] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[1] },
   pickerOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
-  pickerSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%", paddingBottom: spacing.sm },
-  pickerToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  pickerTitle: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  pickerSheet: { backgroundColor: dark ? night.surface : "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "85%", paddingBottom: spacing.sm },
+  pickerToolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: spacing.sm, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border },
+  pickerTitle: { fontSize: 16, fontWeight: "800", color: dark ? night.ink : colors.ink },
   pickerBody: { padding: spacing.sm },
   iosPicker: { width: "100%" },
   formScroller: { flex: 1 },
   content: { alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 48, gap: spacing.lg },
   kundliGrid: { gap: spacing.lg },
-  formCard: { borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, backgroundColor: palette.card, padding: spacing.lg, gap: spacing.md },
-  savedCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 20, borderWidth: 1, borderColor: "#F1D886", backgroundColor: palette.card, padding: spacing.md },
+  formCard: { borderRadius: 24, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, backgroundColor: dark ? night.raised : palette.card, padding: spacing.lg, gap: spacing.md },
+  savedCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 20, borderWidth: 1, borderColor: dark ? night.border : "#F1D886", backgroundColor: dark ? night.raised : palette.card, padding: spacing.md },
   savedCopy: { flex: 1, gap: 3 },
-  savedTitle: { color: palette.ink, fontSize: 15, fontWeight: "700" },
-  cardTitle: { color: "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
+  savedTitle: { color: dark ? night.ink : palette.ink, fontSize: 15, fontWeight: "700" },
+  cardTitle: { color: dark ? night.gold : "#621D16", fontSize: 18, lineHeight: 24, fontWeight: "700", marginBottom: spacing.xs },
   twoColumnRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   column: { flexGrow: 1, flexBasis: 210, minWidth: 0, gap: spacing.xs },
   fieldBlock: { gap: spacing.xs },
-  fieldLabel: { color: palette.ink, fontSize: 14, lineHeight: 20, fontWeight: "600" },
-  required: { color: colors.danger },
-  input: { backgroundColor: colors.surface },
+  fieldLabel: { color: dark ? night.ink : palette.ink, fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  required: { color: dark ? night.danger : colors.danger },
+  input: { backgroundColor: dark ? night.surface : colors.surface },
   inputOutline: { borderRadius: 14 },
-  pickerField: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
+  pickerField: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md },
   pickerIcon: { width: 20, textAlign: "center" },
-  pickerFieldError: { borderColor: colors.danger },
-  pickerText: { flex: 1, color: colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
-  placeholderText: { color: colors.cocoa, fontSize: 12, fontWeight: "600" },
+  pickerFieldError: { borderColor: dark ? night.border : colors.danger },
+  pickerText: { flex: 1, color: dark ? night.ink : colors.ink, fontSize: 14, lineHeight: 18, fontWeight: "700" },
+  placeholderText: { color: dark ? night.muted : colors.cocoa, fontSize: 12, fontWeight: "600" },
   genderRow: { flexDirection: "row", gap: spacing.sm },
-  genderButton: { flex: 1, minHeight: 48, flexDirection: "row", gap: 4, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  genderButtonActive: { borderColor: "#E87900", backgroundColor: "#FFE4A3" },
-  genderText: { color: palette.ink, fontWeight: "500" },
-  genderTextActive: { color: "#713508", fontWeight: "700" },
-  suggestions: { borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" },
-  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
-  suggestionTitle: { color: colors.ink, fontWeight: "800" },
-  muted: { color: palette.muted, fontSize: 13, lineHeight: 18 },
-  fieldError: { color: colors.danger, fontSize: 12, fontWeight: "700" },
-  errorText: { color: colors.danger, fontWeight: "700" },
+  genderButton: { flex: 1, minHeight: 48, flexDirection: "row", gap: 4, borderRadius: 14, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  genderButtonActive: { borderColor: dark ? night.border : "#E87900", backgroundColor: dark ? night.raised : "#FFE4A3" },
+  genderText: { color: dark ? night.ink : palette.ink, fontWeight: "500" },
+  genderTextActive: { color: dark ? night.gold : "#713508", fontWeight: "700" },
+  suggestions: { borderRadius: 14, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, overflow: "hidden" },
+  suggestionItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: dark ? night.border : colors.border, gap: 2 },
+  suggestionTitle: { color: dark ? night.ink : colors.ink, fontWeight: "800" },
+  muted: { color: dark ? night.muted : palette.muted, fontSize: 13, lineHeight: 18 },
+  fieldError: { color: dark ? night.danger : colors.danger, fontSize: 12, fontWeight: "700" },
+  errorText: { color: dark ? night.danger : colors.danger, fontWeight: "700" },
   submitButton: { borderRadius: 15, marginTop: spacing.sm },
   submitContent: { minHeight: 48, flexDirection: "row-reverse" }
-});
+}));

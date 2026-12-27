@@ -1,7 +1,8 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import {
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export function SubscriptionStatusCard({ userPublicId, compact }: Props) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const trial = useSubscriptionStore((state) => state.trials[userPublicId]);
   const subscription = useSubscriptionStore((state) => state.subscriptions[userPublicId]);
   const trialInfo = getTrialInfo(trial);
@@ -29,7 +32,7 @@ export function SubscriptionStatusCard({ userPublicId, compact }: Props) {
   return (
     <Pressable style={[styles.card, compact && styles.compact]} onPress={() => router.push("/subscription-plan")}>
       <View style={styles.icon}>
-        <MaterialCommunityIcons name="creation" size={22} color={colors.amber} />
+        <MaterialCommunityIcons name="creation" size={22} color={dark ? night.gold : colors.amber} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>
@@ -41,16 +44,18 @@ export function SubscriptionStatusCard({ userPublicId, compact }: Props) {
             : "Choose a plan to keep astrology, numerology, and tarot insights active."}
         </Text>
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={24} color={colors.cocoa} />
+      <MaterialCommunityIcons name="chevron-right" size={24} color={dark ? night.muted : colors.cocoa} />
     </Pressable>
   );
 }
 
 function ActivePlanCard({ subscription, compact }: { subscription: SubscriptionRecord; compact?: boolean }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   return (
     <View style={[styles.card, styles.activeCard, compact && styles.compact]}>
       <View style={styles.icon}>
-        <MaterialCommunityIcons name="crown" size={22} color={colors.success} />
+        <MaterialCommunityIcons name="crown" size={22} color={dark ? night.green : colors.success} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{subscription.planName}</Text>
@@ -66,31 +71,31 @@ function ActivePlanCard({ subscription, compact }: { subscription: SubscriptionR
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   card: {
     minHeight: 86,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     padding: spacing.md,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md
   },
   compact: { minHeight: 74, padding: spacing.sm },
-  activeCard: { borderColor: "#b9dfbd", backgroundColor: "#f8fff5" },
+  activeCard: { borderColor: dark ? night.border : "#b9dfbd", backgroundColor: dark ? night.surface : "#f8fff5" },
   icon: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#fff7df",
+    backgroundColor: dark ? night.surface : "#fff7df",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.border
+    borderColor: dark ? night.border : colors.border
   },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  title: { color: colors.ink, fontSize: 16, lineHeight: 20, fontWeight: "900" },
-  text: { color: colors.cocoa, fontSize: 12, lineHeight: 16 }
-});
+  title: { color: dark ? night.ink : colors.ink, fontSize: 16, lineHeight: 20, fontWeight: "900" },
+  text: { color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16 }
+}));

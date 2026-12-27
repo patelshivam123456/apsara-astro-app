@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useTranslation } from "@/context/LanguageContext";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useMemo, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { Image, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useW
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Button, Text } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { ApiSubscriptionStatusCard } from "@/components/ApiSubscriptionStatusCard";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
@@ -52,6 +53,8 @@ const planFeatures: Record<SubscriptionPlanId, string[]> = {
 };
 
 export default function SubscriptionPlanScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { width } = useWindowDimensions();
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -155,7 +158,7 @@ export default function SubscriptionPlanScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
-      <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
       <View style={styles.fixedHeader}>
         <Button mode="text" icon="arrow-left" compact onPress={() => router.replace("/astrologer")}>{t("Back")}</Button>
         <Text accessibilityRole="header" variant="headlineSmall" numberOfLines={1} style={styles.headerTitle}>{t("Subscription Plans")}</Text>
@@ -163,10 +166,10 @@ export default function SubscriptionPlanScreen() {
       </View>
       <ScrollView {...pageRefresh} ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!active && access.data?.kind !== "trial" && !access.isPending && !access.isError && (
-          <LinearGradient colors={["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={styles.hero}>
+          <LinearGradient colors={dark ? night.banner : ["#F6D605", "#FAE244", "#FCE865"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={styles.hero}>
             <Image source={require("@/assets/home-banner-zodiac.png")} accessible={false} resizeMode="contain" style={styles.zodiac} />
             <View style={styles.kicker}>
-              <MaterialCommunityIcons name="crown" size={19} color="#713508" />
+              <MaterialCommunityIcons name="crown" size={19} color={dark ? night.gold : "#713508"} />
               <Text style={styles.kickerText}>APSRA ASTRO PREMIUM</Text>
             </View>
             <Text style={styles.heroTitle}>First 2 days free</Text>
@@ -230,7 +233,7 @@ export default function SubscriptionPlanScreen() {
               onLayout={(event) => { summaryY.current = event.nativeEvent.layout.y; }}
             >
               <View style={styles.summaryTitle}>
-                <MaterialCommunityIcons name="star-four-points" size={19} color={colors.amber} />
+                <MaterialCommunityIcons name="star-four-points" size={19} color={dark ? night.gold : colors.amber} />
                 <Text style={styles.planName} accessibilityLiveRegion="polite">
                   {subscriptionPlanDetails[selectedId].name} · {selected.tenure}
                 </Text>
@@ -238,7 +241,7 @@ export default function SubscriptionPlanScreen() {
               <Text style={styles.included}>Included in your plan</Text>
               {planFeatures[selectedId].map((feature) => (
                 <View key={feature} style={styles.featureRow}>
-                  <MaterialCommunityIcons name="check-circle" size={17} color={palette.green} />
+                  <MaterialCommunityIcons name="check-circle" size={17} color={dark ? night.green : palette.green} />
                   <Text style={styles.featureText}>{feature}</Text>
                 </View>
               ))}
@@ -273,9 +276,11 @@ export default function SubscriptionPlanScreen() {
 }
 
 function TrustItem({ icon, label }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   return (
     <View style={styles.trustItem}>
-      <MaterialCommunityIcons name={icon} size={26} color={colors.amber} />
+      <MaterialCommunityIcons name={icon} size={26} color={dark ? night.gold : colors.amber} />
       <Text style={styles.trustText}>{label}</Text>
     </View>
   );
@@ -286,58 +291,58 @@ function monthlyLabel(amount: number, tenure: string) {
   return `₹${Math.round(amount / months).toLocaleString("en-IN")}`;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.background[1] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[1] },
   fixedHeader: {
     minHeight: 50,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: dark ? night.border : colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
     zIndex: 40
   },
-  headerTitle: { flexShrink: 1, color: colors.ink, fontWeight: "700", fontSize: 15 },
+  headerTitle: { flexShrink: 1, color: dark ? night.ink : colors.ink, fontWeight: "700", fontSize: 15 },
   content: { width: "100%", maxWidth: 1000, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 48, gap: 20 },
   hero: { borderRadius: 24, padding: 18, gap: 5, overflow: "hidden" },
   zodiac: { position: "absolute", right: -68, top: -8, width: 260, height: 173, opacity: 0.46 },
   kicker: { flexDirection: "row", alignItems: "center", gap: 6 },
-  kickerText: { color: "#713508", fontSize: 11, fontWeight: "700", letterSpacing: 1 },
-  heroTitle: { color: palette.ink, fontFamily: "serif", fontSize: 26, lineHeight: 34, fontWeight: "700" },
-  heroText: { width: "78%", maxWidth: 480, color: "#514617", fontSize: 13, lineHeight: 18 },
-  heading: { fontSize: 19, fontWeight: "700", color: palette.ink },
-  renewal: { color: palette.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },
+  kickerText: { color: dark ? night.gold : "#713508", fontSize: 11, fontWeight: "700", letterSpacing: 1 },
+  heroTitle: { color: dark ? night.ink : palette.ink, fontFamily: "serif", fontSize: 26, lineHeight: 34, fontWeight: "700" },
+  heroText: { width: "78%", maxWidth: 480, color: dark ? night.gold : "#514617", fontSize: 13, lineHeight: 18 },
+  heading: { fontSize: 19, fontWeight: "700", color: dark ? night.ink : palette.ink },
+  renewal: { color: dark ? night.muted : palette.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },
   comparison: { marginTop: spacing.md, gap: spacing.lg },
   columns: { flexDirection: "row", alignItems: "flex-start" },
   column: { flex: 1, minWidth: 0 },
   options: { gap: 10 },
   option: {
     flexDirection: "row", alignItems: "center", gap: 9, padding: 13, minHeight: 84,
-    backgroundColor: palette.card, borderColor: palette.cardBorder, borderWidth: 1, borderRadius: 20
+    backgroundColor: dark ? night.raised : palette.card, borderColor: dark ? night.border : palette.cardBorder, borderWidth: 1, borderRadius: 20
   },
-  selected: { borderColor: palette.green, borderWidth: 2, padding: 12, backgroundColor: "#F0F8E7" },
+  selected: { borderColor: dark ? night.border : palette.green, borderWidth: 2, padding: 12, backgroundColor: dark ? night.raised : "#F0F8E7" },
   duration: { flex: 1, gap: 4 },
-  tenure: { fontSize: 16, lineHeight: 21, fontWeight: "700", color: palette.ink },
+  tenure: { fontSize: 16, lineHeight: 21, fontWeight: "700", color: dark ? night.ink : palette.ink },
   terms: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 5 },
-  term: { color: palette.muted, fontSize: 13 },
-  badge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, color: "#713508", backgroundColor: "#FFEA9F", fontSize: 11, fontWeight: "600" },
-  current: { backgroundColor: "#DBEFCE", color: "#126735" },
+  term: { color: dark ? night.muted : palette.muted, fontSize: 13 },
+  badge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, color: dark ? night.gold : "#713508", backgroundColor: dark ? night.raised : "#FFEA9F", fontSize: 11, fontWeight: "600" },
+  current: { backgroundColor: dark ? night.positive : "#DBEFCE", color: dark ? night.green : "#126735" },
   cost: { maxWidth: "46%", gap: 4 },
-  price: { color: palette.ink, fontSize: 20, fontWeight: "700", textAlign: "right" },
-  suffix: { color: palette.muted, fontSize: 12, fontWeight: "500" },
-  total: { color: palette.muted, fontSize: 12, lineHeight: 16, textAlign: "right" },
-  summary: { backgroundColor: palette.card, borderRadius: 24, borderWidth: 1, borderColor: palette.cardBorder, padding: spacing.lg, gap: 10 },
+  price: { color: dark ? night.ink : palette.ink, fontSize: 20, fontWeight: "700", textAlign: "right" },
+  suffix: { color: dark ? night.muted : palette.muted, fontSize: 12, fontWeight: "500" },
+  total: { color: dark ? night.muted : palette.muted, fontSize: 12, lineHeight: 16, textAlign: "right" },
+  summary: { backgroundColor: dark ? night.raised : palette.card, borderRadius: 24, borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, padding: spacing.lg, gap: 10 },
   summaryTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  planName: { flex: 1, color: "#621D16", fontSize: 18, fontWeight: "700" },
-  included: { color: palette.muted, fontSize: 13, marginBottom: 2 },
+  planName: { flex: 1, color: dark ? night.gold : "#621D16", fontSize: 18, fontWeight: "700" },
+  included: { color: dark ? night.muted : palette.muted, fontSize: 13, marginBottom: 2 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  featureText: { flex: 1, color: palette.ink, fontSize: 14, lineHeight: 20 },
+  featureText: { flex: 1, color: dark ? night.ink : palette.ink, fontSize: 14, lineHeight: 20 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
-  disabledReason: { color: colors.cocoa, fontSize: 13, lineHeight: 18 },
+  disabledReason: { color: dark ? night.muted : colors.cocoa, fontSize: 13, lineHeight: 18 },
   payButton: { borderRadius: 15 },
   payContent: { minHeight: 50 },
   trustRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, paddingHorizontal: 4 },
   trustItem: { flexGrow: 1, flexBasis: 132, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  trustText: { flex: 1, color: colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "500" }
-});
+  trustText: { flex: 1, color: dark ? night.muted : colors.cocoa, fontSize: 12, lineHeight: 16, fontWeight: "500" }
+}));

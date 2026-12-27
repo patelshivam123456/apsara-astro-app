@@ -1,3 +1,5 @@
+import { useTheme } from "react-native-paper";
+import { night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,12 +21,14 @@ import { HoroscopeHeader } from "@/components/horoscope_comp/HoroscopeHeader";
 import { HoroscopeHero } from "@/components/horoscope_comp/HoroscopeHero";
 import { HoroscopePeriodPicker } from "@/components/horoscope_comp/HoroscopePeriodPicker";
 import { PredictionPanel } from "@/components/horoscope_comp/PredictionPanel";
-import { horoscopeStyles as styles } from "@/components/horoscope_comp/styles";
+import { useStyles } from "@/components/horoscope_comp/styles";
 import { useTranslation } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getHoroscope, HoroscopePeriod, HoroscopeSign } from "@/services/horoscope.service";
 
 export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily" }: { initialSign?: HoroscopeSign; initialPeriod?: HoroscopePeriod } = {}) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
   const [selectedSign, setSelectedSign] = useState<HoroscopeSign>(initialSign);
   const [selectedPeriod, setSelectedPeriod] = useState<HoroscopePeriod>(initialPeriod);
@@ -47,7 +51,7 @@ export function HoroscopeScreen({ initialSign = "virgo", initialPeriod = "daily"
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "left", "right"]}>
-      <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={StyleSheet.absoluteFill} />
       <HoroscopeHeader />
       <ScrollView {...pageRefresh} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <HoroscopePeriodPicker period={selectedPeriod} onSelectPeriod={setSelectedPeriod} />

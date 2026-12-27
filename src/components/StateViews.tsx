@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { Animated, Image, StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Button, Text } from "react-native-paper";
@@ -6,6 +7,7 @@ import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 
 export function LoadingState({ label = "Loading" }: { label?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [pulse] = useState(() => new Animated.Value(0.88));
 
@@ -33,6 +35,7 @@ export function LoadingState({ label = "Loading" }: { label?: string }) {
 }
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
+  const styles = useStyles();
   const { t } = useTranslation();
 
   return (
@@ -44,6 +47,7 @@ export function EmptyState({ title, description }: { title: string; description?
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const styles = useStyles();
   const { t } = useTranslation();
 
   return (
@@ -57,6 +61,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function SkeletonRow() {
+  const styles = useStyles();
   return (
     <View style={styles.skeletonCard}>
       <View style={styles.skeletonCircle} />
@@ -68,14 +73,14 @@ export function SkeletonRow() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl, backgroundColor: "#ffffc9" },
-  centerText: { textAlign: "center", lineHeight: 20, color: "#145c24", fontWeight: "800" },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl, backgroundColor: dark ? night.surface : "#ffffc9" },
+  centerText: { textAlign: "center", lineHeight: 20, color: dark ? night.green : "#145c24", fontWeight: "800" },
   loadingLogoWrap: {
     width: 156,
     height: 156,
     borderRadius: 28,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#0d5a1d",
@@ -87,23 +92,23 @@ const styles = StyleSheet.create({
   loadingLogo: { width: 142, height: 142, borderRadius: 22 },
   stateBox: {
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : colors.surface,
     padding: spacing.xl,
     borderRadius: 8,
     gap: spacing.md,
     alignItems: "center"
   },
-  stateTitle: { color: colors.ink, lineHeight: 22 },
-  muted: { color: colors.cocoa, textAlign: "center" },
-  error: { color: colors.danger, textAlign: "center" },
+  stateTitle: { color: dark ? night.ink : colors.ink, lineHeight: 22 },
+  muted: { color: dark ? night.muted : colors.cocoa, textAlign: "center" },
+  error: { color: dark ? night.danger : colors.danger, textAlign: "center" },
   skeletonCard: {
     flexDirection: "row",
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: 8,
-    backgroundColor: "#fff4df"
+    backgroundColor: dark ? night.surface : "#fff4df"
   },
-  skeletonCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#eadcae" },
-  skeletonLine: { height: 14, borderRadius: 4, backgroundColor: "#eadcae", width: "82%" }
-});
+  skeletonCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: dark ? night.raised : "#eadcae" },
+  skeletonLine: { height: 14, borderRadius: 4, backgroundColor: dark ? night.raised : "#eadcae", width: "82%" }
+}));

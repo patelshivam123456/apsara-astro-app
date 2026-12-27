@@ -4,7 +4,7 @@ import { Text } from "react-native-paper";
 import { useTranslation } from "@/context/LanguageContext";
 import { NumberRelationshipItem } from "@/services/numerology.service";
 
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { findRelationship, getRelationStatus, localizeDigitsInText } from "./utils";
 
 export function RelationTable({
@@ -16,6 +16,7 @@ export function RelationTable({
   personalityNo?: number;
   destinyNo?: number;
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const relationRows = [
     { label: "Personality", number: personalityNo, relationship: findRelationship(relationships, personalityNo) },

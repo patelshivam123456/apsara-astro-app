@@ -1,6 +1,7 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useRef } from "react";
 import { StyleSheet, type TextInputInstance, View } from "react-native";
-import { Button, Dialog, Text, TextInput } from "react-native-paper";
+import { Button, Dialog, Text, TextInput, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -32,6 +33,8 @@ export function OtpVerificationDialog({
   onResend,
   resendLoading = false
 }: OtpVerificationDialogProps) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
 
   return (
@@ -46,14 +49,14 @@ export function OtpVerificationDialog({
         <View style={styles.helperRow}>
           <Text style={styles.helper}>{t(helperText)}</Text>
           {onResend ? (
-            <Button compact mode="text" loading={resendLoading} disabled={loading || resendLoading} onPress={onResend} textColor={colors.amber}>
+            <Button compact mode="text" loading={resendLoading} disabled={loading || resendLoading} onPress={onResend} textColor={dark ? night.gold : colors.amber}>
               {t("Resend OTP")}
             </Button>
           ) : null}
         </View>
       </Dialog.Content>
       <Dialog.Actions style={styles.actions}>
-        <Button mode="text" disabled={loading} onPress={onCancel} textColor={colors.amber}>
+        <Button mode="text" disabled={loading} onPress={onCancel} textColor={dark ? night.gold : colors.amber}>
           {t("Cancel")}
         </Button>
         <Button mode="contained" loading={loading} disabled={loading} onPress={onSubmit} style={styles.submit} labelStyle={styles.submitLabel}>
@@ -65,6 +68,7 @@ export function OtpVerificationDialog({
 }
 
 function OtpCodeBoxes({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled: boolean }) {
+  const styles = useStyles();
   const refs = useRef<(Pick<TextInputInstance, "focus"> | null)[]>([]);
   const digits = value.padEnd(6, " ").slice(0, 6).split("");
 
@@ -118,20 +122,20 @@ function OtpCodeBoxes({ value, onChange, disabled }: { value: string; onChange: 
   );
 }
 
-const styles = StyleSheet.create({
-  dialog: { width: "92%", maxWidth: 440, alignSelf: "center", borderRadius: 24, backgroundColor: colors.surface, paddingTop: spacing.sm, paddingBottom: spacing.xs },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  dialog: { width: "92%", maxWidth: 440, alignSelf: "center", borderRadius: 24, backgroundColor: dark ? night.surface : colors.surface, paddingTop: spacing.sm, paddingBottom: spacing.xs },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  brand: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: "900", marginBottom: spacing.lg },
-  title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: "900", marginBottom: spacing.xs },
-  description: { color: colors.cocoa, fontSize: 16, lineHeight: 24 },
-  recipient: { color: "#a8c900", fontWeight: "900" },
+  brand: { color: dark ? night.ink : colors.ink, fontSize: 18, lineHeight: 24, fontWeight: "900", marginBottom: spacing.lg },
+  title: { color: dark ? night.ink : colors.ink, fontSize: 28, lineHeight: 34, fontWeight: "900", marginBottom: spacing.xs },
+  description: { color: dark ? night.muted : colors.cocoa, fontSize: 16, lineHeight: 24 },
+  recipient: { color: dark ? night.ink : "#a8c900", fontWeight: "900" },
   codeRow: { flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: spacing.lg, marginBottom: spacing.md },
   codeBox: { flex: 1, minWidth: 0, height: 64, backgroundColor: "transparent" },
   codeContent: { textAlign: "center", fontSize: 20, fontWeight: "800", paddingHorizontal: 0, paddingVertical: 0 },
-  codeOutline: { borderRadius: 10, borderColor: "#d8c98a" },
+  codeOutline: { borderRadius: 10, borderColor: dark ? night.border : "#d8c98a" },
   helperRow: { gap: spacing.xs, marginTop: spacing.xs },
-  helper: { color: "#6a6400", fontSize: 15, lineHeight: 21, fontWeight: "900" },
+  helper: { color: dark ? night.ink : "#6a6400", fontSize: 15, lineHeight: 21, fontWeight: "900" },
   actions: { justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md },
-  submit: { borderRadius: 28, backgroundColor: colors.lime, minHeight: 48, justifyContent: "center" },
-  submitLabel: { color: colors.ink, fontSize: 16, fontWeight: "900", paddingHorizontal: spacing.md }
-});
+  submit: { borderRadius: 28, backgroundColor: dark ? night.raised : colors.lime, minHeight: 48, justifyContent: "center" },
+  submitLabel: { color: dark ? night.ink : colors.ink, fontSize: 16, fontWeight: "900", paddingHorizontal: spacing.md }
+}));

@@ -1,8 +1,9 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Text } from "react-native-paper";
+import { ActivityIndicator, Text, useTheme } from "react-native-paper";
 
 import { colors, spacing } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
@@ -44,6 +45,8 @@ export function NumerologyCalculationTabs({
   personBFullName?: string;
   personBGender?: string;
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [navigatingTab, setNavigatingTab] = useState<Calculation | null>(null);
@@ -88,7 +91,7 @@ export function NumerologyCalculationTabs({
             });
           }}
         >
-          <MaterialCommunityIcons name="pencil" size={18} color="#145c24" />
+          <MaterialCommunityIcons name="pencil" size={18} color={dark ? night.green : "#145c24"} />
         </Pressable>
       </View>
       <ScrollView
@@ -138,11 +141,11 @@ export function NumerologyCalculationTabs({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   stickyWrap: {
     marginHorizontal: -spacing.lg,
     borderRadius: 0,
-    backgroundColor: "#fff",
+    backgroundColor: dark ? night.surface : "#fff",
     paddingHorizontal: spacing.sm,
     paddingVertical: 7,
     gap: 7,
@@ -164,7 +167,7 @@ const styles = StyleSheet.create({
     zIndex: 30
   },
   transitionText: {
-    color: "#145c24",
+    color: dark ? night.green : "#145c24",
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "900"
@@ -177,20 +180,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: "#eef0e8"
+    borderBottomColor: dark ? night.border : "#eef0e8"
   },
   detailsCopy: {
     flex: 1,
     minWidth: 0
   },
   fullName: {
-    color: "#111",
+    color: dark ? night.ink : "#111",
     fontSize: 14,
     lineHeight: 18,
     fontWeight: "900"
   },
   metaText: {
-    color: "#5f665d",
+    color: dark ? night.ink : "#5f665d",
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "700",
@@ -201,8 +204,8 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#bde8c2",
-    backgroundColor: "#f8fff6",
+    borderColor: dark ? night.border : "#bde8c2",
+    backgroundColor: dark ? night.surface : "#f8fff6",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -217,26 +220,26 @@ const styles = StyleSheet.create({
     minHeight: 38,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#fff",
+    borderColor: dark ? night.border : colors.border,
+    backgroundColor: dark ? night.surface : "#fff",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.sm,
     paddingVertical: 5
   },
   activeTab: {
-    borderColor: "#34a853",
-    backgroundColor: "#bff2c6"
+    borderColor: dark ? night.border : "#34a853",
+    backgroundColor: dark ? night.positive : "#bff2c6"
   },
   tabText: {
     width: "100%",
-    color: "#424242",
+    color: dark ? night.ink : "#424242",
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "900",
     textAlign: "center"
   },
   activeTabText: {
-    color: "#145c24"
+    color: dark ? night.green : "#145c24"
   }
-});
+}));

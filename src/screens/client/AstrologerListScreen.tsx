@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { Screen } from "@/components/Screen";
 import { DirectChatButton } from "@/components/DirectChatButton";
 import { useMemo, useState } from "react";
@@ -6,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Avatar, Badge, Text } from "react-native-paper";
+import { Avatar, Badge, Text, useTheme } from "react-native-paper";
 
 import { AstrologerBottomNav } from "@/components/AstrologerNavigation";
 import { VoiceBookingButton } from "@/components/VoiceBookingButton";
@@ -39,6 +40,8 @@ function getSkills(astrologer: Astrologer) {
 }
 
 export function AstrologerListScreen() {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const actions = mode === "chat" || mode === "call" ? mode : "all";
@@ -73,18 +76,18 @@ export function AstrologerListScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <LinearGradient colors={palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={styles.page}>
+      <LinearGradient colors={dark ? night.background : palette.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={styles.page}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel={t("Back")} style={styles.icon}
             onPress={() => router.canGoBack() ? router.back() : router.replace("/astrologer")}>
-            <MaterialCommunityIcons name="arrow-left" size={26} color={palette.ink} />
+            <MaterialCommunityIcons name="arrow-left" size={26} color={dark ? night.ink : palette.ink} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>{t("Astrologers")}</Text>
           <LanguageSelector compact />
         </View>
         <View style={styles.toolbar}>
           <View style={styles.search}>
-            <MaterialCommunityIcons name="magnify" size={22} color={palette.muted} />
+            <MaterialCommunityIcons name="magnify" size={22} color={dark ? night.muted : palette.muted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -92,17 +95,17 @@ export function AstrologerListScreen() {
               returnKeyType="search"
               placeholder={t("Search by name or expertise")}
               accessibilityLabel={t("Search by name or expertise")}
-              placeholderTextColor={palette.muted}
+              placeholderTextColor={dark ? night.muted : palette.muted}
               style={styles.input}
             />
             {!!search && (
               <Pressable accessibilityRole="button" accessibilityLabel={t("Clear search")} hitSlop={10} onPress={() => setSearch("")}>
-                <MaterialCommunityIcons name="close-circle" size={19} color={palette.muted} />
+                <MaterialCommunityIcons name="close-circle" size={19} color={dark ? night.muted : palette.muted} />
               </Pressable>
             )}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t("Filters")} style={styles.filters} onPress={() => setFilterVisible(true)}>
-            <MaterialCommunityIcons name="tune-variant" size={23} color={palette.ink} />
+            <MaterialCommunityIcons name="tune-variant" size={23} color={dark ? night.ink : palette.ink} />
             {!!activeFilterCount && <Badge style={styles.badge}>{activeFilterCount}</Badge>}
           </Pressable>
         </View>
@@ -152,6 +155,8 @@ function AstrologerResultCard({ astrologer, appointment, actions }: {
   appointment?: VoiceAppointment;
   actions: "chat" | "call" | "all";
 }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const name = getName(astrologer);
   const skills = getSkills(astrologer);
@@ -190,16 +195,16 @@ function AstrologerResultCard({ astrologer, appointment, actions }: {
             <Text style={styles.name} numberOfLines={2}>{name}</Text>
             {typeof rating === "number" && rating > 0 && rating <= 5 && (
               <View style={styles.rating}>
-                <MaterialCommunityIcons name="star" size={15} color="#B96B00" />
+                <MaterialCommunityIcons name="star" size={15} color={dark ? night.ink : "#B96B00"} />
                 <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
               </View>
             )}
-            {!!routeId && <MaterialCommunityIcons name="chevron-right" size={20} color={palette.muted} />}
+            {!!routeId && <MaterialCommunityIcons name="chevron-right" size={20} color={dark ? night.muted : palette.muted} />}
           </View>
           <Text style={styles.skills} numberOfLines={2}>{t(skills)}</Text>
           {!!languages && (
             <View style={styles.line}>
-              <MaterialCommunityIcons name="translate" size={15} color={palette.muted} />
+              <MaterialCommunityIcons name="translate" size={15} color={dark ? night.muted : palette.muted} />
               <Text style={styles.meta} numberOfLines={1}>{languages}</Text>
             </View>
           )}
@@ -213,7 +218,7 @@ function AstrologerResultCard({ astrologer, appointment, actions }: {
       </Pressable>
       <View style={styles.actions}>
         {actions !== "call" && (
-          <DirectChatButton astrologerId={astrologer.publicId} name={name} mode="text" textColor={palette.green}
+          <DirectChatButton astrologerId={astrologer.publicId} name={name} mode="text" textColor={dark ? night.green : palette.green}
             style={styles.chat} contentStyle={styles.actionContent} labelStyle={styles.label} />
         )}
         {actions !== "chat" && (
@@ -228,50 +233,50 @@ function AstrologerResultCard({ astrologer, appointment, actions }: {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.background[1] },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[1] },
   page: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 430 },
   header: { flexDirection: "row", alignItems: "center", minHeight: 56, paddingHorizontal: spacing.md, gap: spacing.sm, zIndex: 2 },
   icon: { width: 36, height: 44, justifyContent: "center", alignItems: "center" },
-  title: { flex: 1, fontSize: 21, fontWeight: "700", color: palette.ink },
+  title: { flex: 1, fontSize: 21, fontWeight: "700", color: dark ? night.ink : palette.ink },
   toolbar: { flexDirection: "row", paddingHorizontal: spacing.lg, gap: 10, paddingVertical: spacing.xs },
-  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: "#FFFEF9", borderRadius: 16, borderColor: "#E6D79B", borderWidth: 1 },
-  input: { flex: 1, fontSize: 14, color: palette.ink, minHeight: 46 },
-  filters: { width: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#F6E11C" },
+  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: dark ? night.surface : "#FFFEF9", borderRadius: 16, borderColor: dark ? night.border : "#E6D79B", borderWidth: 1 },
+  input: { flex: 1, fontSize: 14, color: dark ? night.ink : palette.ink, minHeight: 46 },
+  filters: { width: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: dark ? night.raised : "#F6E11C" },
   badge: { position: "absolute", top: -5, right: -4, backgroundColor: palette.green, color: "#FFFFFF" },
   list: { flex: 1 },
   content: { paddingHorizontal: spacing.lg, paddingBottom: 104, gap: spacing.md },
   summary: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: -8 },
-  count: { flex: 1, fontSize: 15, color: palette.ink, fontWeight: "600" },
+  count: { flex: 1, fontSize: 15, color: dark ? night.ink : palette.ink, fontWeight: "600" },
   onlineToggle: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  track: { width: 34, height: 20, padding: 3, borderRadius: 10, backgroundColor: "#B5B5A1" },
+  track: { width: 34, height: 20, padding: 3, borderRadius: 10, backgroundColor: dark ? night.raised : "#B5B5A1" },
   enabled: { alignItems: "flex-end", backgroundColor: palette.green },
-  thumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: "#FFFFFF" },
-  card: { borderWidth: 1, borderColor: palette.cardBorder, borderRadius: 24, backgroundColor: palette.card, padding: 14, gap: 14,
+  thumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: dark ? night.surface : "#FFFFFF" },
+  card: { borderWidth: 1, borderColor: dark ? night.border : palette.cardBorder, borderRadius: 24, backgroundColor: dark ? night.raised : palette.card, padding: 14, gap: 14,
     shadowColor: "#60481F", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.09, shadowRadius: 7, elevation: 2 },
   profile: { flexDirection: "row", alignItems: "center", gap: 14 },
   pressed: { opacity: 0.76 },
   portrait: { alignItems: "center", gap: 6 },
-  photo: { padding: 2, borderRadius: 40, borderWidth: 2, borderColor: "#F5E4AC" },
-  onlineRing: { borderColor: palette.green },
-  avatar: { backgroundColor: "#F5E4AC" },
-  initials: { color: "#621D16", fontWeight: "600", fontSize: 23 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#909090" },
+  photo: { padding: 2, borderRadius: 40, borderWidth: 2, borderColor: dark ? night.border : "#F5E4AC" },
+  onlineRing: { borderColor: dark ? night.border : palette.green },
+  avatar: { backgroundColor: dark ? night.raised : "#F5E4AC" },
+  initials: { color: dark ? night.gold : "#621D16", fontWeight: "600", fontSize: 23 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: dark ? night.raised : "#909090" },
   green: { backgroundColor: palette.green },
-  available: { color: "#08773C", fontWeight: "600" },
+  available: { color: dark ? night.green : "#08773C", fontWeight: "600" },
   info: { flex: 1, gap: 5 },
   line: { flexDirection: "row", alignItems: "center", gap: 5 },
-  name: { flex: 1, fontWeight: "700", fontSize: 17, lineHeight: 22, color: palette.ink },
-  rating: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 10, backgroundColor: "#FCEFC7" },
-  ratingText: { color: palette.ink, fontSize: 12, fontWeight: "600" },
-  skills: { color: "#621D16", fontSize: 14, lineHeight: 19 },
-  meta: { flexShrink: 1, color: palette.muted, fontSize: 13, lineHeight: 18 },
+  name: { flex: 1, fontWeight: "700", fontSize: 17, lineHeight: 22, color: dark ? night.ink : palette.ink },
+  rating: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 10, backgroundColor: dark ? night.raised : "#FCEFC7" },
+  ratingText: { color: dark ? night.ink : palette.ink, fontSize: 12, fontWeight: "600" },
+  skills: { color: dark ? night.gold : "#621D16", fontSize: 14, lineHeight: 19 },
+  meta: { flexShrink: 1, color: dark ? night.muted : palette.muted, fontSize: 13, lineHeight: 18 },
   details: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, justifyContent: "space-between" },
-  price: { color: palette.ink, fontWeight: "700", fontSize: 15 },
+  price: { color: dark ? night.ink : palette.ink, fontWeight: "700", fontSize: 15 },
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  chat: { flex: 1, backgroundColor: "#E5EFDC", borderRadius: 14 },
+  chat: { flex: 1, backgroundColor: dark ? night.raised : "#E5EFDC", borderRadius: 14 },
   booking: { flex: 2 },
   book: { borderRadius: 14 },
   actionContent: { minHeight: 44, height: "auto" },
   label: { fontSize: 13, lineHeight: 18, fontWeight: "600", marginHorizontal: 3, marginVertical: 6 },
-});
+}));

@@ -1,9 +1,10 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useState } from "react";
 import { useVoiceCallStore } from "@/store/voiceCall.store";
 import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, IconButton, SegmentedButtons, Text } from "react-native-paper";
+import { Button, IconButton, SegmentedButtons, Text, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { VoiceProfileAvatar } from "@/components/VoiceProfileAvatar";
@@ -18,6 +19,8 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { endVoiceAppointment, getVoiceCallHistory, parseVoiceTimestamp, type VoiceAppointment } from "@/services/voice.service";
 
 export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { showBack?: boolean; callHistory?: boolean }) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { t } = useTranslation();
   const { signedIn, personId, isAstrologer } = useVoiceIdentity();
   const role = isAstrologer ? "astrologer" : "client";
@@ -67,7 +70,7 @@ export function VoiceHistoryScreen({ showBack = true, callHistory = false }: { s
           style={styles.tabs}
           value={tab}
           onValueChange={setTab}
-          theme={{ colors: { secondaryContainer: palette.green, onSecondaryContainer: "#fff", onSurface: palette.ink, outline: palette.cardBorder } }}
+          theme={{ colors: { secondaryContainer: palette.green, onSecondaryContainer: "#fff", onSurface: dark ? night.ink : palette.ink, outline: dark ? night.border : palette.cardBorder } }}
           buttons={[
             { value: "DIRECT", label: t("Direct Call") },
             { value: "APPOINTMENT", label: t("Voice Appointment") }
@@ -209,6 +212,7 @@ function AppointmentDetails({ item, startedAt, endedAt, duration }: {
   endedAt: number;
   duration?: number;
 }) {
+  const styles = useStyles();
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const created = parseVoiceTimestamp(item.createdDate);
@@ -240,24 +244,24 @@ function AppointmentDetails({ item, startedAt, endedAt, duration }: {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.background[2] },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, backgroundColor: palette.background[1] },
-  title: { flex: 1, color: palette.ink, fontWeight: "700" },
-  tabs: { marginHorizontal: spacing.md, marginTop: spacing.md, backgroundColor: palette.card, borderRadius: 24 },
+const useStyles = createAppStyles((dark) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: dark ? night.background[0] : palette.background[2] },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, backgroundColor: dark ? night.background[0] : palette.background[1] },
+  title: { flex: 1, color: dark ? night.ink : palette.ink, fontWeight: "700" },
+  tabs: { marginHorizontal: spacing.md, marginTop: spacing.md, backgroundColor: dark ? night.raised : palette.card, borderRadius: 24 },
   list: { padding: spacing.md, gap: spacing.md },
-  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md, elevation: 2 },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  kind: { flex: 1, color: colors.amber, fontWeight: "700" },
-  badge: { color: colors.cocoa, backgroundColor: colors.cream, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 12, overflow: "hidden" },
-  activeBadge: { color: palette.green, backgroundColor: "#E6F5EC" },
-  waitingBadge: { color: colors.amber, backgroundColor: "#FFF0CA" },
+  card: { borderRadius: 16, borderWidth: 1, borderColor: dark ? night.border : colors.border, backgroundColor: dark ? night.surface : colors.surface, padding: spacing.lg, gap: spacing.md, elevation: 2 },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: dark ? night.border : colors.border },
+  kind: { flex: 1, color: dark ? night.gold : colors.amber, fontWeight: "700" },
+  badge: { color: dark ? night.muted : colors.cocoa, backgroundColor: dark ? night.background[0] : colors.cream, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 12, overflow: "hidden" },
+  activeBadge: { color: dark ? night.green : palette.green, backgroundColor: dark ? night.positive : "#E6F5EC" },
+  waitingBadge: { color: dark ? night.gold : colors.amber, backgroundColor: dark ? night.surface : "#FFF0CA" },
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   profileDetails: { flex: 1, gap: spacing.xs },
   details: { gap: spacing.xs },
   detailRow: { flexDirection: "row", gap: spacing.sm, justifyContent: "space-between" },
-  detail: { color: colors.cocoa },
-  value: { flexShrink: 1, color: palette.ink },
-  detailValue: { flex: 1, textAlign: "right", color: palette.ink },
+  detail: { color: dark ? night.muted : colors.cocoa },
+  value: { flexShrink: 1, color: dark ? night.ink : palette.ink },
+  detailValue: { flex: 1, textAlign: "right", color: dark ? night.ink : palette.ink },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }
-});
+}));

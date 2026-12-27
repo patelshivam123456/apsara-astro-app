@@ -4,7 +4,7 @@ import { Text } from "react-native-paper";
 import { useTranslation } from "@/context/LanguageContext";
 import { PersonalityDestinyDetailsResponse, PersonalityDestinyType } from "@/services/numerology.service";
 
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { getPersonalityDestinySections, localizeDigitsInText } from "./utils";
 
 export function PersonalityDestinyDetails({
@@ -16,6 +16,7 @@ export function PersonalityDestinyDetails({
   numberValue: number;
   details: PersonalityDestinyDetailsResponse;
 }) {
+  const styles = useStyles();
   const { language, t } = useTranslation();
   const titleType = type === "PERSONALITY" ? "Personality" : "Destiny";
   const sections = getPersonalityDestinySections(details);
@@ -51,6 +52,7 @@ export function PersonalityDestinyDetails({
 }
 
 function DetailPointText({ value }: { value: string }) {
+  const styles = useStyles();
   const colonIndex = value.indexOf(":");
   if (colonIndex <= 0 || colonIndex > 42) {
     return <Text style={styles.detailBulletText}>{value}</Text>;

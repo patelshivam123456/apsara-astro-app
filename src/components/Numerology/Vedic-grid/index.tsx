@@ -1,3 +1,4 @@
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -32,7 +33,7 @@ import { DashaChart } from "@/components/Numerology/Vedic-grid/DashaChart";
 import { LoShuGrid } from "@/components/Numerology/Lushu-grid/LoShuGrid";
 import { PratyantarDashaChart } from "@/components/Numerology/Vedic-grid/PratyantarDashaChart";
 import { RelationTable } from "@/components/Numerology/Lushu-grid/RelationTable";
-import { styles } from "@/components/Numerology/Lushu-grid/styles";
+import { useStyles } from "@/components/Numerology/Lushu-grid/styles";
 import { findRelationship, getRelationStatus, localizeDigitsInText } from "@/components/Numerology/Lushu-grid/utils";
 
 type CurrentVedicDashaNumbers = {
@@ -42,6 +43,8 @@ type CurrentVedicDashaNumbers = {
 };
 
 export function VedicGridScreen() {
+  const styles = useStyles();
+  const vedicStyles = useVedicStyles();
   const { language, t } = useTranslation();
   const params = useLocalSearchParams<{
     fullName?: string;
@@ -187,28 +190,29 @@ export function VedicGridScreen() {
   );
 }
 
-const vedicStyles = StyleSheet.create({
-  screenBackground: { backgroundColor: "#ffffc9" },
-  contentBackground: { backgroundColor: "#ffffc9" },
-  yogPanel: { borderWidth: 1, borderColor: "#222", borderRadius: 3, backgroundColor: "#f5ff45", overflow: "hidden" },
-  yogTitle: { backgroundColor: "#d6ff45", borderBottomWidth: 1, borderBottomColor: "#222", color: "#0a4b00", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center", paddingHorizontal: 8, paddingVertical: 6 },
-  yogRow: { minHeight: 34, flexDirection: "row", backgroundColor: "#fbff63" },
-  yogHeadCell: { borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#222", color: "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
-  yogCell: { borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#222", color: "#000", fontSize: 12, lineHeight: 15, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
-  yogImpactCell: { flex: 2.6, backgroundColor: "#fffff6", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left" },
+const useVedicStyles = createAppStyles((dark) => StyleSheet.create({
+  screenBackground: { backgroundColor: dark ? night.surface : "#ffffc9" },
+  contentBackground: { backgroundColor: dark ? night.surface : "#ffffc9" },
+  yogPanel: { borderWidth: 1, borderColor: dark ? night.border : "#222", borderRadius: 3, backgroundColor: dark ? night.raised : "#f5ff45", overflow: "hidden" },
+  yogTitle: { backgroundColor: dark ? night.positive : "#d6ff45", borderBottomWidth: 1, borderBottomColor: dark ? night.border : "#222", color: dark ? night.ink : "#0a4b00", fontSize: 13, lineHeight: 17, fontWeight: "900", textAlign: "center", paddingHorizontal: 8, paddingVertical: 6 },
+  yogRow: { minHeight: 34, flexDirection: "row", backgroundColor: dark ? night.surface : "#fbff63" },
+  yogHeadCell: { borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#222", color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 15, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 5 },
+  yogCell: { borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#222", color: dark ? night.ink : "#000", fontSize: 12, lineHeight: 15, fontWeight: "800", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 4, paddingVertical: 6 },
+  yogImpactCell: { flex: 2.6, backgroundColor: dark ? night.surface : "#fffff6", fontSize: 10, lineHeight: 13, fontWeight: "600", textAlign: "left" },
   yogNumberCell: { flex: 0.85 },
-  yogCurrentDetails: { color: "#2b7545", fontSize: 10, lineHeight: 16, fontWeight: "700", textAlign: "center" },
-  yogCurrentNumber: { color: "#e6533c", fontWeight: "800" },
-  yogCurrentType: { color: "#52645a", fontSize: 9, lineHeight: 15, fontWeight: "500" },
+  yogCurrentDetails: { color: dark ? night.ink : "#2b7545", fontSize: 10, lineHeight: 16, fontWeight: "700", textAlign: "center" },
+  yogCurrentNumber: { color: dark ? night.ink : "#e6533c", fontWeight: "800" },
+  yogCurrentType: { color: dark ? night.ink : "#52645a", fontSize: 9, lineHeight: 15, fontWeight: "500" },
   yogLastCell: { borderRightWidth: 0 },
-  currentDashaTable: { width: "100%", borderWidth: 1, borderColor: "#222", backgroundColor: "#fffff6", overflow: "hidden" },
-  currentDashaRow: { minHeight: 34, flexDirection: "row", backgroundColor: "#fbff63" },
-  currentDashaLabel: { flex: 1.7, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#222", color: "#000", fontSize: 13, lineHeight: 16, fontWeight: "900", textAlign: "left", textAlignVertical: "center", paddingHorizontal: 8, paddingVertical: 6 },
-  currentDashaValue: { flex: 1, borderBottomWidth: 1, borderColor: "#222", color: "#000", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 8, paddingVertical: 6 },
+  currentDashaTable: { width: "100%", borderWidth: 1, borderColor: dark ? night.border : "#222", backgroundColor: dark ? night.surface : "#fffff6", overflow: "hidden" },
+  currentDashaRow: { minHeight: 34, flexDirection: "row", backgroundColor: dark ? night.surface : "#fbff63" },
+  currentDashaLabel: { flex: 1.7, borderRightWidth: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#222", color: dark ? night.ink : "#000", fontSize: 13, lineHeight: 16, fontWeight: "900", textAlign: "left", textAlignVertical: "center", paddingHorizontal: 8, paddingVertical: 6 },
+  currentDashaValue: { flex: 1, borderBottomWidth: 1, borderColor: dark ? night.border : "#222", color: dark ? night.ink : "#000", fontSize: 14, lineHeight: 18, fontWeight: "900", textAlign: "center", textAlignVertical: "center", paddingHorizontal: 8, paddingVertical: 6 },
   currentDashaLastCell: { borderBottomWidth: 0 }
-});
+}));
 
 function CurrentDashaSummary({ values }: { values: CurrentVedicDashaNumbers }) {
+  const vedicStyles = useVedicStyles();
   const { language, t } = useTranslation();
   const rows = [
     { label: t("Maha Dasha"), value: values.maha ?? "-" },
@@ -249,6 +253,7 @@ function VedicYogTable({
   title?: string;
   currentYogs?: CurrentVedicGridResponse["currentVedicGridYogaList"];
 }) {
+  const vedicStyles = useVedicStyles();
   const { language, t } = useTranslation();
   const rows = useMemo(() => currentYogs
     ? currentYogs.map((item) => ({

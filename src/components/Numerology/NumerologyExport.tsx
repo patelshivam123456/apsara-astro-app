@@ -1,3 +1,5 @@
+import { useTheme } from "react-native-paper";
+import { createAppStyles, night } from "@/hooks/useAppStyles";
 import { useFeatureAccess } from "@/components/SubscriptionGate";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Animated, Platform, Pressable, StyleSheet } from "react-native";
@@ -37,6 +39,8 @@ type NumerologyExportButtonProps = {
 };
 
 export function NumerologyExportButton({ blink, fileName, fixed, sections, title, serverPdfPayload, coverPage }: NumerologyExportButtonProps) {
+  const styles = useStyles();
+  const { dark } = useTheme();
   const { language, t } = useTranslation();
   const requireFeature = useFeatureAccess();
   const [exporting, setExporting] = useState(false);
@@ -139,7 +143,7 @@ export function NumerologyExportButton({ blink, fileName, fixed, sections, title
   return (
     <Animated.View style={fixed && styles.fixedWrap}>
       <Pressable style={[styles.button, fixed && styles.fixedButton, exporting && styles.buttonDisabled]} onPress={exportReport} disabled={exporting}>
-        <MaterialCommunityIcons name="file-pdf-box" size={21} color="#145c24" />
+        <MaterialCommunityIcons name="file-pdf-box" size={21} color={dark ? night.green : "#145c24"} />
         <Animated.Text style={[styles.buttonText, blink && { opacity: pulse }]}>{exporting ? t("Downloading") : t("Download PDF")}</Animated.Text>
       </Pressable>
     </Animated.View>
@@ -1502,14 +1506,14 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
-const styles = StyleSheet.create({
+const useStyles = createAppStyles((dark) => StyleSheet.create({
   button: {
     alignSelf: "flex-end",
     minHeight: 42,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#34a853",
-    backgroundColor: "#f8fff6",
+    borderColor: dark ? night.border : "#34a853",
+    backgroundColor: dark ? night.surface : "#f8fff6",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1538,5 +1542,5 @@ const styles = StyleSheet.create({
     elevation: 8
   },
   buttonDisabled: { opacity: 0.68 },
-  buttonText: { color: "#145c24", fontSize: 14, lineHeight: 18, fontWeight: "900" }
-});
+  buttonText: { color: dark ? night.green : "#145c24", fontSize: 14, lineHeight: 18, fontWeight: "900" }
+}));

@@ -1,3 +1,5 @@
+import { useTheme } from "react-native-paper";
+import { night } from "@/hooks/useAppStyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 
@@ -5,15 +7,16 @@ import { colors } from "@/constants/theme";
 import { useTranslation } from "@/context/LanguageContext";
 
 export default function TabsLayout() {
+  const { dark } = useTheme();
   const { t } = useTranslation();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.amber,
-        tabBarInactiveTintColor: colors.cocoa,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border }
+        tabBarActiveTintColor: dark ? night.gold : colors.amber,
+        tabBarInactiveTintColor: dark ? night.muted : colors.cocoa,
+        tabBarStyle: { backgroundColor: dark ? night.surface : colors.surface, borderTopColor: dark ? night.border : colors.border }
       }}
     >
       <Tabs.Screen name="index" options={{ href: null }} />
