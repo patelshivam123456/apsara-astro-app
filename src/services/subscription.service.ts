@@ -176,7 +176,6 @@ export async function initiateSubscriptionPayment(payload: PaymentInitiatePayloa
     "orderId",
     "order_id"
   ]);
-  const keyId = getFirstString(response, ["keyId", "razorpayKeyId", "key"]) || RAZORPAY_KEY_ID;
   const responseAmount = getFirstNumber(response, ["amount", "orderAmount"]);
 
   if (!transactionId) {
@@ -193,7 +192,7 @@ export async function initiateSubscriptionPayment(payload: PaymentInitiatePayloa
     razorpayOrderId,
     amount: responseAmount || payload.amount,
     currency: getFirstString(response, ["currency"]) || payload.currency,
-    keyId
+    keyId: RAZORPAY_KEY_ID
   } satisfies PaymentInitiateResult;
 }
 

@@ -81,7 +81,7 @@ export async function initiateWalletRecharge(amount: number) {
   return {
     razorpayOrderId,
     transactionId,
-    keyId: data.razorpayKeyId || data.razorpay_key_id || data.keyId || data.key || RAZORPAY_KEY_ID,
+    keyId: RAZORPAY_KEY_ID,
     amount,
     currency: "INR"
   };

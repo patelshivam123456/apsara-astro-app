@@ -55,6 +55,7 @@
     },
     "production": {
       "env": {
+        "EXPO_PUBLIC_RAZORPAY_KEY_ID": "rzp_live_TbZIt5xEIsuMyi",
         "EXPO_PUBLIC_API_URL": "https://api.apsraastro.com",
         "EXPO_PUBLIC_ASTRO_API_URL": "https://api.apsraastro.com",
         "EXPO_PUBLIC_TRANSACTION_API_URL": "https://api.apsraastro.com",

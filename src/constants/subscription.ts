@@ -66,4 +66,4 @@ export const subscriptionPlanDetails: Record<
 
 export const orderedSubscriptionPlanIds = Object.keys(subscriptionPlans) as SubscriptionPlanId[];
 
-export const RAZORPAY_KEY_ID = "rzp_test_TbZY6T4D1QQel2";
+export const RAZORPAY_KEY_ID = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_TbZY6T4D1QQel2";
